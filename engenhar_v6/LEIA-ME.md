@@ -41,8 +41,12 @@ Na aba **Cargas e locação**, envie a planta de cargas (DWG ou DXF). O programa
 
 - lê o quadro de cada pilar ("P1: Hipótese | Axial | Mx | My | Qx | Qy") e **soma as hipóteses**
   (peso próprio + cargas permanentes + sobrecarga...): N, Mx, My, Qx e Qy totais por pilar e o **total geral**;
-- gera o **quadro de cargas em PDF** (A4) e em planilha, com colunas em branco para **tipo de fundação** e
-  **profundidade**, para você preencher e devolver;
+- gera o **quadro de cargas em PDF** (A4 deitado) e em planilha, com colunas **PREENCHER** para a fundação:
+  - obra mista ou a definir: TIPO (sigla), Ø/SEÇÃO, QTD, Ø BASE, PROF. e N/ESTACA, com legenda
+    (HC = hélice contínua, ESC = escavada, STR = Strauss, PM = pré-moldada, RAI = raiz, TUB = tubulão, SAP = sapata);
+  - obra de um tipo só: só as colunas daquele tipo (estacas: Ø, quantidade, comprimento, N/estaca;
+    tubulão: Ø fuste, Ø base, profundidade; sapata: B x L, profundidade de apoio);
+  - na planilha, a coluna TIPO tem lista de siglas e o N/ESTACA é calculado sozinho (N ÷ quantidade);
 - desenha a **locação**: poucas **linhas de referência** (A, B, C... em cima; 1, 2, 3... à esquerda),
   distantes entre si pelo menos 1,00 m (ajustável), passando pelo centro do maior número de pilares.
   Pilar fora de uma linha recebe **cota até a linha mais próxima**. O quadro de cargas vai na própria prancha.

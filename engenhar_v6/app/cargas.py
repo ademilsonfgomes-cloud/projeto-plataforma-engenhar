@@ -190,17 +190,46 @@ def rows_totais(data: dict) -> list[dict]:
     return out
 
 
-def to_xlsx(data: dict, path: Path, info: dict | None = None, **_):
+# Tipos de fundação (siglas do escritório) e colunas a preencher em cada caso
+SIGLAS = [("HC", "estaca hélice contínua"), ("ESC", "estaca escavada"), ("STR", "estaca Strauss"),
+          ("PM", "estaca pré-moldada"), ("RAI", "estaca raiz"), ("TUB", "tubulão"), ("SAP", "sapata")]
+ESTACAS = {"HC", "ESC", "STR", "PM", "RAI"}
+# colunas de fundação: (chave, título)
+FCOLS_MISTO = [("tipo", "TIPO"), ("dim", "Ø / SEÇÃO (cm)"), ("qtd", "QTD"), ("base", "Ø BASE (cm)"),
+               ("prof", "PROF. (m)"), ("nest", "N/ESTACA (tf)")]
+
+
+def fundacao_cols(tipo: str | None) -> list[tuple[str, str]]:
+    """Colunas de preenchimento conforme o tipo de fundação da obra (None/'MISTO' = todas)."""
+    if not tipo or tipo == "MISTO":
+        return FCOLS_MISTO
+    if tipo in ESTACAS:
+        return [("dim", "Ø / SEÇÃO (cm)"), ("qtd", "QTD ESTACAS"), ("prof", "COMPRIMENTO (m)"), ("nest", "N/ESTACA (tf)")]
+    if tipo == "TUB":
+        return [("dim", "Ø FUSTE (cm)"), ("base", "Ø BASE (cm)"), ("prof", "PROF. (m)")]
+    if tipo == "SAP":
+        return [("dim", "B x L (cm)"), ("prof", "PROF. APOIO (m)")]
+    return FCOLS_MISTO
+
+
+def _nome_tipo(tipo):
+    return dict(SIGLAS).get(tipo, "")
+
+
+def to_xlsx(data: dict, path: Path, info: dict | None = None, tipo: str | None = None, **_):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.datavalidation import DataValidation
 
     uf = data["unidade_forca"]
     info = info or {}
+    fcols = fundacao_cols(tipo)
     wb = Workbook()
     thin = Side(style="thin", color="999999")
     bd = Border(left=thin, right=thin, top=thin, bottom=thin)
-    hfill, tfill, efill = PatternFill("solid", fgColor="1C3046"), PatternFill("solid", fgColor="E3F2EF"), PatternFill("solid", fgColor="FFF8E1")
+    hfill, tfill = PatternFill("solid", fgColor="1C3046"), PatternFill("solid", fgColor="E3F2EF")
+    ffill, efill = PatternFill("solid", fgColor="7A5B12"), PatternFill("solid", fgColor="FFF8E1")
     hfont = Font(bold=True, color="FFFFFF")
 
     ws = wb.active
@@ -208,39 +237,63 @@ def to_xlsx(data: dict, path: Path, info: dict | None = None, **_):
     ws.append(["QUADRO DE CARGAS NA FUNDAÇÃO"])
     ws["A1"].font = Font(bold=True, size=13)
     ws.append([f"Obra: {info.get('obra') or ''}    Cliente: {info.get('cliente') or ''}    Arquivo de origem: {info.get('arquivo') or ''}"])
-    ws.append([f"Valores característicos (sem majorar) = soma das hipóteses ({', '.join(data['hipoteses'])}). "
-               f"Forças em {uf}, momentos em {uf}·m."])
+    ws.append([f"Cargas: valores característicos (sem majorar) = soma das hipóteses ({', '.join(data['hipoteses'])}). "
+               f"Forças em {uf}, momentos em {uf}·m." + (f"  Fundação: {_nome_tipo(tipo)} ({tipo})." if tipo and tipo != "MISTO" else "")])
     ws.append([])
-    head = ["Pilar", "Seção (cm)", f"N ({uf})", f"Mx ({uf}·m)", f"My ({uf}·m)", f"Qx ({uf})", f"Qy ({uf})",
-            "Tipo de fundação", "Profundidade (m)"]
+    head = ["Pilar", "Seção (cm)", f"N ({uf})", f"Mx ({uf}·m)", f"My ({uf}·m)", f"Qx ({uf})", f"Qy ({uf})"] + [t for _, t in fcols]
     ws.append(head)
     r0 = ws.max_row
+    nl = 7
     for c in range(1, len(head) + 1):
         cell = ws.cell(r0, c)
-        cell.font, cell.fill, cell.border = hfont, hfill, bd
+        cell.font, cell.fill, cell.border = hfont, (hfill if c <= nl else ffill), bd
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    ws.row_dimensions[r0].height = 30
+    ws.row_dimensions[r0].height = 32
+    col_of = {k: nl + 1 + i for i, (k, _) in enumerate(fcols)}
     for r in rows_totais(data):
-        ws.append([r["nome"], r["secao"]] + [r[c] for c in COLS] + [None, None])
+        ws.append([r["nome"], r["secao"]] + [r[c] for c in COLS])
         rr = ws.max_row
         for c in range(1, len(head) + 1):
             ws.cell(rr, c).border = bd
+            ws.cell(rr, c).alignment = Alignment(horizontal="center")
             if 3 <= c <= 7:
                 ws.cell(rr, c).number_format = "0.00"
-            if c >= 8:
+            if c > nl:
                 ws.cell(rr, c).fill = efill
         ws.cell(rr, 3).font = Font(bold=True)
+        if "nest" in col_of and "qtd" in col_of:
+            q = get_column_letter(col_of["qtd"])
+            cond = f'AND(ISNUMBER({q}{rr}),{q}{rr}>0)'
+            if "tipo" in col_of:
+                t = get_column_letter(col_of["tipo"])
+                eh_estaca = ",".join('%s%d="%s"' % (t, rr, x) for x in sorted(ESTACAS))
+                cond = f"AND(ISNUMBER({q}{rr}),{q}{rr}>0,OR({eh_estaca}))"
+            cell = ws.cell(rr, col_of["nest"], f'=IF({cond},C{rr}/{q}{rr},"")')
+            cell.number_format = "0.00"
+            cell.fill = tfill
     r1, r2 = r0 + 1, ws.max_row
+    if "tipo" in col_of:
+        dv = DataValidation(type="list", formula1='"' + ",".join(s for s, _ in SIGLAS) + '"', allow_blank=True)
+        ws.add_data_validation(dv)
+        L = get_column_letter(col_of["tipo"])
+        dv.add(f"{L}{r1}:{L}{r2}")
     ws.append(["TOTAL", f"{r2 - r1 + 1} pilares", f"=SUM(C{r1}:C{r2})"])
     rr = ws.max_row
-    for c in range(1, 8):
+    for c in range(1, nl + 1):
         ws.cell(rr, c).font, ws.cell(rr, c).fill, ws.cell(rr, c).border = Font(bold=True), tfill, bd
     ws.cell(rr, 3).number_format = "0.00"
     ws.append([])
-    ws.append(["Colunas em amarelo: preencha o tipo de fundação e a profundidade e devolva esta planilha."])
-    for i, w in enumerate([8, 11, 10, 11, 11, 10, 10, 20, 16], 1):
+    if "tipo" in col_of:
+        ws.append(["Legenda: " + " · ".join(f"{s} = {n}" for s, n in SIGLAS)])
+    ws.append(["Colunas em amarelo: preencha e devolva esta planilha. N/ESTACA é calculado (N ÷ QTD) para estacas."])
+    for i, w in enumerate([8, 11, 10, 11, 11, 10, 10] + [14] * len(fcols), 1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = ws.cell(r0 + 1, 2)
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth = 1
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToHeight = 0
 
     ws2 = wb.create_sheet("Por hipótese (conferência)")
     ws2.append(["Pilar", "Hipótese"] + [f"{c} ({uf}{'·m' if c in ('Mx', 'My') else ''})" for c in COLS])
@@ -258,24 +311,28 @@ def to_xlsx(data: dict, path: Path, info: dict | None = None, **_):
     wb.save(str(path))
 
 
-def to_pdf(data: dict, path: Path, info: dict | None = None):
-    """Quadro de cargas em PDF (A4 retrato), com campos em branco para fundação e profundidade."""
+def to_pdf(data: dict, path: Path, info: dict | None = None, tipo: str | None = None):
+    """Quadro de cargas em PDF (A4 deitado) com campos em branco para a fundação."""
     import pymupdf
 
     info = info or {}
     uf = data["unidade_forca"]
     rows = rows_totais(data)
+    fcols = fundacao_cols(tipo)
     doc = pymupdf.open()
-    W, H = 595.3, 841.9
+    W, H = 841.9, 595.3
     mm = 72 / 25.4
-    L, R = 15 * mm, W - 12 * mm
-    cols = [("PILAR", 15), ("SEÇÃO (cm)", 20), (f"N ({uf})", 19), (f"Mx ({uf}.m)", 19), (f"My ({uf}.m)", 19),
-            (f"Qx ({uf})", 17), (f"Qy ({uf})", 17), ("TIPO DE FUNDAÇÃO", 36), ("PROF. (m)", 21)]
+    L, R = 14 * mm, W - 10 * mm
+    cols = [("PILAR", 13), ("SEÇÃO (cm)", 18), (f"N ({uf})", 17), (f"Mx ({uf}.m)", 17), (f"My ({uf}.m)", 17),
+            (f"Qx ({uf})", 15), (f"Qy ({uf})", 15)]
+    fw = {"tipo": 14, "dim": 24, "qtd": 14, "base": 20, "prof": 20, "nest": 22}
+    cols += [(t, fw[k] * (1.25 if len(fcols) <= 4 else 1)) for k, t in fcols]
+    nl = 7
     scale = (R - L) / (sum(w for _, w in cols) * mm)
     cols = [(n, w * mm * scale) for n, w in cols]
-    rh = 6.2 * mm
+    rh = 5.6 * mm
 
-    def txt(pg, x, y, s, size=8, bold=False, align="l", w=0):
+    def txt(pg, x, y, s, size=8, bold=False, align="l", w=0, color=(0, 0, 0)):
         font = "hebo" if bold else "helv"
         s = str(s)
         tw = pymupdf.get_text_length(s, fontname=font, fontsize=size)
@@ -283,74 +340,85 @@ def to_pdf(data: dict, path: Path, info: dict | None = None):
             x = x + (w - tw) / 2
         elif align == "r":
             x = x + w - tw - 2
-        pg.insert_text((x, y), s, fontsize=size, fontname=font)
+        pg.insert_text((x, y), s, fontsize=size, fontname=font, color=color)
 
-    def new_page(n):
+    def new_page():
         pg = doc.new_page(width=W, height=H)
-        pg.draw_rect(pymupdf.Rect(L - 5 * mm, 8 * mm, R + 3 * mm, H - 8 * mm), width=0.8)
-        y = 20 * mm
+        pg.draw_rect(pymupdf.Rect(L - 4 * mm, 7 * mm, R + 3 * mm, H - 7 * mm), width=0.8)
+        y = 17 * mm
         txt(pg, L, y, info.get("empresa") or "ENGENHAR", 13, True)
-        txt(pg, L, y + 6 * mm, "PROJETO ESTRUTURAL", 8)
-        txt(pg, L + 75 * mm, y, "QUADRO DE CARGAS NA FUNDAÇÃO", 12, True)
-        txt(pg, L + 75 * mm, y + 6 * mm, f"Valores característicos (sem majorar) - soma das hipóteses", 8)
-        y += 13 * mm
+        txt(pg, L, y + 5.5 * mm, "PROJETO ESTRUTURAL", 8)
+        txt(pg, L + 80 * mm, y, "QUADRO DE CARGAS NA FUNDAÇÃO", 13, True)
+        sub = "Cargas: valores característicos (sem majorar) - soma das hipóteses"
+        if tipo and tipo != "MISTO":
+            sub += f"   |   Fundação: {_nome_tipo(tipo)} ({tipo})"
+        txt(pg, L + 80 * mm, y + 5.5 * mm, sub, 8)
+        y += 11 * mm
         pg.draw_line((L, y), (R, y), width=0.6)
-        y += 5 * mm
+        y += 4.5 * mm
         txt(pg, L, y, f"Obra: {info.get('obra') or ''}", 8.5)
-        txt(pg, L + 105 * mm, y, f"Cliente: {info.get('cliente') or ''}", 8.5)
-        y += 4.6 * mm
+        txt(pg, L + 95 * mm, y, f"Cliente: {info.get('cliente') or ''}", 8.5)
+        txt(pg, L + 190 * mm, y, f"Data: {info.get('data') or ''}    Revisão: {info.get('revisao') or ''}", 8.5)
+        y += 4.4 * mm
         txt(pg, L, y, f"Resp. técnico: {info.get('rt') or ''} {info.get('crea') or ''}", 8.5)
-        txt(pg, L + 105 * mm, y, f"Data: {info.get('data') or ''}    Revisão: {info.get('revisao') or ''}", 8.5)
-        y += 4.6 * mm
-        txt(pg, L, y, f"Origem das cargas: {info.get('arquivo') or ''}  ({', '.join(data['hipoteses'])})", 7.5)
-        return pg, y + 6 * mm
+        txt(pg, L + 95 * mm, y, f"Origem das cargas: {info.get('arquivo') or ''} ({', '.join(data['hipoteses']).lower()})", 7.5)
+        return pg, y + 5 * mm
 
     def header(pg, y):
+        hh = rh * 1.5
         x = L
-        pg.draw_rect(pymupdf.Rect(L, y, R, y + rh * 1.3), color=None, fill=(0.11, 0.19, 0.27))
-        for n, w in cols:
+        for j, (n, w) in enumerate(cols):
+            fill = (0.11, 0.19, 0.27) if j < nl else (0.48, 0.36, 0.07)
+            pg.draw_rect(pymupdf.Rect(x, y, x + w, y + hh), color=None, fill=fill)
             size = 6.8
             while pymupdf.get_text_length(n, "hebo", size) > w - 3 and size > 4.5:
                 size -= 0.3
-            tw = pymupdf.get_text_length(n, "hebo", size)
-            pg.insert_text((x + (w - tw) / 2, y + rh * 0.85), n, fontsize=size, fontname="hebo", color=(1, 1, 1))
+            txt(pg, x, y + hh * 0.62, n, size, True, "c", w, (1, 1, 1))
             x += w
-        return y + rh * 1.3
+        x = L + sum(w for _, w in cols[:nl])
+        txt(pg, x + 2, y - 1.4 * mm, "PREENCHER", 6.5, True, color=(0.48, 0.36, 0.07))
+        return y + hh
 
-    page_no = 1
-    pg, y = new_page(page_no)
+    pg, y = new_page()
     y = header(pg, y)
+    grid = (0.6, 0.6, 0.6)
     for i, r in enumerate(rows + [None]):
-        if y > H - 30 * mm:
-            page_no += 1
-            pg, y = new_page(page_no)
+        if y > H - 15 * mm:
+            pg, y = new_page()
             y = header(pg, y)
         if r is None:
             tot = sum(x["Axial"] for x in rows)
-            pg.draw_rect(pymupdf.Rect(L, y, R, y + rh), color=None, fill=(0.89, 0.95, 0.94))
-            vals = ["TOTAL", f"{len(rows)} pil.", f"{tot:.2f}", "", "", "", "", "", ""]
-            bold = True
+            pg.draw_rect(pymupdf.Rect(L, y, L + sum(w for _, w in cols[:nl]), y + rh), color=None, fill=(0.89, 0.95, 0.94))
+            vals = ["TOTAL", f"{len(rows)} pil.", f"{tot:.2f}", "", "", "", ""] + [""] * len(fcols)
         else:
             if i % 2:
-                pg.draw_rect(pymupdf.Rect(L, y, R, y + rh), color=None, fill=(0.96, 0.97, 0.98))
-            vals = [r["nome"], r["secao"]] + [f"{r[c]:.2f}" for c in COLS] + ["", ""]
-            bold = False
+                pg.draw_rect(pymupdf.Rect(L, y, L + sum(w for _, w in cols[:nl]), y + rh), color=None, fill=(0.96, 0.97, 0.98))
+            vals = [r["nome"], r["secao"]] + [f"{r[c]:.2f}" for c in COLS] + [""] * len(fcols)
+        pg.draw_rect(pymupdf.Rect(L + sum(w for _, w in cols[:nl]), y, R, y + rh), color=None,
+                     fill=(1, 0.985, 0.93) if r is not None else (1, 1, 1))
         x = L
         for j, ((n, w), v) in enumerate(zip(cols, vals)):
-            txt(pg, x, y + rh * 0.7, v, 8, bold or j == 2, "c" if j < 2 else "r", w)
-            pg.draw_line((x, y), (x, y + rh), width=0.3, color=(0.6, 0.6, 0.6))
+            txt(pg, x, y + rh * 0.7, v, 8, r is None or j == 2, "c" if j < 2 else "r", w)
+            pg.draw_line((x, y), (x, y + rh), width=0.3 if j != nl else 0.9, color=grid if j != nl else (0, 0, 0))
             x += w
-        pg.draw_line((R, y), (R, y + rh), width=0.3, color=(0.6, 0.6, 0.6))
-        pg.draw_line((L, y + rh), (R, y + rh), width=0.3, color=(0.6, 0.6, 0.6))
+        pg.draw_line((R, y), (R, y + rh), width=0.3, color=grid)
+        pg.draw_line((L, y + rh), (R, y + rh), width=0.3, color=grid)
         y += rh
-    y += 6 * mm
-    for n in [f"N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes. Soma algébrica das hipóteses.",
-              "Para o dimensionamento, aplicar as combinações e coeficientes da NBR 6118 / NBR 6122.",
-              "Preencher o tipo de fundação e a profundidade de cada pilar."]:
-        txt(pg, L, y, n, 7.5)
-        y += 4 * mm
+    y += 5 * mm
+    notas = []
+    if any(k == "tipo" for k, _ in fcols):
+        notas.append(("LEGENDA:  " + "   ".join(f"{s} = {n}" for s, n in SIGLAS), True))
+    notas += [("N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes (soma algébrica das hipóteses).", False),
+              ("Preencher só o que se aplica ao tipo de fundação de cada pilar (traço nas demais). "
+               "N/ESTACA = N ÷ quantidade de estacas.", False),
+              ("Para o dimensionamento, aplicar as combinações e coeficientes da NBR 6118 / NBR 6122.", False)]
+    for n, b in notas:
+        if y > H - 12 * mm:
+            pg, y = new_page()
+        txt(pg, L, y, n, 7.8 if b else 7.5, b)
+        y += 4.2 * mm
     for i, p in enumerate(doc):
-        txt(p, R - 25 * mm, H - 11 * mm, f"Página {i + 1}/{doc.page_count}", 7)
+        txt(p, R - 22 * mm, H - 10 * mm, f"Página {i + 1}/{doc.page_count}", 7)
     doc.save(str(path))
 
 

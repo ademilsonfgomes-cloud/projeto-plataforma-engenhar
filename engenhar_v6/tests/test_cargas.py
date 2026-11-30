@@ -94,3 +94,16 @@ def test_linhas_espacamento_minimo():
     out = cargas.escolher_linhas(vals, 1.0)
     assert all(b - a >= 1.0 for a, b in zip(out, out[1:]))
     assert 4.405 in out and 12.105 in out
+
+
+def test_colunas_por_tipo_de_fundacao(dados, tmp_path):
+    d, _ = dados
+    assert [k for k, _ in cargas.fundacao_cols("MISTO")] == ["tipo", "dim", "qtd", "base", "prof", "nest"]
+    assert [k for k, _ in cargas.fundacao_cols("HC")] == ["dim", "qtd", "prof", "nest"]
+    assert [k for k, _ in cargas.fundacao_cols("TUB")] == ["dim", "base", "prof"]
+    assert [k for k, _ in cargas.fundacao_cols("SAP")] == ["dim", "prof"]
+    for t in ("MISTO", "HC", "TUB", "SAP"):
+        cargas.to_pdf(d, tmp_path / f"{t}.pdf", tipo=t)
+        cargas.to_xlsx(d, tmp_path / f"{t}.xlsx", tipo=t)
+    import pymupdf
+    assert "LEGENDA" in pymupdf.open(tmp_path / "MISTO.pdf")[-1].get_text()

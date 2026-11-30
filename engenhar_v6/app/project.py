@@ -138,23 +138,27 @@ class Project:
         info = {**proj, "arquivo": safe}
         xlsx = pasta / f"QUADRO_DE_CARGAS_{base}.xlsx"
         pdf = pasta / f"QUADRO_DE_CARGAS_{base}.pdf"
-        cargas.to_xlsx(data, xlsx, info=info)
-        cargas.to_pdf(data, pdf, info=info)
+        tipo = proj.get("fundacao_tipo") or "MISTO"
+        cargas.to_xlsx(data, xlsx, info=info, tipo=tipo)
+        cargas.to_pdf(data, pdf, info=info, tipo=tipo)
         return {
             "unidade_forca": data["unidade_forca"], "hipoteses": data["hipoteses"],
             "unidade_desenho": data["unidade_desenho"], "problemas": data["problemas"], "ref_min": gap,
+            "fundacao_tipo": tipo, "siglas": cargas.SIGLAS,
             "linhas": linhas, "pilares": cargas.rows_totais(data),
             "total_axial": round(sum(p_["total"]["Axial"] for p_ in data["pilares"]), 2),
             "xlsx": str(xlsx.relative_to(self.root)), "pdf": str(pdf.relative_to(self.root)),
             "dxf": str(loc.relative_to(self.root)),
         }
 
-    def refazer_cargas(self, gap: float | None = None) -> dict:
+    def refazer_cargas(self, gap: float | None = None, tipo: str | None = None) -> dict:
         c = self.data.get("cargas")
         if not c:
             raise ValueError("Nenhuma planta de cargas processada.")
         if gap is not None:
             self.data["projeto"]["ref_min"] = float(gap)
+        if tipo is not None:
+            self.data["projeto"]["fundacao_tipo"] = tipo
         data = cargas.parse(Path(c["dxf_origem"]))
         c.update(self._cargas_saidas(data, self.root / c["pasta"], c["arquivo"], float(self.data["projeto"].get("ref_min", 1.0))))
         with self.lock:
