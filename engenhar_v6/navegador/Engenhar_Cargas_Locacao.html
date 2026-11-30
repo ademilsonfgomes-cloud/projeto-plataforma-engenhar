@@ -383,7 +383,7 @@ const letra = i => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = St
 
 // ======================================================================= desenho de locação (modelo em metros, y para cima)
 // primitivas: {k:'line',a,b,L} {k:'pl',pts,closed,fill,L} {k:'circ',c,r,fill,L} {k:'text',p,s,h,ang,ha,va,L}
-function buildModel(c, escala) {
+function buildModel(c, escala, comTitulo = true) {
   const data = c.data, fund = fundEfetivas(c), gap = c.ref_min || 1, refs = grupos(c).map;
   const pil = data.pilares.filter(p => p.secao);
   if (!pil.length) throw new Error('Nenhum pilar com seção encontrada.');
@@ -476,15 +476,19 @@ function buildModel(c, escala) {
     const yr = hy.reduce((b, v) => Math.abs(v - cy) < Math.abs(b - cy) ? v : b, hy[0]);
     if (Math.abs(yr - cy) > tol) dim([cx, yr], [cx, cy], cx - hx - 0.45 * k, true);
   }
-  T('PLANTA DE LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', (xmin + xmax) / 2, ymin - 1.0 * k, th * 2);
-  T(`ESCALA 1:${escala}`, (xmin + xmax) / 2, ymin - 1.55 * k, th * 1.3);
-  const box = [left - 2 * rb - 0.3 * k, ymin - 2.0 * k, xmax + 0.3 * k, top + 2 * rb + 0.3 * k];
+  if (comTitulo) {
+    T('PLANTA DE LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', (xmin + xmax) / 2, ymin - 1.0 * k, th * 2);
+    T(`ESCALA 1:${escala}`, (xmin + xmax) / 2, ymin - 1.55 * k, th * 1.3);
+  }
+  const box = [left - 2 * rb - 0.3 * k, ymin - (comTitulo ? 2.0 : 0.4) * k, xmax + 0.3 * k, top + 2 * rb + 0.3 * k];
   return {prims: P, box, linhas: {verticais: nomesV, horizontais: nomesH}};
 }
 
 // ======================================================================= folha (papel, mm, y para baixo)
 const SHEETS = {A0: [1189, 841, [25, 10, 10, 10]], A1: [841, 594, [25, 10, 10, 10]], A2: [594, 420, [25, 7, 7, 7]], A3: [420, 297, [25, 7, 7, 7]]};
-const STAMP_W = 180, STAMP_H = 104;
+const STAMP_W = 180, STAMP_H = 108;
+const LOGO = 'data:image/png;base64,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';
+const LOGO_AR = 592 / 142;
 const LW = {REFERENCIA: .18, PILARES: .35, TEXTO: .25, COTAS: .18, FUNDACAO: .35, 'FUND-OCULTO': .25, ESTACAS: .25, CARGAS: .2,
             QUADRO: .2, MOLDURA: .5, CORTE: .13, CARIMBO: .35, 'CARIMBO-TXT': .18};
 const DASH = {REFERENCIA: [6, 1.5, 1, 1.5], 'FUND-OCULTO': [2, 1.2]};
@@ -496,56 +500,99 @@ function quadroCols(com) {
   return c;
 }
 
+// Organização da folha no padrão das pranchas Engenhar (programa de contenções):
+// desenho à esquerda com título no canto; coluna de quadros com moldura; coluna da direita com
+// notas executivas em cima e o carimbo embaixo (carimbo Engenhar com a logo).
+function wrapTxt(t, n) {
+  const out = []; let line = '';
+  for (const w of String(t).split(' ')) {
+    if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = '   ' + w; } else line = (line ? line + ' ' : '') + w;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
 function composeSheet(c) {
-  const rows = rowsTotais(c), com = rows.some(r => r.fres.sigla);
-  const cols = quadroCols(com), qW = cols.reduce((s, x) => s + x[1], 0), rh = 4.2;
-  const nNotas = 6 + (com ? 4 : 0);
+  const rows = rowsTotais(c), com = rows.some(r => r.fres.sigla), uf = c.data.unidade_forca;
+  const cols = quadroCols(com), qW = cols.reduce((s, x) => s + x[1], 0), rh = 4.2, PAD = 4, GAP = 6, TT = 9;
   const G = grupos(c), QTD = quantidades(c);
   const FC = [['REF.', 9], ['TIPO', 9], ['PILARES', 32], ['DIMENSÕES (cm)', 40], ['PROF. (m)', 13], ['BLOCO (cm)', 22], ['ARMADURA', 41]];
   const fW = FC.reduce((s, x) => s + x[1], 0);
-  const fH = G.list.length ? 10 + (G.list.length + 1) * rh + QTD.length * 3.6 + 6 : 0;
-  const qH = 8 + (rows.length + 2) * rh + 6 + fH + nNotas * 3.8;
-  const notas = (ST.projeto.notas || '').trim();
-  const nLin = notas ? notas.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 95)), 0) : 0;
-  const stampH = STAMP_H + (notas ? nLin * 3.4 + 10 : 0);
+  const midIn = Math.max(qW, G.list.length ? fW : 0, 110), midW = midIn + 2 * PAD;
+  // notas executivas: as do projeto + as da locação
+  const notasProj = (ST.projeto.notas || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.replace(/^\d+[.)-]\s*/, ''));
+  const notasLoc = ['Cotas em centímetros, do eixo das linhas de referência ao centro dos pilares.',
+    `Cargas na fundação em ${uf} e ${uf}.m, valores característicos (sem majorar), soma das hipóteses: ${c.data.hipoteses.join(', ').toLowerCase()}.`,
+    'N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes.',
+    'Conferir a locação com a arquitetura e o levantamento topográfico antes da marcação.'];
+  if (com) notasLoc.push('Fundação: dimensões em cm; profundidade de assentamento (sapata/tubulão) e comprimento (estaca) em m.',
+    `Estacas em disposição padrão, espaçamento ${ESPAC} x Ø entre eixos. Bloco: A na direção X, B na direção Y.`);
+  const notas = [...notasProj, ...notasLoc].flatMap((t, i) => wrapTxt(`${String(i + 1).padStart(2, '0')}. ${t}`, 98));
+  const notasH = TT + PAD + notas.length * 3.5 + PAD;
+  // alturas dos quadros da coluna do meio
+  const hIdx = TT + PAD + 4.5 + PAD;
+  const hCar = TT + PAD + (rows.length + 2) * rh + 5 + PAD;
+  const hFun = G.list.length ? TT + PAD + (G.list.length + 1) * rh + 5 + 3.4 * 2 + PAD : 0;
+  const hQtd = QTD.length ? TT + PAD + QTD.length * 4.2 + PAD : 0;
+  const midH = hIdx + hCar + hFun + hQtd + GAP * 3;
   const fmts = c.fmt && c.fmt !== 'auto' ? [c.fmt] : ['A3', 'A2', 'A1', 'A0'];
   const escs = c.esc && c.esc !== 'auto' ? [+c.esc] : [100, 125, 150, 200, 250];
+  const titH = 16;
   let best = null;
   for (const esc of escs) {
-    const model = buildModel(c, esc);
+    const model = buildModel(c, esc, false);
     const [x0, y0, x1, y1] = model.box, mw = (x1 - x0) * 1000 / esc, mh = (y1 - y0) * 1000 / esc;
     for (const f of fmts) {
       const [W, H, [ml, mr, mt, mb]] = SHEETS[f];
-      const iw = W - ml - mr, ih = H - mt - mb, colW = Math.max(STAMP_W, qW, G.list.length ? fW : 0);
-      const fitsCol = qH + stampH + 8 <= ih;
-      if (fitsCol && mw <= iw - colW - 8 && mh <= ih) { best = {f, esc, model, W, H, m: [ml, mr, mt, mb], layout: 'col', mw, mh, colW}; break; }
+      const iw = W - ml - mr, ih = H - mt - mb;
+      const drawW = iw - STAMP_W - GAP - midW - GAP;
+      if (midH <= ih && notasH + STAMP_H + GAP <= ih && mw <= drawW && mh + titH <= ih) { best = {f, esc, model, W, H, m: [ml, mr, mt, mb]}; break; }
     }
     if (best) break;
   }
-  if (!best) {   // não coube: maior formato, quadro embaixo do desenho se precisar
-    const esc = escs[escs.length - 1], model = buildModel(c, esc), f = fmts[fmts.length - 1];
-    const [W, H, m] = SHEETS[f], [x0, y0, x1, y1] = model.box;
-    best = {f, esc, model, W, H, m, layout: 'col', mw: (x1 - x0) * 1000 / esc, mh: (y1 - y0) * 1000 / esc, colW: Math.max(STAMP_W, qW, G.list.length ? fW : 0), aviso: 'O desenho não coube inteiro na folha; escolha um formato maior ou outra escala.'};
+  let aviso = '';
+  if (!best) {
+    const esc = escs[escs.length - 1], f = fmts[fmts.length - 1];
+    best = {f, esc, model: buildModel(c, esc, false), W: SHEETS[f][0], H: SHEETS[f][1], m: SHEETS[f][2]};
+    aviso = 'O desenho e os quadros não couberam inteiros nesta folha; escolha um formato maior ou outra escala.';
   }
   const {W, H, m: [ml, mr, mt, mb], esc, model} = best;
   const S = [];
   const R = (x0, y0, x1, y1, L, fill) => S.push({k: 'pl', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, L, fill});
   const Lp = (a, b, L) => S.push({k: 'line', a, b, L});
   const Tp = (s, x, y, h, ha = 'l', va = 'b', L = 'CARIMBO-TXT', bold = false, maxW = 0) => {
-    s = String(s ?? ''); if (maxW) h = Math.max(1.2, Math.min(h, maxW / (0.6 * Math.max(1, s.length))));
+    s = String(s ?? ''); if (maxW) h = Math.max(1.2, Math.min(h, maxW / ((bold ? 0.66 : 0.6) * Math.max(1, s.length))));
     S.push({k: 'text', p: [x, y], s, h, ha, va, L, ang: 0, bold});
   };
+  const caixa = (x, y, w, h, titulo) => { R(x, y, x + w, y + h, 'CARIMBO'); Tp(titulo, x + PAD, y + 6.2, 3.0, 'l', 'b', 'QUADRO', true); return y + TT + PAD - 2; };
+  const tabela = (x, y, cs, linhas, negrito = (i, j) => i === 0) => {
+    const w = cs.reduce((s_, q) => s_ + q[1], 0);
+    linhas.forEach((row, i) => {
+      let xx = x; const yy = y + i * rh;
+      if (i === 0) R(x, yy, x + w, yy + rh, 'QUADRO', '#e4ebf1');
+      row.forEach((v, j) => { Tp(v, xx + cs[j][1] / 2, yy + rh / 2, 2.0, 'c', 'm', 'QUADRO', negrito(i, j, row), cs[j][1] - 1); xx += cs[j][1]; });
+    });
+    for (let i = 0; i <= linhas.length; i++) Lp([x, y + i * rh], [x + w, y + i * rh], 'QUADRO');
+    let xx = x; for (const [, cw] of [['', 0], ...cs]) { xx += cw; Lp([xx, y], [xx, y + linhas.length * rh], 'QUADRO'); }
+    return y + linhas.length * rh;
+  };
   R(0, 0, W, H, 'CORTE'); R(ml, mt, W - mr, H - mb, 'MOLDURA');
-  // carimbo (canto inferior direito)
+  const xR = W - mr - STAMP_W, xM = xR - GAP - midW;
+
+  // ---- coluna da direita: notas executivas (em cima) e carimbo (embaixo)
+  let y = caixa(xR, mt, STAMP_W, notasH, 'NOTAS EXECUTIVAS');
+  for (const l of notas) { y += 3.5; Tp(l, xR + PAD, y, 1.9, 'l', 'b', 'QUADRO', false, STAMP_W - 2 * PAD); }
   const x1 = W - mr, yB = H - mb, x0 = x1 - STAMP_W, yT = yB - STAMP_H;
   R(x0, yT, x1, yB, 'CARIMBO');
-  const rws = [14, 9, 9, 9, 18, 9, 9, 14, 13]; const ys = [yT]; rws.forEach(r => ys.push(ys[ys.length - 1] + r));
-  ys.slice(1, -1).forEach(y => Lp([x0, y], [x1, y], 'CARIMBO'));
+  const rws = [18, 9, 9, 9, 18, 9, 9, 14, 13]; const ys = [yT]; rws.forEach(r => ys.push(ys[ys.length - 1] + r));
+  ys.slice(1, -1).forEach(yy => Lp([x0, yy], [x1, yy], 'CARIMBO'));
   const P = ST.projeto;
   const cell = (row, label, val, xa, xb, hv = 2.6) => { Tp(label, xa + 1.5, ys[row] + 2.6, 1.6, 'l', 'b'); Tp(val, xa + 1.5, ys[row + 1] - 1.6, hv, 'l', 'b', 'CARIMBO-TXT', false, xb - xa - 3); };
   Lp([x0 + 110, ys[0]], [x0 + 110, ys[1]], 'CARIMBO');
-  Tp(P.empresa || 'ENGENHAR', x0 + 3, ys[1] - 4.2, 6, 'l', 'b', 'CARIMBO-TXT', true, 104);
-  Tp('PROJETO ESTRUTURAL', x0 + 113, ys[1] - 5, 3.2, 'l', 'b', 'CARIMBO-TXT', false, 64);
+  const lh = 14, lw = lh * LOGO_AR;   // logo Engenhar (mesma do programa de contenções)
+  S.push({k: 'img', src: LOGO, x: x0 + (110 - lw) / 2, y: ys[0] + 2, w: lw, h: lh});
+  Tp('PROJETO', x0 + 140, ys[0] + 7.5, 3.6, 'c', 'b', 'CARIMBO-TXT', true);
+  Tp('ESTRUTURAL', x0 + 140, ys[0] + 13, 3.6, 'c', 'b', 'CARIMBO-TXT', true);
   cell(1, 'CLIENTE', P.cliente, x0, x1); cell(2, 'OBRA', P.obra, x0, x1); cell(3, 'ENDEREÇO', P.endereco, x0, x1);
   Tp('TÍTULO DA PRANCHA', x0 + 1.5, ys[4] + 2.6, 1.6);
   Tp('LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', x0 + STAMP_W / 2, ys[5] - 5.5, 4.5, 'c', 'b', 'CARIMBO-TXT', false, STAMP_W - 6);
@@ -558,57 +605,48 @@ function composeSheet(c) {
   Lp([x0 + 60, ys[8]], [x0 + 60, ys[9]], 'CARIMBO');
   Tp('FOLHA', x0 + 1.5, ys[8] + 2.6, 1.6); Tp('01/01', x0 + 30, ys[9] - 2.5, 6, 'c', 'b');
   cell(8, 'ARQUIVO', '01_EST_LOCACAO', x0 + 60, x1, 2.2);
-  if (notas) {
-    let y = yT - stampH + STAMP_H + 4;
-    Tp('NOTAS GERAIS', x1 - STAMP_W + 1.5, y, 2.5, 'l', 'b', 'CARIMBO-TXT', true);
-    for (const l of notas.split('\n')) { for (let i = 0; i < Math.max(1, l.length); i += 95) { y += 3.4; Tp(l.slice(i, i + 95), x1 - STAMP_W + 1.5, y, 2.0); } }
-  }
-  // quadro de cargas (coluna da direita, em cima)
-  const qx = W - mr - best.colW, qy = mt + 10;   // tudo alinhado à esquerda da coluna da direita
-  Tp('QUADRO DE CARGAS NA FUNDAÇÃO', qx, qy - 2, 3, 'l', 'b', 'QUADRO', true);
+
+  // ---- coluna do meio: quadros com moldura
+  y = mt;
+  // índice de pranchas
+  let yy = caixa(xM, y, midW, hIdx, 'ÍNDICE DE PRANCHAS');
+  Tp('01', xM + PAD, yy + 4, 2.2, 'l', 'b', 'QUADRO', true);
+  Tp('LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', xM + PAD + 8, yy + 4, 2.2, 'l', 'b', 'QUADRO', false, midIn - 30);
+  Tp(`1:${esc}`, xM + midW - PAD, yy + 4, 2.2, 'r', 'b', 'QUADRO');
+  y += hIdx + GAP;
+  // quadro de cargas
+  yy = caixa(xM, y, midW, hCar, 'QUADRO DE CARGAS NA FUNDAÇÃO');
   const all = [cols.map(x => x[0]), ...rows.map(r => [r.nome, r.secao, ...COLS.map(k => r[k].toFixed(2)), ...(com ? [r.ref || r.fres.sigla] : [])]),
-               ['TOTAL', '', rows.reduce((s, r) => s + r.Axial, 0).toFixed(2), ...Array(cols.length - 3).fill('')]];
-  all.forEach((row, i) => {
-    let x = qx; const y = qy + i * rh;
-    if (i === 0) R(qx, y, qx + qW, y + rh, 'QUADRO', '#dfe7ee');
-    row.forEach((v, j) => { Tp(v, x + cols[j][1] / 2, y + rh / 2, 2.0, 'c', 'm', 'QUADRO', i === 0 || row[0] === 'TOTAL', cols[j][1] - 1); x += cols[j][1]; });
-  });
-  for (let i = 0; i <= all.length; i++) Lp([qx, qy + i * rh], [qx + qW, qy + i * rh], 'QUADRO');
-  let xx = qx; for (const [, w] of [['', 0], ...cols]) { xx += w; Lp([xx, qy], [xx, qy + all.length * rh], 'QUADRO'); }
-  let yq = qy + all.length * rh + 6;
-  if (G.list.length) {   // quadro de fundações (tipos iguais agrupados)
-    yq += 8;
-    Tp('QUADRO DE FUNDAÇÕES', qx, yq - 2, 3, 'l', 'b', 'QUADRO', true);
-    const tf = [FC.map(x => x[0]), ...G.list.map(g => { const fr = fundResumo(g.f);
-      return [g.ref, fr.sigla, g.pilares.join(', '), fr.dims, fr.prof, fr.bloco, fr.arm]; })];
-    tf.forEach((row, i) => {
-      let x = qx; const y = yq + i * rh;
-      if (i === 0) R(qx, y, qx + fW, y + rh, 'QUADRO', '#dfe7ee');
-      row.forEach((v, j) => { Tp(v, x + FC[j][1] / 2, y + rh / 2, 2.0, 'c', 'm', 'QUADRO', i === 0 || j === 0, FC[j][1] - 1); x += FC[j][1]; });
-    });
-    for (let i = 0; i <= tf.length; i++) Lp([qx, yq + i * rh], [qx + fW, yq + i * rh], 'QUADRO');
-    let xf = qx; for (const [, w] of [['', 0], ...FC]) { xf += w; Lp([xf, yq], [xf, yq + tf.length * rh], 'QUADRO'); }
-    yq += tf.length * rh + 4.5;
-    for (const t of QTD) { Tp(t, qx, yq, 2.0, 'l', 'b', 'QUADRO'); yq += 3.6; }
-    yq += 2;
+               ['TOTAL', '', rows.reduce((s_, r) => s_ + r.Axial, 0).toFixed(2), ...Array(cols.length - 3).fill('')]];
+  yy = tabela(xM + PAD, yy, cols, all, (i, j, row) => i === 0 || row[0] === 'TOTAL');
+  Tp(`Valores característicos (sem majorar) · forças em ${uf}, momentos em ${uf}.m`, xM + PAD, yy + 4, 1.9, 'l', 'b', 'QUADRO');
+  y += hCar + GAP;
+  // quadro de fundações
+  if (G.list.length) {
+    yy = caixa(xM, y, midW, hFun, 'QUADRO DE FUNDAÇÕES');
+    const tf = [FC.map(x => x[0]), ...G.list.map(g => { const fr = fundResumo(g.f); return [g.ref, fr.sigla, g.pilares.join(', '), fr.dims, fr.prof, fr.bloco, fr.arm]; })];
+    yy = tabela(xM + PAD, yy, FC, tf, (i, j) => i === 0 || j === 0);
+    Tp(SIGLAS.slice(0, 4).map(([s_, n]) => `${s_} = ${n}`).join('   '), xM + PAD, yy + 4, 1.8, 'l', 'b', 'QUADRO', false, midIn);
+    Tp(SIGLAS.slice(4).map(([s_, n]) => `${s_} = ${n}`).join('   '), xM + PAD, yy + 7.4, 1.8, 'l', 'b', 'QUADRO', false, midIn);
+    y += hFun + GAP;
   }
-  const uf = c.data.unidade_forca;
-  const nt = ['NOTAS:', '1. Cotas em centímetros, do eixo das linhas de referência ao centro dos pilares.',
-    `2. Cargas na fundação em ${uf} e ${uf}.m, valores característicos (sem majorar),`,
-    `   soma das hipóteses: ${c.data.hipoteses.join(', ').toLowerCase()}.`,
-    '3. N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes.',
-    '4. Conferir a locação com a arquitetura e o levantamento topográfico antes da marcação.'];
-  if (com) nt.push('5. Fundação: dimensões em cm; prof. de assentamento (sapata/tubulão) e comprimento (estaca) em m.',
-    `   Estacas em disposição padrão, espaçamento ${ESPAC} x Ø entre eixos. Bloco: A na direção X, B na direção Y.`,
-    '   ' + SIGLAS.slice(0, 4).map(([s, n]) => `${s}=${n}`).join('  '),
-    '   ' + SIGLAS.slice(4).map(([s, n]) => `${s}=${n}`).join('  '));
-  let yn = yq;
-  nt.forEach((t, i) => { Tp(t, qx, yn, i ? 1.9 : 2.2, 'l', 'b', 'QUADRO', i === 0); yn += 3.8; });
-  // desenho: área à esquerda da coluna, centralizado
-  const ax0 = ml, ax1 = W - mr - best.colW - 8, ay0 = mt, ay1 = H - mb;
+  // quantitativos
+  if (QTD.length) {
+    yy = caixa(xM, y, midW, hQtd, 'QUADRO DE QUANTITATIVOS');
+    for (const q of QTD) {
+      const [a, b] = q.split(': ');
+      yy += 4.2; Tp(a, xM + PAD, yy, 2.1, 'l', 'b', 'QUADRO'); Tp(b || '', xM + midW - PAD, yy, 2.1, 'r', 'b', 'QUADRO');
+    }
+    y += hQtd + GAP;
+  }
+
+  // ---- desenho à esquerda, com título no canto (como no modelo)
+  const ax0 = ml + 6, ax1 = xM - GAP, ay0 = mt + titH, ay1 = H - mb;
+  Tp('PLANTA DE LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', ax0, mt + 8, 4.2, 'l', 'b', 'QUADRO', true, ax1 - ax0);
+  Tp(`LINHAS DE REFERÊNCIA · CARGAS E FUNDAÇÕES  ·  ESC. 1:${esc}  ·  COTAS EM cm`, ax0, mt + 12.5, 2.2, 'l', 'b', 'QUADRO');
   const sc = 1000 / esc, [bx0, by0, bx1, by1] = model.box;
   const ox = (ax0 + ax1) / 2 - (bx0 + bx1) / 2 * sc, oy = (ay0 + ay1) / 2 + (by0 + by1) / 2 * sc;
-  return {W, H, fmt: best.f, esc, sheet: S, model, tr: {ox, oy, sc}, aviso: best.aviso};
+  return {W, H, fmt: best.f, esc, sheet: S, model, tr: {ox, oy, sc}, aviso};
 }
 
 // transforma primitiva do modelo para o papel
@@ -633,6 +671,7 @@ function sheetSVG(sh) {
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.W} ${sh.H}"><rect width="${sh.W}" height="${sh.H}" fill="#fff"/>`];
   for (const p of allPaper(sh)) {
     const sw = LW[p.L] || .2, dash = DASH[p.L] ? ` stroke-dasharray="${DASH[p.L].join(' ')}"` : '';
+    if (p.k === 'img') { out.push(`<image href="${p.src}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"/>`); continue; }
     if (p.k === 'line') out.push(`<line x1="${p.a[0].toFixed(2)}" y1="${p.a[1].toFixed(2)}" x2="${p.b[0].toFixed(2)}" y2="${p.b[1].toFixed(2)}" stroke="#000" stroke-width="${sw}"${dash}/>`);
     else if (p.k === 'pl') out.push(`<polygon points="${p.pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ')}" fill="${p.fill ? (p.fill === true ? '#000' : p.fill) : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
     else if (p.k === 'circ') out.push(`<circle cx="${p.c[0].toFixed(2)}" cy="${p.c[1].toFixed(2)}" r="${p.r.toFixed(2)}" fill="${p.fill ? '#000' : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
@@ -650,6 +689,7 @@ function sheetPDF(sh) {
   const {jsPDF} = window.jspdf;
   const doc = new jsPDF({orientation: sh.W > sh.H ? 'l' : 'p', unit: 'mm', format: [sh.W, sh.H]});
   for (const p of allPaper(sh)) {
+    if (p.k === 'img') { try { doc.addImage(p.src, 'PNG', p.x, p.y, p.w, p.h); } catch (e) { console.warn(e); } continue; }
     doc.setLineWidth(LW[p.L] || .2);
     doc.setLineDashPattern(DASH[p.L] || [], 0);
     if (p.k === 'line') doc.line(p.a[0], p.a[1], p.b[0], p.b[1]);
