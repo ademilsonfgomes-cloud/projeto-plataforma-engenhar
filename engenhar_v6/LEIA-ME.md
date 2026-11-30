@@ -115,3 +115,15 @@ Para ajustar o reconhecimento ao padrão do seu escritório, edite as palavras-c
 - Nos modos "Já é prancha" e "Layout original", o carimbo de origem é mantido; o programa não escreve por cima dele.
 - Fontes SHX do CAD são trocadas por uma fonte TrueType parecida no PDF.
 - A conferência de pilares usa os rótulos `P1`, `P2`… encontrados nos textos.
+
+## Versão para navegador (sem instalar nada)
+
+`navegador/Engenhar_Cargas_Locacao.html` faz a parte de **Cargas e locação** direto no navegador
+(Chrome ou Edge), com dois cliques no arquivo:
+
+- lê a planta de cargas em **DWG ou DXF** (leitor LibreDWG em WebAssembly, baixado da internet na primeira vez);
+- quadro de cargas em **PDF** (A4) e planilha **CSV**; fundação por pilar (só dimensões);
+- prancha de locação em **PDF em tamanho real** (A3 a A0, escala escolhida) e o desenho em **DXF**.
+
+Precisa de internet para carregar as bibliotecas. Os dados ficam salvos só naquele navegador.
+A organização das pranchas (aba Pranchas do V6) ainda é só na versão instalada.

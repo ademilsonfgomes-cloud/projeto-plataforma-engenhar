@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engenhar Cargas e Locação</title>
+<style>
+:root{--bg:#101b29;--pan:#1b2c3f;--bd:#35495d;--tx:#e5edf5;--mut:#9fb4c9;--ac:#087e70;--ac2:#7ad9c7;--err:#f08a8a;--warn:#f4c780;--inp:#23374b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#1c3046;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+header b{font-size:17px;letter-spacing:1px}header .tag{color:var(--ac2)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--mut);padding:8px 13px;border-radius:6px;cursor:pointer;font:inherit}
+nav button.on{background:#24545d;color:#fff;border-color:#397a7c}
+main{padding:16px;max-width:1500px;margin:0 auto}
+section{display:none}section.on{display:block}
+h2{font-size:16px;margin:16px 0 8px}
+.mut{color:var(--mut)}
+.panel{background:var(--pan);border:1px solid var(--bd);border-radius:10px;padding:14px;margin:12px 0}
+.b{font:inherit;border:1px solid #40566c;border-radius:6px;padding:8px 13px;background:var(--inp);color:var(--tx);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.b:hover{background:#35546b}.pri{background:var(--ac);border-color:var(--ac)}.pri:hover{background:#0a9584}
+.b:disabled{opacity:.5;cursor:default}
+[hidden]{display:none!important}
+input,select,textarea{font:inherit;border:1px solid #40566c;border-radius:6px;padding:7px 8px;background:var(--inp);color:var(--tx);min-width:0}
+textarea{width:100%;min-height:80px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.grid label{display:flex;flex-direction:column;gap:5px;color:#b7c9db;font-size:13px}
+#drop{border:2px dashed #40566c;border-radius:12px;padding:24px;text-align:center}
+#drop.over{border-color:var(--ac2);background:#16333a}
+.msgs div{padding:6px 10px;border-left:3px solid var(--bd);margin:4px 0;background:#172738;border-radius:0 6px 6px 0}
+.msgs .erro{border-color:var(--err)}.msgs .aviso{border-color:var(--warn)}
+table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
+.tbl th,.tbl td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+.tbl th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--pan)}
+.tbl td:nth-child(-n+3),.tbl th:nth-child(-n+3){text-align:left}
+.tbl .tt{color:var(--ac2);font-weight:600}
+.tbl tr.tot td{font-weight:700;border-top:2px solid var(--ac2)}
+.tbl tr.sel td{background:#1d4a4f}.tbl tbody tr:hover td{background:#203a4f}
+#sheetBox{background:#0c1520;border-radius:8px;overflow:auto;max-height:78vh;padding:10px}
+#sheetBox svg{background:#fff;display:block;margin:auto;width:100%;height:auto}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media(max-width:600px){main{padding:8px}.panel{padding:10px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<header>
+ <b>▱ ENGENHAR <span class="tag">CAD AI</span></b>
+ <nav>
+  <button data-tab="cargas" class="on">1. Cargas e fundação</button>
+  <button data-tab="prancha">2. Prancha de locação</button>
+  <button data-tab="projeto">3. Projeto e carimbo</button>
+ </nav>
+ <span class="mut" style="margin-left:auto;font-size:12px">versão para navegador · tudo fica no seu computador</span>
+</header>
+<main>
+
+<section id="cargas" class="on">
+ <div id="drop">
+  <strong style="font-size:16px">Arraste aqui a planta de cargas (DWG ou DXF do CYPECAD)</strong>
+  <p class="mut">O programa soma as hipóteses de cada pilar, monta o quadro de cargas e a locação com linhas de referência.</p>
+  <label class="b pri">Escolher arquivo<input type="file" id="fCargas" accept=".dwg,.dxf" hidden></label>
+  <div id="upl" class="mut" style="margin-top:8px"></div>
+ </div>
+ <div id="res"></div>
+</section>
+
+<section id="prancha">
+ <div class="panel">
+  <div class="bar">
+   <span>Formato</span><select id="pFmt"><option value="auto">Automático</option><option>A0</option><option>A1</option><option>A2</option><option>A3</option></select>
+   <span>Escala</span><select id="pEsc"><option value="auto">Automática</option><option value="50">1:50</option><option value="75">1:75</option><option value="100">1:100</option><option value="125">1:125</option><option value="150">1:150</option><option value="200">1:200</option></select>
+   <span style="flex:1"></span>
+   <button class="b pri" id="bPdfSheet">Baixar prancha (PDF)</button>
+   <button class="b" id="bDxf">Baixar desenho (DXF)</button>
+  </div>
+  <p class="mut" id="sheetInfo"></p>
+ </div>
+ <div id="sheetBox"><p class="mut" style="padding:20px">Envie a planta de cargas na aba 1.</p></div>
+</section>
+
+<section id="projeto">
+ <div class="panel">
+  <h2 style="margin-top:0">Dados do carimbo</h2>
+  <div class="grid" id="fields"></div>
+ </div>
+ <div class="panel">
+  <h2 style="margin-top:0">Notas gerais da prancha (opcional)</h2>
+  <textarea id="notas" placeholder="1. Concreto fck = 25 MPa..."></textarea>
+ </div>
+</section>
+</main>
+
+<script type="module">
+import { LibreDwg, Dwg_File_Type } from 'https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web@0.9.6/dist/libredwg-web.js';
+const DWG_WASM = 'https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web@0.9.6/wasm/';
+
+// ======================================================================= util
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2 = v => v == null || !isFinite(v) ? '—' : Number(v).toFixed(2);
+const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`;
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const num = v => { if (v == null) return null; const x = parseFloat(String(v).trim().replace(',', '.')); return isFinite(x) ? x : null; };
+const fmtCm = v => { const x = num(v); return x == null ? '' : (Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : String(+x.toFixed(2))); };
+const fmtM = v => { const x = num(v); return x == null ? '' : x.toFixed(2); };
+function download(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], {type});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ======================================================================= estado (salvo no navegador)
+const KEY = 'engenhar_cargas_v1';
+let ST = {projeto: {}, arquivos: {}, atual: null};
+try { ST = Object.assign(ST, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch {} }
+const cur = () => ST.atual && ST.arquivos[ST.atual];   // {nome, data, fund:{}, padrao, ref_min, fmt, esc}
+
+// ======================================================================= leitura do desenho
+let libPromise = null;
+const getLib = () => libPromise || (libPromise = LibreDwg.create(DWG_WASM));
+
+async function readDrawing(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const L = await getLib();
+  const type = /\.dxf$/i.test(file.name) ? Dwg_File_Type.DXF : Dwg_File_Type.DWG;
+  const dwg = L.dwg_read_data(buf, type);
+  if (!dwg) throw new Error('Não foi possível ler o arquivo.');
+  const db = L.convert(dwg);
+  try { L.dwg_free(dwg); } catch {}
+  return db;
+}
+
+function mtextPlain(s) {
+  return String(s || '').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/\\[A-Za-z]/g, '').replace(/[{}]/g, '');
+}
+
+function extract(db) {
+  const T = [], secs = [];
+  for (const e of db.entities || []) {
+    if (e.type === 'TEXT' || e.type === 'ATTRIB') {
+      const p = e.startPoint || e.insertionPoint; if (!p) continue;
+      T.push({t: String(e.text || '').trim(), x: p.x, y: p.y, h: e.textHeight || 0});
+    } else if (e.type === 'MTEXT') {
+      const p = e.insertionPoint; if (!p) continue;
+      T.push({t: mtextPlain(e.text).trim(), x: p.x, y: p.y, h: e.textHeight || 0});
+    } else if (e.type === 'LWPOLYLINE' || e.type === 'POLYLINE2D') {
+      let pts = (e.vertices || []).map(v => [v.x, v.y]);
+      let closed = !!(e.flag & 1);
+      if (pts.length === 5 && dist(pts[0], pts[4]) < 1e-6) { pts = pts.slice(0, 4); closed = true; }
+      if (!closed || pts.length !== 4) continue;
+      const a = dist(pts[0], pts[1]), b = dist(pts[1], pts[2]);
+      const cx = pts.reduce((s, p) => s + p[0], 0) / 4, cy = pts.reduce((s, p) => s + p[1], 0) / 4;
+      const ang = Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) * 180 / Math.PI;
+      secs.push({tipo: 'ret', cx, cy, a, b, ang, pts});
+    } else if (e.type === 'CIRCLE') {
+      secs.push({tipo: 'circ', cx: e.center.x, cy: e.center.y, d: 2 * e.radius});
+    }
+  }
+  return {T: T.filter(t => t.t), secs, insunits: db.header ? db.header.INSUNITS : 0};
+}
+
+const UNIT_MM = {1: 25.4, 2: 304.8, 4: 1, 5: 10, 6: 1000, 14: 100};
+function guessUnit(T, insunits) {
+  const hs = T.map(t => t.h).filter(h => h > 0).sort((a, b) => a - b);
+  const med = hs.length ? hs[Math.floor(hs.length / 2)] : 0;
+  const hdr = UNIT_MM[insunits];
+  const ok = u => med > 0 && med * u / 100 >= 0.4 && med * u / 100 <= 25;
+  if (hdr && (!med || ok(hdr))) return [hdr, 'cabeçalho do arquivo'];
+  for (const [u, n] of [[1, 'mm'], [10, 'cm'], [1000, 'm']]) if (ok(u)) return [u, `${n} (pela altura dos textos${hdr ? '; o cabeçalho indicava outra unidade' : ''})`];
+  return [hdr || 1, 'cabeçalho do arquivo'];
+}
+
+// ======================================================================= quadros de carga (formato CYPECAD)
+const COLS = ['Axial', 'Mx', 'My', 'Qx', 'Qy'];
+const NUM = /^-?\d+(?:[.,]\d+)?$/, HEAD = /^\s*([A-Za-z]{1,3}\d+[A-Za-z]?)\s*:\s*hip/i, LABEL = /^[A-Za-z]{1,3}\d+[A-Za-z]?$/;
+
+function parseCargas(ex) {
+  const {T, secs} = ex;
+  const [unitMm, unitSrc] = guessUnit(T, ex.insunits);
+  const m = 1000 / unitMm;
+  const heads = T.filter(t => HEAD.test(t.t)).map(t => [t.t.match(HEAD)[1].toUpperCase(), t]);
+  if (!heads.length) throw new Error('Não encontrei quadros de cargas no formato "P1: Hipótese | Axial | Mx | My | Qx | Qy".');
+  const hmax = Math.max(...heads.map(([, t]) => t.h)), tol = hmax * 0.25;
+  const labels = {};
+  for (const t of T) if (LABEL.test(t.t) && t.h > hmax * 1.2 && !labels[t.t.toUpperCase()]) labels[t.t.toUpperCase()] = t;
+  const pil = [];
+  for (const [nome, h] of heads) {
+    const cols = {};
+    T.filter(t => Math.abs(t.y - h.y) < tol && t.x > h.x && t.x < h.x + 40 * hmax && COLS.includes(t.t))
+     .sort((a, b) => a.x - b.x).forEach(t => { if (!(t.t in cols)) cols[t.t] = t.x; });
+    const rows = {};
+    for (const t of T) {
+      if (t.y > h.y - 8 * hmax && t.y < h.y - tol && t.x > h.x - tol && t.x < h.x + 6 * hmax &&
+          !NUM.test(t.t) && !LABEL.test(t.t) && t.h <= hmax * 1.05 && !/%%|\(|ø|Ø/.test(t.t) && !(t.t in rows)) rows[t.t] = t.y;
+    }
+    const ys = Object.entries(rows).sort((a, b) => b[1] - a[1]);
+    const keep = []; let last = h.y, step = null;
+    for (const [k, y] of ys) { const gap = last - y; if (step == null) step = gap; if (gap > step * 1.8) break; keep.push([k, y]); last = y; }
+    const hip = {};
+    for (const [r, ry] of keep) {
+      const vals = {};
+      for (const [c, cx] of Object.entries(cols)) {
+        let best = null;
+        for (const t of T) if (Math.abs(t.y - ry) < tol && Math.abs(t.x - cx) < 2.3 * hmax && NUM.test(t.t)) {
+          const d = Math.abs(t.x - cx); if (!best || d < best[0]) best = [d, t.t];
+        }
+        vals[c] = best ? parseFloat(best[1].replace(',', '.')) : null;
+      }
+      hip[r] = vals;
+    }
+    pil.push({nome, hipoteses: hip});
+  }
+  // seção mais próxima do rótulo
+  const pairs = [];
+  for (const p of pil) { const lb = labels[p.nome]; if (!lb) continue;
+    secs.forEach((s, i) => pairs.push([Math.hypot(s.cx - lb.x, s.cy - lb.y), p.nome, i])); }
+  pairs.sort((a, b) => a[0] - b[0]);
+  const usedP = {}, usedS = new Set();
+  for (const [d, n, i] of pairs) { if (n in usedP || usedS.has(i) || d > 3 * m) continue; usedP[n] = i; usedS.add(i); }
+  const mod = (a, n) => ((a % n) + n) % n;
+  for (const p of pil) {
+    const i = usedP[p.nome];
+    if (i == null) { p.secao = null; continue; }
+    const s = secs[i];
+    const sec = {tipo: s.tipo, cx: s.cx / m, cy: s.cy / m};
+    if (s.tipo === 'ret') {
+      const a = s.a / m, b = s.b / m, rot = mod(s.ang + 45, 180) - 45;
+      const [bx, by] = Math.abs(rot) < 45 ? [a, b] : [b, a];
+      Object.assign(sec, {bx: +(bx * 100).toFixed(1), by: +(by * 100).toFixed(1),
+        ang: +(Math.abs(rot) < 45 ? rot : rot - 90).toFixed(2), pts: s.pts.map(([x, y]) => [x / m, y / m]),
+        txt: `${Math.round(bx * 100)}x${Math.round(by * 100)}`});
+    } else Object.assign(sec, {d: +(s.d / m * 100).toFixed(1), txt: `Ø${Math.round(s.d / m * 100)}`});
+    p.secao = sec;
+  }
+  const hips = [];
+  for (const p of pil) for (const k of Object.keys(p.hipoteses)) if (!hips.includes(k)) hips.push(k);
+  for (const p of pil) p.total = Object.fromEntries(COLS.map(c => [c, +Object.values(p.hipoteses).reduce((s, v) => s + (v[c] || 0), 0).toFixed(2)]));
+  pil.sort((a, b) => a.nome.replace(/\d.*/, '').localeCompare(b.nome.replace(/\d.*/, '')) || (+a.nome.replace(/\D/g, '') - +b.nome.replace(/\D/g, '')));
+  let uf = 'tf';
+  for (const t of T) { const mm = t.t.match(/axial\s*:\s*(\w+)/i); if (mm) uf = ({t: 'tf', tf: 'tf', kn: 'kN'})[mm[1].toLowerCase()] || mm[1]; }
+  const problemas = [];
+  for (const p of pil) {
+    if (!p.secao) problemas.push(`${p.nome}: seção não encontrada no desenho.`);
+    for (const [h, v] of Object.entries(p.hipoteses)) { const f = COLS.filter(c => v[c] == null); if (f.length) problemas.push(`${p.nome} / ${h}: valor ilegível em ${f.join(', ')}.`); }
+  }
+  return {pilares: pil, hipoteses: hips, unidade_forca: uf, unidade_desenho: unitSrc, problemas};
+}
+
+// ======================================================================= fundação (só dimensões)
+const ESTACA_TIPOS = [['HC', 'hélice contínua'], ['ESC', 'escavada'], ['STR', 'Strauss'], ['PM', 'pré-moldada'], ['RAI', 'raiz']];
+const SIGLAS = [...ESTACA_TIPOS.map(([s, n]) => [s, 'estaca ' + n]), ['TUB', 'tubulão'], ['SAP', 'sapata']];
+const FUND_TIPOS = [['SAP', 'Sapata'], ['EST', 'Estaca + bloco'], ['TUB', 'Tubulão + bloco']];
+const FUND_CAMPOS = {
+  SAP: [['B', 'B (cm)'], ['L', 'L (cm)'], ['h', 'h (cm)'], ['h0', 'h0 - borda (cm)'], ['prof', 'Prof. de apoio (m)']],
+  EST: [['estaca', 'Tipo de estaca'], ['diam', 'Ø ou seção (cm)'], ['qtd', 'Quantidade'], ['comp', 'Comprimento (m)'],
+        ['bA', 'Bloco A - dir. X (cm)'], ['bB', 'Bloco B - dir. Y (cm)'], ['bh', 'Bloco h (cm)']],
+  TUB: [['fuste', 'Ø fuste (cm)'], ['base', 'Ø base (cm)'], ['hbase', 'Altura da base (cm)'], ['prof', 'Profundidade (m)'],
+        ['bA', 'Bloco A - dir. X (cm)'], ['bB', 'Bloco B - dir. Y (cm)'], ['bh', 'Bloco h (cm)']],
+};
+const ESPAC = 3.0;
+
+function secaoEstaca(v) {
+  const s = String(v || '').toLowerCase().replace(/\s|ø/g, '');
+  const mm = s.match(/^(\d+(?:[.,]\d+)?)x(\d+(?:[.,]\d+)?)$/);
+  if (mm) return ['quad', num(mm[1]), num(mm[2])];
+  const x = num(s); return x ? ['circ', x] : null;
+}
+function fundResumo(f) {
+  const o = {sigla: '', dims: '', prof: '', bloco: '', curto: ''};
+  if (!f || !f.tipo) return o;
+  const bloco = [fmtCm(f.bA), fmtCm(f.bB), fmtCm(f.bh)].filter(Boolean).join(' x ');
+  if (f.tipo === 'SAP') {
+    const bl = [fmtCm(f.B), fmtCm(f.L)].filter(Boolean).join(' x '), hh = [fmtCm(f.h), fmtCm(f.h0)].filter(Boolean).join('/');
+    Object.assign(o, {sigla: 'SAP', dims: (bl + (hh ? `  h=${hh}` : '')).trim(), prof: fmtM(f.prof)});
+    o.curto = ['SAP', bl, o.prof && `P=${o.prof}`].filter(Boolean).join(' ');
+  } else if (f.tipo === 'EST') {
+    const sig = f.estaca || 'EST', sec = secaoEstaca(f.diam);
+    const d = sec && sec[0] === 'circ' ? 'Ø' + fmtCm(f.diam) : String(f.diam || '').trim();
+    const q = fmtCm(f.qtd);
+    const dims = q && d ? `${q} x ${d}` : (d || (q ? `${q} estacas` : ''));
+    Object.assign(o, {sigla: sig, dims, prof: fmtM(f.comp), bloco});
+    o.curto = [sig, dims.replace(/ /g, ''), o.prof && `L=${o.prof}`].filter(Boolean).join(' ');
+  } else if (f.tipo === 'TUB') {
+    const fu = fmtCm(f.fuste), ba = fmtCm(f.base), hb = fmtCm(f.hbase);
+    Object.assign(o, {sigla: 'TUB', dims: [fu && `fuste Ø${fu}`, ba && `base Ø${ba}`, hb && `hb=${hb}`].filter(Boolean).join(' / '), prof: fmtM(f.prof), bloco});
+    o.curto = ['TUB', [fu && `Ø${fu}`, ba && `Ø${ba}`].filter(Boolean).join('/'), o.prof && `P=${o.prof}`].filter(Boolean).join(' ');
+  }
+  return o;
+}
+function fundEfetivas(c) {
+  const out = {};
+  for (const p of c.data.pilares) { const f = (c.fund || {})[p.nome]; if (f && f.tipo) out[p.nome] = f; else if (c.padrao) out[p.nome] = {tipo: c.padrao}; }
+  return out;
+}
+function rowsTotais(c) {
+  const fund = fundEfetivas(c);
+  return c.data.pilares.map(p => ({nome: p.nome, secao: p.secao ? p.secao.txt : '?', ...Object.fromEntries(COLS.map(k => [k, p.total[k]])),
+    fund: fund[p.nome], fres: fundResumo(fund[p.nome])}));
+}
+function arranjoEstacas(n, s, aoLongoY) {
+  const r3 = Math.sqrt(3); let pts;
+  if (n <= 1) pts = [[0, 0]];
+  else if (n === 2) pts = [[-s / 2, 0], [s / 2, 0]];
+  else if (n === 3) pts = [[-s / 2, -s * r3 / 6], [s / 2, -s * r3 / 6], [0, s * r3 / 3]];
+  else if (n === 4) pts = [[-s / 2, -s / 2], [s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2]];
+  else if (n === 5) { const a = s / Math.SQRT2; pts = [[-a, -a], [a, -a], [a, a], [-a, a], [0, 0]]; }
+  else if (n === 6) pts = [-s / 2, s / 2].flatMap(y => [-s, 0, s].map(x => [x, y]));
+  else {
+    const nc = Math.ceil(Math.sqrt(n * 1.5)), nr = Math.ceil(n / nc); pts = [];
+    for (let i = 0; i < n; i++) { const r = Math.floor(i / nc), c = i % nc, na = Math.min(nc, n - r * nc); pts.push([(c - (na - 1) / 2) * s, ((nr - 1) / 2 - r) * s]); }
+  }
+  return aoLongoY ? pts.map(([x, y]) => [-y, x]) : pts;
+}
+
+// ======================================================================= linhas de referência
+function cluster(vals, tol) {
+  vals = [...vals].sort((a, b) => a - b); const g = [];
+  for (const v of vals) { if (g.length && v - g[g.length - 1][g[g.length - 1].length - 1] <= tol) g[g.length - 1].push(v); else g.push([v]); }
+  return g.map(arr => { const cnt = {}; arr.forEach(v => { const k = v.toFixed(3); cnt[k] = (cnt[k] || 0) + 1; });
+    const pos = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a - b)[0]; return [+pos, arr.length]; });
+}
+function escolherLinhas(vals, gap, tol = 0.025) {
+  const cl = cluster(vals, tol), n = cl.length; if (!n) return [];
+  const best = Array(n).fill(0), prev = Array(n).fill(-1);
+  cl.forEach(([pi, ci], i) => { best[i] = ci; for (let j = 0; j < i; j++) if (pi - cl[j][0] >= gap - 1e-9 && best[j] + ci > best[i]) { best[i] = best[j] + ci; prev[i] = j; } });
+  let i = 0; for (let k = 1; k < n; k++) if (best[k] > best[i]) i = k;
+  const out = []; while (i >= 0) { out.push(cl[i][0]); i = prev[i]; }
+  return out.sort((a, b) => a - b);
+}
+const letra = i => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
+
+// ======================================================================= desenho de locação (modelo em metros, y para cima)
+// primitivas: {k:'line',a,b,L} {k:'pl',pts,closed,fill,L} {k:'circ',c,r,fill,L} {k:'text',p,s,h,ang,ha,va,L}
+function buildModel(c, escala) {
+  const data = c.data, fund = fundEfetivas(c), gap = c.ref_min || 1;
+  const pil = data.pilares.filter(p => p.secao);
+  if (!pil.length) throw new Error('Nenhum pilar com seção encontrada.');
+  const k = escala / 100, th = 0.20 * k, P = [];
+  const T = (s, x, y, h = th, ha = 'c', va = 'm', L = 'TEXTO', ang = 0) => P.push({k: 'text', p: [x, y], s: String(s), h, ha, va, L, ang});
+  const line = (a, b, L) => P.push({k: 'line', a, b, L});
+  const half = s => s.tipo === 'ret' ? [s.bx / 200, s.by / 200] : [s.d / 200, s.d / 200];
+  const dimText = d => { const v = Math.round(d * 1000) / 10; return Number.isInteger(v) ? String(v) : v.toFixed(1); };
+  const tick = 0.10 * k, dh = 0.25 * k;
+  function dim(p1, p2, base, vert) {           // cota linear (real, medida do desenho), em cm
+    if (!vert) {
+      const yb = base, sgn = yb >= p1[1] ? 1 : -1;
+      line([p1[0], p1[1] + sgn * 0.05 * k], [p1[0], yb + sgn * 0.12 * k], 'COTAS');
+      line([p2[0], p2[1] + sgn * 0.05 * k], [p2[0], yb + sgn * 0.12 * k], 'COTAS');
+      line([Math.min(p1[0], p2[0]) - 0.08 * k, yb], [Math.max(p1[0], p2[0]) + 0.08 * k, yb], 'COTAS');
+      for (const x of [p1[0], p2[0]]) line([x - tick, yb - tick], [x + tick, yb + tick], 'COTAS');
+      T(dimText(Math.abs(p2[0] - p1[0])), (p1[0] + p2[0]) / 2, yb + 0.07 * k, dh, 'c', 'b', 'COTAS');
+    } else {
+      const xb = base, sgn = xb >= p1[0] ? 1 : -1;
+      line([p1[0] + sgn * 0.05 * k, p1[1]], [xb + sgn * 0.12 * k, p1[1]], 'COTAS');
+      line([p2[0] + sgn * 0.05 * k, p2[1]], [xb + sgn * 0.12 * k, p2[1]], 'COTAS');
+      line([xb, Math.min(p1[1], p2[1]) - 0.08 * k], [xb, Math.max(p1[1], p2[1]) + 0.08 * k], 'COTAS');
+      for (const y of [p1[1], p2[1]]) line([xb - tick, y - tick], [xb + tick, y + tick], 'COTAS');
+      T(dimText(Math.abs(p2[1] - p1[1])), xb - 0.07 * k, (p1[1] + p2[1]) / 2, dh, 'c', 'b', 'COTAS', 90);
+    }
+  }
+  // geometria das fundações
+  const cmv = v => (num(v) || 0) / 100;
+  const geoms = {};
+  for (const p of pil) {
+    const s = p.secao, f = fund[p.nome] || {}, t = f.tipo;
+    const g = {rects: [], circs: [], ocultos: [], est: [], hx: 0, hy: 0};
+    const longY = s.tipo === 'ret' && s.by > s.bx;
+    if (t === 'SAP' && cmv(f.B) && cmv(f.L)) g.rects.push(longY || s.tipo !== 'ret' ? [cmv(f.B), cmv(f.L)] : [cmv(f.L), cmv(f.B)]);
+    if ((t === 'EST' || t === 'TUB') && cmv(f.bA) && cmv(f.bB)) g.rects.push([cmv(f.bA), cmv(f.bB)]);
+    if (t === 'EST') {
+      const sec = secaoEstaca(f.diam), n = Math.floor(num(f.qtd) || 0);
+      if (sec && n > 0) {
+        const sp = ESPAC * (sec[0] === 'quad' ? Math.max(sec[1], sec[2]) : sec[1]) / 100;
+        const ay = cmv(f.bA) && cmv(f.bB) ? cmv(f.bB) > cmv(f.bA) : longY;
+        for (const [ex, ey] of arranjoEstacas(n, sp, ay)) g.est.push([ex, ey, sec]);
+      }
+    }
+    if (t === 'TUB') { if (cmv(f.fuste)) g.circs.push(cmv(f.fuste) / 2); if (cmv(f.base)) g.ocultos.push(cmv(f.base) / 2); }
+    for (const [w, h] of g.rects) { g.hx = Math.max(g.hx, w / 2); g.hy = Math.max(g.hy, h / 2); }
+    for (const r of [...g.circs, ...g.ocultos]) { g.hx = Math.max(g.hx, r); g.hy = Math.max(g.hy, r); }
+    for (const [ex, ey, sec] of g.est) { const rr = sec[0] === 'circ' ? sec[1] / 200 : Math.max(sec[1], sec[2]) / 200; g.hx = Math.max(g.hx, Math.abs(ex) + rr); g.hy = Math.max(g.hy, Math.abs(ey) + rr); }
+    geoms[p.nome] = g;
+  }
+  const xs = pil.map(p => p.secao.cx), ys = pil.map(p => p.secao.cy);
+  const vx = escolherLinhas(xs, gap), hy = escolherLinhas(ys, gap), hyd = [...hy].sort((a, b) => b - a);
+  const gm = Math.max(0, ...Object.values(geoms).map(g => Math.max(g.hx, g.hy)));
+  const mg = Math.max(1.0 * k, gm + 0.4 * k);
+  const xmin = Math.min(...xs, vx[0]) - mg, xmax = Math.max(...xs, vx[vx.length - 1]) + mg;
+  const ymin = Math.min(...ys, hy[0]) - mg, ymax = Math.max(...ys, hy[hy.length - 1]) + mg;
+  const rb = 0.38 * k, top = ymax + 2.0 * k, left = xmin - 2.0 * k;
+  const nomesV = vx.map((x, i) => [letra(i), x]), nomesH = hyd.map((y, i) => [String(i + 1), y]);
+  for (const [nm, x] of nomesV) { line([x, ymin], [x, top], 'REFERENCIA'); P.push({k: 'circ', c: [x, top + rb], r: rb, L: 'TEXTO'}); T(nm, x, top + rb, th * 1.6); }
+  for (const [nm, y] of nomesH) { line([left, y], [xmax, y], 'REFERENCIA'); P.push({k: 'circ', c: [left - rb, y], r: rb, L: 'TEXTO'}); T(nm, left - rb, y, th * 1.6); }
+  for (let i = 1; i < vx.length; i++) dim([vx[i - 1], ymax], [vx[i], ymax], ymax + 0.6 * k, false);
+  if (vx.length > 2) dim([vx[0], ymax], [vx[vx.length - 1], ymax], ymax + 1.3 * k, false);
+  for (let i = 1; i < hy.length; i++) dim([xmin, hy[i - 1]], [xmin, hy[i]], xmin - 0.6 * k, true);
+  if (hy.length > 2) dim([xmin, hy[0]], [xmin, hy[hy.length - 1]], xmin - 1.3 * k, true);
+  const tol = 0.005;
+  for (const p of pil) {
+    const s = p.secao, cx = s.cx, cy = s.cy; let [hx, hh] = half(s);
+    if (s.tipo === 'ret') P.push({k: 'pl', pts: s.pts, closed: true, fill: true, L: 'PILARES'});
+    else P.push({k: 'circ', c: [cx, cy], r: hx, fill: true, L: 'PILARES'});
+    const g = geoms[p.nome], a = (s.ang || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const G = (x, y) => [cx + x * ca - y * sa, cy + x * sa + y * ca];
+    for (const [w, h] of g.rects) P.push({k: 'pl', pts: [G(-w / 2, -h / 2), G(w / 2, -h / 2), G(w / 2, h / 2), G(-w / 2, h / 2)], closed: true, L: 'FUNDACAO'});
+    for (const r of g.circs) P.push({k: 'circ', c: [cx, cy], r, L: 'FUNDACAO'});
+    for (const r of g.ocultos) P.push({k: 'circ', c: [cx, cy], r, L: 'FUND-OCULTO'});
+    for (const [ex, ey, sec] of g.est) {
+      const [px, py] = G(ex, ey);
+      if (sec[0] === 'circ') P.push({k: 'circ', c: [px, py], r: sec[1] / 200, L: 'ESTACAS'});
+      else { const w2 = sec[1] / 200, h2 = sec[2] / 200; P.push({k: 'pl', pts: [G(ex - w2, ey - h2), G(ex + w2, ey - h2), G(ex + w2, ey + h2), G(ex - w2, ey + h2)], closed: true, L: 'ESTACAS'}); }
+      const q = 0.06 * k; line([px - q, py], [px + q, py], 'ESTACAS'); line([px, py - q], [px, py + q], 'ESTACAS');
+    }
+    const fr = fundResumo(fund[p.nome]);
+    const lx = cx + Math.max(hx, g.hx) + 0.12 * k, ly = cy + Math.max(hh, g.hy) + 0.05 * k;
+    const ang = s.ang ? ` (${s.ang > 0 ? '+' : ''}${s.ang.toFixed(1)}°)` : '';
+    const lin = [[`${p.nome} (${s.txt})${ang}`, th * 1.2, 'TEXTO'], [`N=${p.total.Axial.toFixed(2)} ${data.unidade_forca}`, th, 'CARGAS']];
+    if (fr.curto) lin.push([fr.curto, th, 'FUNDACAO']);
+    let yy = ly + th * 0.2 + (lin.length - 1) * th * 1.45;
+    for (const [t_, h_, L_] of lin) { T(t_, lx, yy, h_, 'l', 'b', L_); yy -= th * 1.45; }
+    hx = Math.max(hx, g.hx); hh = Math.max(hh, g.hy);
+    const xr = vx.reduce((b, v) => Math.abs(v - cx) < Math.abs(b - cx) ? v : b, vx[0]);
+    if (Math.abs(xr - cx) > tol) dim([xr, cy], [cx, cy], cy - hh - 0.45 * k, false);
+    const yr = hy.reduce((b, v) => Math.abs(v - cy) < Math.abs(b - cy) ? v : b, hy[0]);
+    if (Math.abs(yr - cy) > tol) dim([cx, yr], [cx, cy], cx - hx - 0.45 * k, true);
+  }
+  T('PLANTA DE LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', (xmin + xmax) / 2, ymin - 1.0 * k, th * 2);
+  T(`ESCALA 1:${escala}`, (xmin + xmax) / 2, ymin - 1.55 * k, th * 1.3);
+  const box = [left - 2 * rb - 0.3 * k, ymin - 2.0 * k, xmax + 0.3 * k, top + 2 * rb + 0.3 * k];
+  return {prims: P, box, linhas: {verticais: nomesV, horizontais: nomesH}};
+}
+
+// ======================================================================= folha (papel, mm, y para baixo)
+const SHEETS = {A0: [1189, 841, [25, 10, 10, 10]], A1: [841, 594, [25, 10, 10, 10]], A2: [594, 420, [25, 7, 7, 7]], A3: [420, 297, [25, 7, 7, 7]]};
+const STAMP_W = 180, STAMP_H = 104;
+const LW = {REFERENCIA: .18, PILARES: .35, TEXTO: .25, COTAS: .18, FUNDACAO: .35, 'FUND-OCULTO': .25, ESTACAS: .25, CARGAS: .2,
+            QUADRO: .2, MOLDURA: .5, CORTE: .13, CARIMBO: .35, 'CARIMBO-TXT': .18};
+const DASH = {REFERENCIA: [6, 1.5, 1, 1.5], 'FUND-OCULTO': [2, 1.2]};
+
+function quadroCols(com) {
+  const uf = cur().data.unidade_forca;
+  const c = [['PILAR', 9], ['SEÇÃO', 11], [`N (${uf})`, 11.5], [`Mx (${uf}.m)`, 12.5], [`My (${uf}.m)`, 12.5], [`Qx (${uf})`, 10.5], [`Qy (${uf})`, 10.5]];
+  if (com) c.push(['TIPO', 8], ['FUNDAÇÃO (cm)', 39], ['PROF.(m)', 11.5], ['BLOCO (cm)', 19]);
+  return c;
+}
+
+function composeSheet(c) {
+  const rows = rowsTotais(c), com = rows.some(r => r.fres.sigla);
+  const cols = quadroCols(com), qW = cols.reduce((s, x) => s + x[1], 0), rh = 4.2;
+  const nNotas = 6 + (com ? 4 : 0);
+  const qH = 8 + (rows.length + 2) * rh + 6 + nNotas * 3.8;
+  const notas = (ST.projeto.notas || '').trim();
+  const nLin = notas ? notas.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 95)), 0) : 0;
+  const stampH = STAMP_H + (notas ? nLin * 3.4 + 10 : 0);
+  const fmts = c.fmt && c.fmt !== 'auto' ? [c.fmt] : ['A3', 'A2', 'A1', 'A0'];
+  const escs = c.esc && c.esc !== 'auto' ? [+c.esc] : [100, 125, 150, 200, 250];
+  let best = null;
+  for (const esc of escs) {
+    const model = buildModel(c, esc);
+    const [x0, y0, x1, y1] = model.box, mw = (x1 - x0) * 1000 / esc, mh = (y1 - y0) * 1000 / esc;
+    for (const f of fmts) {
+      const [W, H, [ml, mr, mt, mb]] = SHEETS[f];
+      const iw = W - ml - mr, ih = H - mt - mb, colW = Math.max(STAMP_W, qW);
+      const fitsCol = qH + stampH + 8 <= ih;
+      if (fitsCol && mw <= iw - colW - 8 && mh <= ih) { best = {f, esc, model, W, H, m: [ml, mr, mt, mb], layout: 'col', mw, mh, colW}; break; }
+    }
+    if (best) break;
+  }
+  if (!best) {   // não coube: maior formato, quadro embaixo do desenho se precisar
+    const esc = escs[escs.length - 1], model = buildModel(c, esc), f = fmts[fmts.length - 1];
+    const [W, H, m] = SHEETS[f], [x0, y0, x1, y1] = model.box;
+    best = {f, esc, model, W, H, m, layout: 'col', mw: (x1 - x0) * 1000 / esc, mh: (y1 - y0) * 1000 / esc, colW: Math.max(STAMP_W, qW), aviso: 'O desenho não coube inteiro na folha; escolha um formato maior ou outra escala.'};
+  }
+  const {W, H, m: [ml, mr, mt, mb], esc, model} = best;
+  const S = [];
+  const R = (x0, y0, x1, y1, L, fill) => S.push({k: 'pl', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, L, fill});
+  const Lp = (a, b, L) => S.push({k: 'line', a, b, L});
+  const Tp = (s, x, y, h, ha = 'l', va = 'b', L = 'CARIMBO-TXT', bold = false, maxW = 0) => {
+    s = String(s ?? ''); if (maxW) h = Math.max(1.2, Math.min(h, maxW / (0.6 * Math.max(1, s.length))));
+    S.push({k: 'text', p: [x, y], s, h, ha, va, L, ang: 0, bold});
+  };
+  R(0, 0, W, H, 'CORTE'); R(ml, mt, W - mr, H - mb, 'MOLDURA');
+  // carimbo (canto inferior direito)
+  const x1 = W - mr, yB = H - mb, x0 = x1 - STAMP_W, yT = yB - STAMP_H;
+  R(x0, yT, x1, yB, 'CARIMBO');
+  const rws = [14, 9, 9, 9, 18, 9, 9, 14, 13]; const ys = [yT]; rws.forEach(r => ys.push(ys[ys.length - 1] + r));
+  ys.slice(1, -1).forEach(y => Lp([x0, y], [x1, y], 'CARIMBO'));
+  const P = ST.projeto;
+  const cell = (row, label, val, xa, xb, hv = 2.6) => { Tp(label, xa + 1.5, ys[row] + 2.6, 1.6, 'l', 'b'); Tp(val, xa + 1.5, ys[row + 1] - 1.6, hv, 'l', 'b', 'CARIMBO-TXT', false, xb - xa - 3); };
+  Lp([x0 + 110, ys[0]], [x0 + 110, ys[1]], 'CARIMBO');
+  Tp(P.empresa || 'ENGENHAR', x0 + 3, ys[1] - 4.2, 6, 'l', 'b', 'CARIMBO-TXT', true, 104);
+  Tp('PROJETO ESTRUTURAL', x0 + 113, ys[1] - 5, 3.2, 'l', 'b', 'CARIMBO-TXT', false, 64);
+  cell(1, 'CLIENTE', P.cliente, x0, x1); cell(2, 'OBRA', P.obra, x0, x1); cell(3, 'ENDEREÇO', P.endereco, x0, x1);
+  Tp('TÍTULO DA PRANCHA', x0 + 1.5, ys[4] + 2.6, 1.6);
+  Tp('LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', x0 + STAMP_W / 2, ys[5] - 5.5, 4.5, 'c', 'b', 'CARIMBO-TXT', false, STAMP_W - 6);
+  Lp([x0 + 110, ys[5]], [x0 + 110, ys[6]], 'CARIMBO');
+  cell(5, 'PAVIMENTO', 'Fundação', x0, x0 + 110); cell(5, 'ESCALA', `1:${esc}`, x0 + 110, x1);
+  [x0 + 60, x0 + 110].forEach(x => Lp([x, ys[6]], [x, ys[7]], 'CARIMBO'));
+  cell(6, 'DATA', P.data, x0, x0 + 60); cell(6, 'REVISÃO', P.revisao, x0 + 60, x0 + 110); cell(6, 'DESENHO', P.desenho, x0 + 110, x1);
+  Lp([x0 + 110, ys[7]], [x0 + 110, ys[8]], 'CARIMBO');
+  cell(7, 'RESPONSÁVEL TÉCNICO', P.rt, x0, x0 + 110); cell(7, 'CREA / CAU', P.crea, x0 + 110, x1);
+  Lp([x0 + 60, ys[8]], [x0 + 60, ys[9]], 'CARIMBO');
+  Tp('FOLHA', x0 + 1.5, ys[8] + 2.6, 1.6); Tp('01/01', x0 + 30, ys[9] - 2.5, 6, 'c', 'b');
+  cell(8, 'ARQUIVO', '01_EST_LOCACAO', x0 + 60, x1, 2.2);
+  if (notas) {
+    let y = yT - stampH + STAMP_H + 4;
+    Tp('NOTAS GERAIS', x1 - STAMP_W + 1.5, y, 2.5, 'l', 'b', 'CARIMBO-TXT', true);
+    for (const l of notas.split('\n')) { for (let i = 0; i < Math.max(1, l.length); i += 95) { y += 3.4; Tp(l.slice(i, i + 95), x1 - STAMP_W + 1.5, y, 2.0); } }
+  }
+  // quadro de cargas (coluna da direita, em cima)
+  const qx = W - mr - best.colW + (best.colW - qW), qy = mt + 10;
+  Tp('QUADRO DE CARGAS NA FUNDAÇÃO', qx, qy - 2, 3, 'l', 'b', 'QUADRO', true);
+  const all = [cols.map(x => x[0]), ...rows.map(r => [r.nome, r.secao, ...COLS.map(k => r[k].toFixed(2)), ...(com ? [r.fres.sigla, r.fres.dims, r.fres.prof, r.fres.bloco] : [])]),
+               ['TOTAL', '', rows.reduce((s, r) => s + r.Axial, 0).toFixed(2), ...Array(cols.length - 3).fill('')]];
+  all.forEach((row, i) => {
+    let x = qx; const y = qy + i * rh;
+    if (i === 0) R(qx, y, qx + qW, y + rh, 'QUADRO', '#dfe7ee');
+    row.forEach((v, j) => { Tp(v, x + cols[j][1] / 2, y + rh / 2, 2.0, 'c', 'm', 'QUADRO', i === 0 || row[0] === 'TOTAL', cols[j][1] - 1); x += cols[j][1]; });
+  });
+  for (let i = 0; i <= all.length; i++) Lp([qx, qy + i * rh], [qx + qW, qy + i * rh], 'QUADRO');
+  let xx = qx; for (const [, w] of [['', 0], ...cols]) { xx += w; Lp([xx, qy], [xx, qy + all.length * rh], 'QUADRO'); }
+  const uf = c.data.unidade_forca;
+  const nt = ['NOTAS:', '1. Cotas em centímetros, do eixo das linhas de referência ao centro dos pilares.',
+    `2. Cargas na fundação em ${uf} e ${uf}.m, valores característicos (sem majorar),`,
+    `   soma das hipóteses: ${c.data.hipoteses.join(', ').toLowerCase()}.`,
+    '3. N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes.',
+    '4. Conferir a locação com a arquitetura e o levantamento topográfico antes da marcação.'];
+  if (com) nt.push('5. Fundação: dimensões em cm; prof. de apoio (sapata/tubulão) e comprimento (estaca) em m.',
+    `   Estacas em disposição padrão, espaçamento ${ESPAC} x Ø entre eixos. Bloco: A na direção X, B na direção Y.`,
+    '   ' + SIGLAS.slice(0, 4).map(([s, n]) => `${s}=${n}`).join('  '),
+    '   ' + SIGLAS.slice(4).map(([s, n]) => `${s}=${n}`).join('  '));
+  let yn = qy + all.length * rh + 6;
+  nt.forEach((t, i) => { Tp(t, qx, yn, i ? 1.9 : 2.2, 'l', 'b', 'QUADRO', i === 0); yn += 3.8; });
+  // desenho: área à esquerda da coluna, centralizado
+  const ax0 = ml, ax1 = W - mr - best.colW - 8, ay0 = mt, ay1 = H - mb;
+  const sc = 1000 / esc, [bx0, by0, bx1, by1] = model.box;
+  const ox = (ax0 + ax1) / 2 - (bx0 + bx1) / 2 * sc, oy = (ay0 + ay1) / 2 + (by0 + by1) / 2 * sc;
+  return {W, H, fmt: best.f, esc, sheet: S, model, tr: {ox, oy, sc}, aviso: best.aviso};
+}
+
+// transforma primitiva do modelo para o papel
+function toPaper(p, tr) {
+  const X = ([x, y]) => [tr.ox + x * tr.sc, tr.oy - y * tr.sc];
+  if (p.k === 'line') return {...p, a: X(p.a), b: X(p.b)};
+  if (p.k === 'pl') return {...p, pts: p.pts.map(X)};
+  if (p.k === 'circ') return {...p, c: X(p.c), r: p.r * tr.sc};
+  return {...p, p: X(p.p), h: p.h * tr.sc};
+}
+function allPaper(sh) { return [...sh.model.prims.map(p => toPaper(p, sh.tr)), ...sh.sheet]; }
+
+// posição da linha de base do texto (papel, y para baixo); ang em graus, anti-horário
+function textBase(p, w) {
+  const a = (p.ang || 0) * Math.PI / 180, u = [Math.cos(a), -Math.sin(a)], v = [-Math.sin(a), -Math.cos(a)];
+  const fx = {l: 0, c: .5, r: 1}[p.ha || 'l'], dv = {b: 0, m: .5, t: 1}[p.va || 'b'] * p.h;
+  return [p.p[0] - fx * w * u[0] - dv * v[0], p.p[1] - fx * w * u[1] - dv * v[1]];
+}
+
+// ======================================================================= saída: SVG (prévia)
+function sheetSVG(sh) {
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.W} ${sh.H}"><rect width="${sh.W}" height="${sh.H}" fill="#fff"/>`];
+  for (const p of allPaper(sh)) {
+    const sw = LW[p.L] || .2, dash = DASH[p.L] ? ` stroke-dasharray="${DASH[p.L].join(' ')}"` : '';
+    if (p.k === 'line') out.push(`<line x1="${p.a[0].toFixed(2)}" y1="${p.a[1].toFixed(2)}" x2="${p.b[0].toFixed(2)}" y2="${p.b[1].toFixed(2)}" stroke="#000" stroke-width="${sw}"${dash}/>`);
+    else if (p.k === 'pl') out.push(`<polygon points="${p.pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ')}" fill="${p.fill ? (p.fill === true ? '#000' : p.fill) : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
+    else if (p.k === 'circ') out.push(`<circle cx="${p.c[0].toFixed(2)}" cy="${p.c[1].toFixed(2)}" r="${p.r.toFixed(2)}" fill="${p.fill ? '#000' : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
+    else {
+      const [bx, by] = textBase({...p, ha: 'l'}, 0), anchor = {l: 'start', c: 'middle', r: 'end'}[p.ha || 'l'];
+      out.push(`<text x="${bx.toFixed(2)}" y="${by.toFixed(2)}" font-family="Helvetica,Arial,sans-serif" font-size="${(p.h / 0.72).toFixed(2)}" text-anchor="${anchor}"${p.bold ? ' font-weight="bold"' : ''}${p.ang ? ` transform="rotate(${-p.ang} ${bx.toFixed(2)} ${by.toFixed(2)})"` : ''}>${esc(p.s)}</text>`);
+    }
+  }
+  out.push('</svg>');
+  return out.join('');
+}
+
+// ======================================================================= saída: PDF da prancha (escala real)
+function sheetPDF(sh) {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation: sh.W > sh.H ? 'l' : 'p', unit: 'mm', format: [sh.W, sh.H]});
+  for (const p of allPaper(sh)) {
+    doc.setLineWidth(LW[p.L] || .2);
+    doc.setLineDashPattern(DASH[p.L] || [], 0);
+    if (p.k === 'line') doc.line(p.a[0], p.a[1], p.b[0], p.b[1]);
+    else if (p.k === 'pl') {
+      const d = []; for (let i = 1; i < p.pts.length; i++) d.push([p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]]);
+      if (p.fill && p.fill !== true) doc.setFillColor(p.fill); else doc.setFillColor(0, 0, 0);
+      doc.lines(d, p.pts[0][0], p.pts[0][1], [1, 1], p.fill ? 'FD' : 'S', true);
+    } else if (p.k === 'circ') { doc.setFillColor(0, 0, 0); doc.circle(p.c[0], p.c[1], p.r, p.fill ? 'FD' : 'S'); }
+    else {
+      doc.setFont('helvetica', p.bold ? 'bold' : 'normal');
+      doc.setFontSize(p.h / 0.72 / 0.3528);
+      const w = doc.getTextWidth(p.s), [bx, by] = textBase(p, w);
+      doc.text(p.s, bx, by, {angle: p.ang || 0});
+    }
+  }
+  doc.setLineDashPattern([], 0);
+  return doc;
+}
+
+// ======================================================================= saída: DXF (modelo em metros, R12)
+function dxfOut(model) {
+  const L = [];
+  const g = (c, v) => L.push(String(c), String(v));
+  const LAY = {REFERENCIA: [1, 'DASHDOT'], PILARES: [7], TEXTO: [7], COTAS: [3], CARGAS: [4], FUNDACAO: [5], 'FUND-OCULTO': [5, 'DASHED'], ESTACAS: [6]};
+  g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$DWGCODEPAGE'); g(3, 'ANSI_1252'); g(9, '$LTSCALE'); g(40, 0.5); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'TABLES');
+  g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 3);
+  g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid line'); g(72, 65); g(73, 0); g(40, 0);
+  g(0, 'LTYPE'); g(2, 'DASHED'); g(70, 0); g(3, '__ __ __'); g(72, 65); g(73, 2); g(40, 0.75); g(49, 0.5); g(49, -0.25);
+  g(0, 'LTYPE'); g(2, 'DASHDOT'); g(70, 0); g(3, '__ . __ .'); g(72, 65); g(73, 4); g(40, 1.0); g(49, 0.5); g(49, -0.25); g(49, 0); g(49, -0.25);
+  g(0, 'ENDTAB');
+  g(0, 'TABLE'); g(2, 'LAYER'); g(70, Object.keys(LAY).length + 1);
+  g(0, 'LAYER'); g(2, '0'); g(70, 0); g(62, 7); g(6, 'CONTINUOUS');
+  for (const [n, [c, lt]] of Object.entries(LAY)) { g(0, 'LAYER'); g(2, 'LOC-' + n); g(70, 0); g(62, c); g(6, lt || 'CONTINUOUS'); }
+  g(0, 'ENDTAB'); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'ENTITIES');
+  const r = v => (+v).toFixed(4);
+  for (const p of model.prims) {
+    const lay = 'LOC-' + p.L;
+    if (p.k === 'line') { g(0, 'LINE'); g(8, lay); g(10, r(p.a[0])); g(20, r(p.a[1])); g(30, 0); g(11, r(p.b[0])); g(21, r(p.b[1])); g(31, 0); }
+    else if (p.k === 'circ') {
+      g(0, 'CIRCLE'); g(8, lay); g(10, r(p.c[0])); g(20, r(p.c[1])); g(30, 0); g(40, r(p.r));
+    } else if (p.k === 'pl') {
+      if (p.fill && p.pts.length === 4) { const q = p.pts; g(0, 'SOLID'); g(8, lay); g(62, 8);
+        [[q[0], 10], [q[1], 11], [q[3], 12], [q[2], 13]].forEach(([pt, c]) => { g(c, r(pt[0])); g(c + 10, r(pt[1])); g(c + 20, 0); }); }
+      g(0, 'POLYLINE'); g(8, lay); g(66, 1); g(70, p.closed ? 1 : 0);
+      for (const pt of p.pts) { g(0, 'VERTEX'); g(8, lay); g(10, r(pt[0])); g(20, r(pt[1])); g(30, 0); }
+      g(0, 'SEQEND'); g(8, lay);
+    } else {
+      const ha = {l: 0, c: 1, r: 2}[p.ha || 'l'], va = {b: 0, m: 2, t: 3}[p.va || 'b'];
+      g(0, 'TEXT'); g(8, lay); g(10, r(p.p[0])); g(20, r(p.p[1])); g(30, 0); g(40, r(p.h)); g(1, p.s); g(50, p.ang || 0);
+      if (ha || va) { g(72, ha); g(11, r(p.p[0])); g(21, r(p.p[1])); g(31, 0); g(73, va); }
+    }
+  }
+  g(0, 'ENDSEC'); g(0, 'EOF');
+  const txt = L.join('\r\n') + '\r\n';
+  const bytes = new Uint8Array(txt.length);   // windows-1252 (acentos do português)
+  for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); bytes[i] = c < 256 ? c : 63; }
+  return new Blob([bytes], {type: 'application/dxf'});
+}
+
+// ======================================================================= saída: quadro de cargas (PDF A4 e CSV)
+function quadroPDF(c) {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation: 'l', unit: 'mm', format: 'a4'});
+  const P = ST.projeto, uf = c.data.unidade_forca, rows = rowsTotais(c), algum = rows.some(r => r.fres.sigla);
+  const W = 297, H = 210, L = 14, R = W - 10, nl = 7;
+  let cols = [['PILAR', 12], ['SEÇÃO (cm)', 16], [`N (${uf})`, 15], [`Mx (${uf}.m)`, 15], [`My (${uf}.m)`, 15], [`Qx (${uf})`, 13], [`Qy (${uf})`, 13],
+              ['TIPO', 12], ['FUNDAÇÃO - DIMENSÕES (cm)', 50], ['PROF./COMPR. (m)', 20], ['BLOCO A x B x h (cm)', 28]];
+  const sc = (R - L) / cols.reduce((s, x) => s + x[1], 0); cols = cols.map(([n, w]) => [n, w * sc]);
+  const rh = 5.6, xsplit = L + cols.slice(0, nl).reduce((s, x) => s + x[1], 0);
+  const txt = (x, y, s, size = 8, bold = false, align = 'l', w = 0, color = [0, 0, 0]) => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setTextColor(...color); s = String(s ?? '');
+    let fs = size; doc.setFontSize(fs); while (w && doc.getTextWidth(s) > w - 1.2 && fs > 5) { fs -= .3; doc.setFontSize(fs); }
+    const tw = doc.getTextWidth(s); doc.text(s, align === 'c' ? x + (w - tw) / 2 : align === 'r' ? x + w - tw - .8 : x, y);
+  };
+  const newPage = first => {
+    if (!first) doc.addPage('a4', 'l');
+    doc.setLineWidth(.3); doc.setDrawColor(0); doc.rect(L - 4, 7, R - L + 7, H - 14);
+    let y = 17;
+    txt(L, y, P.empresa || 'ENGENHAR', 13, true); txt(L, y + 5.5, 'PROJETO ESTRUTURAL', 8);
+    txt(L + 80, y, 'QUADRO DE CARGAS NA FUNDAÇÃO', 13, true);
+    txt(L + 80, y + 5.5, 'Cargas: valores característicos (sem majorar) - soma das hipóteses', 8);
+    y += 11; doc.setLineWidth(.2); doc.line(L, y, R, y); y += 4.5;
+    txt(L, y, `Obra: ${P.obra || ''}`, 8.5); txt(L + 95, y, `Cliente: ${P.cliente || ''}`, 8.5); txt(L + 190, y, `Data: ${P.data || ''}    Revisão: ${P.revisao || ''}`, 8.5);
+    y += 4.4; txt(L, y, `Resp. técnico: ${P.rt || ''} ${P.crea || ''}`, 8.5);
+    txt(L + 95, y, `Origem das cargas: ${c.nome} (${c.data.hipoteses.join(', ').toLowerCase()})`, 7.5);
+    return y + 5;
+  };
+  const header = y => {
+    const hh = rh * 1.5; let x = L;
+    cols.forEach(([n, w], j) => { doc.setFillColor(...(j < nl ? [28, 48, 69] : [122, 91, 18])); doc.rect(x, y, w, hh, 'F'); txt(x, y + hh * .62, n, 6.8, true, 'c', w, [255, 255, 255]); x += w; });
+    txt(xsplit + 2, y - 1.4, algum ? 'FUNDAÇÃO' : 'PREENCHER', 6.5, true, 'l', 0, [122, 91, 18]);
+    return y + hh;
+  };
+  let y = header(newPage(true));
+  doc.setLineWidth(.1);
+  rows.concat([null]).forEach((r, i) => {
+    if (y > H - 15) { y = header(newPage(false)); }
+    let vals;
+    if (!r) { doc.setFillColor(227, 242, 239); doc.rect(L, y, xsplit - L, rh, 'F');
+      vals = ['TOTAL', `${rows.length} pil.`, rows.reduce((s, x) => s + x.Axial, 0).toFixed(2), '', '', '', '', '', '', '', ''];
+    } else {
+      if (i % 2) { doc.setFillColor(245, 247, 250); doc.rect(L, y, xsplit - L, rh, 'F'); }
+      doc.setFillColor(255, 251, 237); doc.rect(xsplit, y, R - xsplit, rh, 'F');
+      const fr = r.fres; vals = [r.nome, r.secao, ...COLS.map(k => r[k].toFixed(2)), fr.sigla, fr.dims, fr.prof, fr.bloco];
+    }
+    let x = L;
+    cols.forEach(([n, w], j) => { txt(x, y + rh * .7, vals[j], 8, !r || j === 2, j < 2 || j >= nl ? 'c' : 'r', w);
+      doc.setDrawColor(...(j === nl ? [0, 0, 0] : [150, 150, 150])); doc.setLineWidth(j === nl ? .3 : .1); doc.line(x, y, x, y + rh); x += w; });
+    doc.setDrawColor(150); doc.setLineWidth(.1); doc.line(R, y, R, y + rh); doc.line(L, y + rh, R, y + rh);
+    y += rh;
+  });
+  y += 5;
+  [['LEGENDA:  ' + SIGLAS.map(([s, n]) => `${s} = ${n}`).join('   '), true],
+   ['N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes (soma algébrica das hipóteses).', false],
+   ['Fundação: dimensões em cm; profundidade de apoio (sapata/tubulão) e comprimento (estaca) em m. Bloco: A na direção X, B na direção Y.', false],
+   ['Para o dimensionamento, aplicar as combinações e coeficientes da NBR 6118 / NBR 6122.', false]].forEach(([t, b]) => {
+    if (y > H - 12) { doc.addPage('a4', 'l'); y = 20; } txt(L, y, t, b ? 7.8 : 7.5, b); y += 4.2; });
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); txt(R - 22, H - 10, `Página ${i}/${n}`, 7); }
+  return doc;
+}
+function quadroCSV(c) {
+  const rows = rowsTotais(c), uf = c.data.unidade_forca, n = v => v == null ? '' : String(v).replace('.', ',');
+  const tn = Object.fromEntries(FUND_TIPOS);
+  const keys = [['tipo', 'Fundação'], ['estaca', 'Tipo de estaca'], ['diam', 'Estaca Ø/seção (cm)'], ['qtd', 'Qtd estacas'], ['comp', 'Comprimento (m)'],
+    ['fuste', 'Ø fuste (cm)'], ['base', 'Ø base (cm)'], ['hbase', 'h base (cm)'], ['B', 'Sapata B (cm)'], ['L', 'Sapata L (cm)'], ['h', 'Sapata h (cm)'],
+    ['h0', 'Sapata h0 (cm)'], ['prof', 'Prof. (m)'], ['bA', 'Bloco A (cm)'], ['bB', 'Bloco B (cm)'], ['bh', 'Bloco h (cm)']];
+  const out = [['Pilar', 'Seção (cm)', `N (${uf})`, `Mx (${uf}.m)`, `My (${uf}.m)`, `Qx (${uf})`, `Qy (${uf})`, ...keys.map(k => k[1])].join(';')];
+  for (const r of rows) { const f = r.fund || {};
+    out.push([r.nome, r.secao, ...COLS.map(k => n(r[k].toFixed(2))), ...keys.map(([k]) => k === 'tipo' ? (tn[f.tipo] || '') : n(f[k] ?? ''))].join(';')); }
+  out.push(['TOTAL', `${rows.length} pilares`, n(rows.reduce((s, r) => s + r.Axial, 0).toFixed(2))].join(';'));
+  return '﻿' + out.join('\r\n');
+}
+
+// ======================================================================= interface
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+  $$('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+  if (b.dataset.tab === 'prancha') renderSheet();
+});
+
+// projeto / carimbo
+const CAMPOS = [['empresa', 'Empresa', 'ENGENHAR'], ['cliente', 'Cliente', ''], ['obra', 'Obra', ''], ['endereco', 'Endereço', ''],
+  ['rt', 'Responsável técnico', 'Ademilson F. Gomes'], ['crea', 'CREA / CAU', ''], ['data', 'Data', new Date().toLocaleDateString('pt-BR')],
+  ['revisao', 'Revisão', 'R00'], ['desenho', 'Desenho', '']];
+for (const [k, , v] of CAMPOS) ST.projeto[k] ??= v;
+$('#fields').innerHTML = CAMPOS.map(([k, l]) => `<label>${esc(l)}<input data-p="${k}" value="${esc(ST.projeto[k])}"></label>`).join('');
+$('#notas').value = ST.projeto.notas || '';
+document.addEventListener('input', e => {
+  if (e.target.dataset.p) { ST.projeto[e.target.dataset.p] = e.target.value; save(); }
+  if (e.target.id === 'notas') { ST.projeto.notas = e.target.value; save(); }
+});
+
+// upload
+async function loadFile(f) {
+  if (!f) return;
+  if (!/\.(dwg|dxf)$/i.test(f.name)) { $('#upl').innerHTML = '<span style="color:var(--err)">Envie um arquivo DWG ou DXF.</span>'; return; }
+  $('#upl').innerHTML = `<span class="spin"></span> Lendo ${esc(f.name)}… (na primeira vez o leitor de DWG é baixado, uns 8 MB)`;
+  try {
+    const ex = extract(await readDrawing(f));
+    const data = parseCargas(ex);
+    const prev = ST.arquivos[f.name] || {};
+    ST.arquivos[f.name] = {nome: f.name, data, fund: prev.fund || {}, padrao: prev.padrao || '', ref_min: prev.ref_min || 1, fmt: prev.fmt || 'auto', esc: prev.esc || 'auto'};
+    ST.atual = f.name; save();
+    $('#upl').textContent = `${f.name}: ${data.pilares.length} pilares lidos.`;
+    renderCargas();
+  } catch (e) {
+    console.error(e);
+    $('#upl').innerHTML = `<span style="color:var(--err)">Não foi possível ler ${esc(f.name)}: ${esc(e.message || e)}</span>`;
+  }
+}
+$('#fCargas').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
+drop.addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+
+let selFund = new Set(), fundTipoEd = null, model = null;
+function renderCargas() {
+  const c = cur();
+  if (!c) { $('#res').innerHTML = ''; return; }
+  const uf = esc(c.data.unidade_forca);
+  try { model = buildModel(c, 100); } catch (e) { model = null; }
+  const lv = model ? model.linhas.verticais : [], lh = model ? model.linhas.horizontais : [];
+  const rows = rowsTotais(c), nomes = rows.map(r => r.nome), total = rows.reduce((s, r) => s + r.Axial, 0);
+  selFund = new Set([...selFund].filter(n => nomes.includes(n)));
+  const outros = Object.keys(ST.arquivos).filter(n => n !== c.nome);
+  $('#res').innerHTML = `
+   <div class="panel">
+    <div class="bar"><b>${esc(c.nome)}</b><span class="mut">${rows.length} pilares · unidade do desenho: ${esc(c.data.unidade_desenho)}</span>
+     ${outros.length ? `<span style="flex:1"></span><span class="mut">outras obras:</span><select id="trocar"><option value="">—</option>${outros.map(n => opt(n, n, '')).join('')}</select>` : ''}</div>
+    <div class="bar" style="margin-top:10px">
+     <button class="b pri" id="bQPdf">Baixar quadro de cargas (PDF)</button>
+     <button class="b" id="bQCsv">Planilha (CSV para Excel)</button>
+     <button class="b" id="bVer">Ver prancha de locação →</button>
+    </div>
+    <p style="font-size:18px;margin:14px 0 4px">Carga total na fundação: <b style="color:var(--ac2)">${f2(total)} ${uf}</b>
+     <span class="mut" style="font-size:13px">(valores característicos, soma de ${esc(c.data.hipoteses.join(', ').toLowerCase())})</span></p>
+    <div class="bar" style="margin:8px 0">
+     ${lv.length ? `<span>Linhas de referência: <b>${lv[0][0]}–${lv[lv.length - 1][0]}</b> (${lv.length}) e <b>1–${lh.length}</b> (${lh.length})</span>` : ''}
+     <span class="mut">· distância mínima entre linhas</span>
+     <input id="refMin" type="number" step="0.05" min="0.3" value="${c.ref_min}" style="width:80px"> <span class="mut">m</span>
+    </div>
+    ${c.data.problemas.map(m => `<div class="msgs"><div class="erro">${esc(m)}</div></div>`).join('')}
+   </div>
+   <div class="panel">
+    <h2 style="margin-top:0">Fundação</h2>
+    <p class="mut">Só dimensões — o cálculo é seu. O que você salvar aparece no quadro e na prancha, desenhado em planta (estacas a ${ESPAC} × Ø entre eixos).</p>
+    <div class="bar"><span>Fundação padrão da obra:</span>
+     <select id="fundPad">${[['', '— a definir —'], ...FUND_TIPOS].map(([v, l]) => opt(v, l, c.padrao)).join('')}</select>
+     <span class="mut">vale para os pilares sem fundação própria</span></div>
+    <div id="fundEd" class="panel" style="background:#16273a;margin-top:12px"></div>
+    <div style="overflow:auto"><table class="tbl" id="tabFund"><thead><tr>
+     <th><input type="checkbox" id="selAll" title="Selecionar todos"></th><th>Pilar</th><th>Seção</th>
+     <th>N (${uf})</th><th>Mx (${uf}·m)</th><th>My (${uf}·m)</th><th>Qx (${uf})</th><th>Qy (${uf})</th><th style="text-align:left">Fundação</th></tr></thead><tbody>
+     ${rows.map(r => { const own = c.fund[r.nome], fr = r.fres;
+       const t = fr.sigla ? [fr.sigla, fr.dims, fr.prof && ((r.fund && r.fund.tipo === 'EST') ? 'L=' : 'P=') + fr.prof, fr.bloco && 'bloco ' + fr.bloco].filter(Boolean).join(' · ') : '';
+       return `<tr data-p="${esc(r.nome)}" class="${selFund.has(r.nome) ? 'sel' : ''}" style="cursor:pointer">
+       <td><input type="checkbox" ${selFund.has(r.nome) ? 'checked' : ''}></td><td><b>${esc(r.nome)}</b></td><td>${esc(r.secao)}</td>
+       <td class="tt">${f2(r.Axial)}</td><td>${f2(r.Mx)}</td><td>${f2(r.My)}</td><td>${f2(r.Qx)}</td><td>${f2(r.Qy)}</td>
+       <td style="text-align:left;white-space:normal">${t ? esc(t) + (own ? '' : ' <span class="mut">(padrão)</span>') : '<span class="mut">—</span>'}</td></tr>`; }).join('')}
+     <tr class="tot"><td></td><td>TOTAL</td><td>${rows.length} pil.</td><td class="tt">${f2(total)}</td><td colspan="5"></td></tr>
+    </tbody></table></div>
+   </div>`;
+  renderFundEd();
+  if ($('#trocar')) $('#trocar').onchange = e => { if (e.target.value) { ST.atual = e.target.value; save(); selFund = new Set(); renderCargas(); } };
+  $('#bQPdf').onclick = () => quadroPDF(c).save(`QUADRO_DE_CARGAS_${c.nome.replace(/\.\w+$/, '')}.pdf`);
+  $('#bQCsv').onclick = () => download(`QUADRO_DE_CARGAS_${c.nome.replace(/\.\w+$/, '')}.csv`, quadroCSV(c), 'text/csv;charset=utf-8');
+  $('#bVer').onclick = () => $('nav button[data-tab=prancha]').click();
+  $('#refMin').onchange = e => { c.ref_min = Math.max(0.3, parseFloat(e.target.value) || 1); save(); renderCargas(); };
+  $('#fundPad').onchange = e => { c.padrao = e.target.value; save(); renderCargas(); };
+  $('#selAll').onchange = e => { selFund = e.target.checked ? new Set(nomes) : new Set(); renderCargas(); };
+  $('#tabFund tbody').onclick = e => {
+    const tr = e.target.closest('tr[data-p]'); if (!tr) return;
+    const n = tr.dataset.p;
+    if (e.target.type !== 'checkbox' && !e.ctrlKey && !e.metaKey && !e.shiftKey) selFund = new Set([n]);
+    else if (selFund.has(n)) selFund.delete(n); else selFund.add(n);
+    renderCargas(); $('#fundEd').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  };
+}
+function renderFundEd() {
+  const c = cur(), ed = $('#fundEd'), sel = [...selFund];
+  if (!sel.length) { ed.innerHTML = '<span class="mut">Clique num pilar para preencher a fundação. Para vários de uma vez, marque as caixinhas (ou Ctrl+clique) e preencha uma vez só.</span>'; fundTipoEd = null; return; }
+  const base = c.fund[sel[0]] || {}, tipo = fundTipoEd || base.tipo || c.padrao || '', campos = FUND_CAMPOS[tipo] || [];
+  const grupo = k => ['bA', 'bB', 'bh'].includes(k) ? 'Bloco' : (tipo === 'EST' ? 'Estaca' : tipo === 'TUB' ? 'Tubulão' : 'Sapata');
+  let lastG = '';
+  ed.innerHTML = `
+   <div class="bar"><b>${sel.length === 1 ? 'Pilar ' + esc(sel[0]) : sel.length + ' pilares: ' + esc(sel.join(', '))}</b>
+    <select id="edTipo">${[['', '— escolha o tipo —'], ...FUND_TIPOS].map(([v, l]) => opt(v, l, tipo)).join('')}</select>
+    ${sel.length > 1 ? '<span class="mut">os dados salvos valem para todos os selecionados</span>' : ''}</div>
+   <div class="grid" style="margin-top:10px">${campos.map(([k, l]) => {
+     const g = grupo(k), hd = g !== lastG ? `<div style="grid-column:1/-1;color:var(--ac2);font-weight:600;margin-top:4px">${g}</div>` : ''; lastG = g;
+     const v = base.tipo === tipo ? (base[k] ?? '') : '';
+     const inp = k === 'estaca' ? `<select data-k="estaca">${[['', '—'], ...ESTACA_TIPOS.map(([s, n]) => [s, s + ' - ' + n])].map(([a, b]) => opt(a, b, v)).join('')}</select>`
+       : `<input data-k="${k}" value="${esc(v)}" inputmode="decimal" placeholder="${k === 'diam' ? '30 ou 20x20' : ''}">`;
+     return hd + `<label>${esc(l)}${inp}</label>`; }).join('')}</div>
+   <div class="bar" style="margin-top:12px">
+    <button class="b pri" id="edSave" ${tipo ? '' : 'disabled'}>Salvar${sel.length > 1 ? ' nos ' + sel.length + ' pilares' : ''}</button>
+    <button class="b" id="edDel">Limpar fundação</button><button class="b" id="edClose">Fechar</button></div>`;
+  $('#edTipo').onchange = e => { fundTipoEd = e.target.value; renderFundEd(); };
+  $('#edSave').onclick = () => {
+    const d = {tipo}; const ok = new Set(FUND_CAMPOS[tipo].map(x => x[0]));
+    $$('#fundEd [data-k]').forEach(el => { if (el.value.trim() && ok.has(el.dataset.k)) d[el.dataset.k] = el.value.trim(); });
+    sel.forEach(n => c.fund[n] = {...d}); fundTipoEd = null; save(); renderCargas();
+  };
+  $('#edDel').onclick = () => { if (confirm('Apagar a fundação dos pilares selecionados?')) { sel.forEach(n => delete c.fund[n]); fundTipoEd = null; save(); renderCargas(); } };
+  $('#edClose').onclick = () => { selFund = new Set(); fundTipoEd = null; renderCargas(); };
+}
+
+// prancha
+let lastSheet = null;
+function renderSheet() {
+  const c = cur();
+  if (!c) return;
+  $('#pFmt').value = c.fmt || 'auto'; $('#pEsc').value = String(c.esc || 'auto');
+  try {
+    lastSheet = composeSheet(c);
+    $('#sheetBox').innerHTML = sheetSVG(lastSheet);
+    $('#sheetInfo').innerHTML = `Folha <b>${lastSheet.fmt}</b> (${lastSheet.W} × ${lastSheet.H} mm), escala <b>1:${lastSheet.esc}</b>. O PDF sai em tamanho real: imprima em "tamanho real / 100%".` +
+      (lastSheet.aviso ? ` <span style="color:var(--warn)">${esc(lastSheet.aviso)}</span>` : '');
+  } catch (e) { console.error(e); $('#sheetBox').innerHTML = `<p style="color:var(--err);padding:20px">${esc(e.message)}</p>`; }
+}
+$('#pFmt').onchange = e => { cur().fmt = e.target.value; save(); renderSheet(); };
+$('#pEsc').onchange = e => { cur().esc = e.target.value; save(); renderSheet(); };
+$('#bPdfSheet').onclick = () => { if (!lastSheet) renderSheet(); if (lastSheet) sheetPDF(lastSheet).save(`01_EST_LOCACAO_${cur().nome.replace(/\.\w+$/, '')}.pdf`); };
+$('#bDxf').onclick = () => { const c = cur(); if (!c) return; const esc_ = lastSheet ? lastSheet.esc : 100; download(`01_EST_LOCACAO_${c.nome.replace(/\.\w+$/, '')}.dxf`, dxfOut(buildModel(c, esc_))); };
+
+if (!window.jspdf) $('#upl').innerHTML = '<span style="color:var(--warn)">Sem internet para carregar o gerador de PDF. Conecte e recarregue a página.</span>';
+renderCargas();
+window.__engenhar = {extract, parseCargas, buildModel, composeSheet, dxfOut, quadroPDF, quadroCSV, escolherLinhas, ST};
+</script>
+</body>
+</html>
