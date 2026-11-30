@@ -130,47 +130,95 @@ class Project:
             self.save()
         return res
 
+    def fundacoes_efetivas(self, data: dict | None = None) -> dict:
+        """Fundação de cada pilar: a digitada ou, se não houver, o tipo padrão da obra."""
+        salvas = self.data.get("fundacoes", {})
+        padrao = self.data["projeto"].get("fundacao_padrao") or ""
+        nomes = [p_["nome"] for p_ in data["pilares"]] if data else list(salvas)
+        out = {}
+        for n in nomes:
+            f = salvas.get(n)
+            if f and f.get("tipo"):
+                out[n] = f
+            elif padrao:
+                out[n] = {"tipo": padrao}
+        return out
+
     def _cargas_saidas(self, data: dict, pasta: Path, safe: str, gap: float) -> dict:
         proj = self.data["projeto"]
         base = Path(safe).stem
+        fund = self.fundacoes_efetivas(data)
         loc = pasta / f"LOCACAO_{base}.dxf"
-        linhas = cargas.locacao_dxf(data, loc, escala=100, min_gap=gap)
+        linhas = cargas.locacao_dxf(data, loc, escala=100, min_gap=gap, fund=fund)
         info = {**proj, "arquivo": safe}
         xlsx = pasta / f"QUADRO_DE_CARGAS_{base}.xlsx"
         pdf = pasta / f"QUADRO_DE_CARGAS_{base}.pdf"
-        tipo = proj.get("fundacao_tipo") or "MISTO"
-        cargas.to_xlsx(data, xlsx, info=info, tipo=tipo)
-        cargas.to_pdf(data, pdf, info=info, tipo=tipo)
+        cargas.to_xlsx(data, xlsx, info=info, fund=fund)
+        cargas.to_pdf(data, pdf, info=info, fund=fund)
+        self._atualiza_prancha_locacao(loc)
         return {
             "unidade_forca": data["unidade_forca"], "hipoteses": data["hipoteses"],
             "unidade_desenho": data["unidade_desenho"], "problemas": data["problemas"], "ref_min": gap,
-            "fundacao_tipo": tipo, "siglas": cargas.SIGLAS,
-            "linhas": linhas, "pilares": cargas.rows_totais(data),
+            "linhas": linhas, "pilares": cargas.rows_totais(data, fund),
+            "fundacoes": self.data.get("fundacoes", {}), "fundacao_padrao": proj.get("fundacao_padrao") or "",
+            "fund_tipos": cargas.FUND_TIPOS, "fund_campos": cargas.FUND_CAMPOS, "estaca_tipos": cargas.ESTACA_TIPOS,
+            "espacamento_estacas": cargas.ESPACAMENTO_ESTACAS,
             "total_axial": round(sum(p_["total"]["Axial"] for p_ in data["pilares"]), 2),
             "xlsx": str(xlsx.relative_to(self.root)), "pdf": str(pdf.relative_to(self.root)),
             "dxf": str(loc.relative_to(self.root)),
         }
 
-    def refazer_cargas(self, gap: float | None = None, tipo: str | None = None) -> dict:
+    def _atualiza_prancha_locacao(self, loc: Path):
+        """Se a locação já está na lista de pranchas, troca o desenho pelo atualizado."""
+        for it in self.items:
+            if it.get("arquivo") == loc.name and Path(it["dxf"]).exists():
+                Path(it["dxf"]).write_bytes(loc.read_bytes())
+                r = classifier.analyze(Path(it["dxf"]), it["arquivo"])["pranchas"][0]
+                it["extensao"] = r["extensao"]
+                (self.root / "miniaturas" / f"{it['id']}.png").unlink(missing_ok=True)
+
+    def refazer_cargas(self, gap: float | None = None, **_) -> dict:
         c = self.data.get("cargas")
         if not c:
             raise ValueError("Nenhuma planta de cargas processada.")
-        if gap is not None:
-            self.data["projeto"]["ref_min"] = float(gap)
-        if tipo is not None:
-            self.data["projeto"]["fundacao_tipo"] = tipo
-        data = cargas.parse(Path(c["dxf_origem"]))
-        c.update(self._cargas_saidas(data, self.root / c["pasta"], c["arquivo"], float(self.data["projeto"].get("ref_min", 1.0))))
         with self.lock:
+            if gap is not None:
+                self.data["projeto"]["ref_min"] = float(gap)
+            data = cargas.parse(Path(c["dxf_origem"]))
+            c.update(self._cargas_saidas(data, self.root / c["pasta"], c["arquivo"],
+                                         float(self.data["projeto"].get("ref_min", 1.0))))
             self.data["cargas"] = c
             self.save()
         return c
+
+    def salvar_fundacao(self, pilares: list[str], dados: dict | None):
+        """Grava as dimensões da fundação nos pilares indicados (dados=None apaga)."""
+        tipos = {t for t, _ in cargas.FUND_TIPOS}
+        with self.lock:
+            fs = self.data.setdefault("fundacoes", {})
+            for n in pilares:
+                if not dados or not dados.get("tipo"):
+                    fs.pop(n, None)
+                    continue
+                t = dados["tipo"]
+                if t not in tipos:
+                    raise ValueError("Tipo de fundação inválido.")
+                campos = {k for k, _ in cargas.FUND_CAMPOS[t]}
+                fs[n] = {"tipo": t, **{k: str(v).strip() for k, v in dados.items() if k in campos and str(v or "").strip()}}
+        return self.refazer_cargas()
+
+    def fundacao_padrao(self, tipo: str):
+        with self.lock:
+            self.data["projeto"]["fundacao_padrao"] = tipo if tipo in {t for t, _ in cargas.FUND_TIPOS} else ""
+        return self.refazer_cargas()
 
     def add_locacao(self) -> list[dict]:
         c = self.data.get("cargas")
         if not c:
             raise ValueError("Nenhuma planta de cargas processada.")
         path = self.root / c["dxf"]
+        if any(it.get("arquivo") == path.name for it in self.items):
+            raise ValueError("A locação já está na lista de pranchas (ela é atualizada sozinha).")
         new = self.add_file(path.name, path.read_bytes())
         for it in new:
             self.update_item(it["id"], {"tipo": "LOCACAO", "escala": 100,

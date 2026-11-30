@@ -180,43 +180,94 @@ def parse(dxf_path: Path) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Quadro de cargas (só totais: soma das hipóteses)
+# Fundação de cada pilar: só dimensões (o cálculo é do engenheiro)
 # ---------------------------------------------------------------------------
-def rows_totais(data: dict) -> list[dict]:
-    out = []
-    for p in data["pilares"]:
-        out.append({"nome": p["nome"], "secao": (p.get("secao") or {}).get("txt", "?"),
-                     **{c: p["total"][c] for c in COLS}})
+ESTACA_TIPOS = [("HC", "hélice contínua"), ("ESC", "escavada"), ("STR", "Strauss"),
+                ("PM", "pré-moldada"), ("RAI", "raiz")]
+SIGLAS = [(s, "estaca " + n) for s, n in ESTACA_TIPOS] + [("TUB", "tubulão"), ("SAP", "sapata")]
+ESTACAS = {s for s, _ in ESTACA_TIPOS}
+FUND_TIPOS = [("SAP", "Sapata"), ("EST", "Estaca + bloco"), ("TUB", "Tubulão + bloco")]
+FUND_CAMPOS = {
+    "SAP": [("B", "B (cm)"), ("L", "L (cm)"), ("h", "h (cm)"), ("h0", "h0 - borda (cm)"), ("prof", "Prof. de apoio (m)")],
+    "EST": [("estaca", "Tipo de estaca"), ("diam", "Ø ou seção (cm)"), ("qtd", "Quantidade"), ("comp", "Comprimento (m)"),
+            ("bA", "Bloco A - dir. X (cm)"), ("bB", "Bloco B - dir. Y (cm)"), ("bh", "Bloco h (cm)")],
+    "TUB": [("fuste", "Ø fuste (cm)"), ("base", "Ø base (cm)"), ("hbase", "Altura da base (cm)"), ("prof", "Profundidade (m)"),
+            ("bA", "Bloco A - dir. X (cm)"), ("bB", "Bloco B - dir. Y (cm)"), ("bh", "Bloco h (cm)")],
+}
+ESPACAMENTO_ESTACAS = 3.0  # x Ø, de eixo a eixo
+
+
+def _f(v):
+    """Número digitado (aceita vírgula). None se vazio/ inválido."""
+    if v is None:
+        return None
+    try:
+        x = float(str(v).strip().replace(",", "."))
+        return x if math.isfinite(x) else None
+    except ValueError:
+        return None
+
+
+def _cm(v):
+    x = _f(v)
+    return "" if x is None else (f"{x:.0f}" if abs(x - round(x)) < 1e-9 else f"{x:g}")
+
+
+def _m(v):
+    x = _f(v)
+    return "" if x is None else f"{x:.2f}"
+
+
+def _secao_estaca(v):
+    """'30' -> ('circ', 30); '20x20' -> ('quad', 20, 20)."""
+    s = str(v or "").lower().replace(" ", "").replace("ø", "")
+    m = re.match(r"^(\d+(?:[.,]\d+)?)x(\d+(?:[.,]\d+)?)$", s)
+    if m:
+        return ("quad", _f(m.group(1)), _f(m.group(2)))
+    x = _f(s)
+    return ("circ", x) if x else None
+
+
+def fund_resumo(f: dict | None) -> dict:
+    """Textos da fundação para quadro e desenho."""
+    out = {"sigla": "", "dims": "", "prof": "", "bloco": "", "curto": ""}
+    if not f or not f.get("tipo"):
+        return out
+    t = f["tipo"]
+    bloco = " x ".join(x for x in (_cm(f.get("bA")), _cm(f.get("bB")), _cm(f.get("bh"))) if x)
+    if t == "SAP":
+        bl = " x ".join(x for x in (_cm(f.get("B")), _cm(f.get("L"))) if x)
+        hh = "/".join(x for x in (_cm(f.get("h")), _cm(f.get("h0"))) if x)
+        out.update(sigla="SAP", dims=(bl + (f"  h={hh}" if hh else "")).strip(), prof=_m(f.get("prof")))
+        out["curto"] = " ".join(x for x in ("SAP", bl, f"P={out['prof']}" if out["prof"] else "") if x)
+    elif t == "EST":
+        sig = f.get("estaca") or "EST"
+        sec = _secao_estaca(f.get("diam"))
+        d = ("Ø" + _cm(f.get("diam"))) if sec and sec[0] == "circ" else (str(f.get("diam") or "").strip())
+        q = _cm(f.get("qtd"))
+        dims = f"{q} x {d}" if q and d else (d or (f"{q} estacas" if q else ""))
+        out.update(sigla=sig, dims=dims, prof=_m(f.get("comp")), bloco=bloco)
+        out["curto"] = " ".join(x for x in (sig, dims.replace(" ", ""), f"L={out['prof']}" if out["prof"] else "") if x)
+    elif t == "TUB":
+        fu, ba, hb = _cm(f.get("fuste")), _cm(f.get("base")), _cm(f.get("hbase"))
+        dims = " / ".join(x for x in (f"fuste Ø{fu}" if fu else "", f"base Ø{ba}" if ba else "", f"hb={hb}" if hb else "") if x)
+        out.update(sigla="TUB", dims=dims, prof=_m(f.get("prof")), bloco=bloco)
+        fb = "/".join(x for x in (f"Ø{fu}" if fu else "", f"Ø{ba}" if ba else "") if x)
+        out["curto"] = " ".join(x for x in ("TUB", fb, f"P={out['prof']}" if out["prof"] else "") if x)
     return out
 
 
-# Tipos de fundação (siglas do escritório) e colunas a preencher em cada caso
-SIGLAS = [("HC", "estaca hélice contínua"), ("ESC", "estaca escavada"), ("STR", "estaca Strauss"),
-          ("PM", "estaca pré-moldada"), ("RAI", "estaca raiz"), ("TUB", "tubulão"), ("SAP", "sapata")]
-ESTACAS = {"HC", "ESC", "STR", "PM", "RAI"}
-# colunas de fundação: (chave, título)
-FCOLS_MISTO = [("tipo", "TIPO"), ("dim", "Ø / SEÇÃO (cm)"), ("qtd", "QTD"), ("base", "Ø BASE (cm)"),
-               ("prof", "PROF. (m)"), ("nest", "N/ESTACA (tf)")]
+def rows_totais(data: dict, fund: dict | None = None) -> list[dict]:
+    fund = fund or {}
+    out = []
+    for p in data["pilares"]:
+        out.append({"nome": p["nome"], "secao": (p.get("secao") or {}).get("txt", "?"),
+                    **{c: p["total"][c] for c in COLS},
+                    "fund": fund.get(p["nome"]), "fres": fund_resumo(fund.get(p["nome"]))})
+    return out
 
 
-def fundacao_cols(tipo: str | None) -> list[tuple[str, str]]:
-    """Colunas de preenchimento conforme o tipo de fundação da obra (None/'MISTO' = todas)."""
-    if not tipo or tipo == "MISTO":
-        return FCOLS_MISTO
-    if tipo in ESTACAS:
-        return [("dim", "Ø / SEÇÃO (cm)"), ("qtd", "QTD ESTACAS"), ("prof", "COMPRIMENTO (m)"), ("nest", "N/ESTACA (tf)")]
-    if tipo == "TUB":
-        return [("dim", "Ø FUSTE (cm)"), ("base", "Ø BASE (cm)"), ("prof", "PROF. (m)")]
-    if tipo == "SAP":
-        return [("dim", "B x L (cm)"), ("prof", "PROF. APOIO (m)")]
-    return FCOLS_MISTO
-
-
-def _nome_tipo(tipo):
-    return dict(SIGLAS).get(tipo, "")
-
-
-def to_xlsx(data: dict, path: Path, info: dict | None = None, tipo: str | None = None, **_):
+def to_xlsx(data: dict, path: Path, info: dict | None = None, fund: dict | None = None, **_):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -224,7 +275,6 @@ def to_xlsx(data: dict, path: Path, info: dict | None = None, tipo: str | None =
 
     uf = data["unidade_forca"]
     info = info or {}
-    fcols = fundacao_cols(tipo)
     wb = Workbook()
     thin = Side(style="thin", color="999999")
     bd = Border(left=thin, right=thin, top=thin, bottom=thin)
@@ -238,20 +288,32 @@ def to_xlsx(data: dict, path: Path, info: dict | None = None, tipo: str | None =
     ws["A1"].font = Font(bold=True, size=13)
     ws.append([f"Obra: {info.get('obra') or ''}    Cliente: {info.get('cliente') or ''}    Arquivo de origem: {info.get('arquivo') or ''}"])
     ws.append([f"Cargas: valores característicos (sem majorar) = soma das hipóteses ({', '.join(data['hipoteses'])}). "
-               f"Forças em {uf}, momentos em {uf}·m." + (f"  Fundação: {_nome_tipo(tipo)} ({tipo})." if tipo and tipo != "MISTO" else "")])
+               f"Forças em {uf}, momentos em {uf}·m. Fundação: dimensões em cm, profundidade/comprimento em m."])
     ws.append([])
+    fcols = [("tipo", "Fundação"), ("estaca", "Tipo de estaca"), ("diam", "Estaca Ø/seção (cm)"), ("qtd", "Qtd estacas"),
+             ("comp", "Comprimento (m)"), ("fuste", "Ø fuste (cm)"), ("base", "Ø base (cm)"), ("hbase", "h base (cm)"),
+             ("B", "Sapata B (cm)"), ("L", "Sapata L (cm)"), ("h", "Sapata h (cm)"), ("h0", "Sapata h0 (cm)"),
+             ("prof", "Prof. (m)"), ("bA", "Bloco A (cm)"), ("bB", "Bloco B (cm)"), ("bh", "Bloco h (cm)")]
     head = ["Pilar", "Seção (cm)", f"N ({uf})", f"Mx ({uf}·m)", f"My ({uf}·m)", f"Qx ({uf})", f"Qy ({uf})"] + [t for _, t in fcols]
     ws.append(head)
-    r0 = ws.max_row
-    nl = 7
+    r0, nl = ws.max_row, 7
     for c in range(1, len(head) + 1):
         cell = ws.cell(r0, c)
         cell.font, cell.fill, cell.border = hfont, (hfill if c <= nl else ffill), bd
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     ws.row_dimensions[r0].height = 32
-    col_of = {k: nl + 1 + i for i, (k, _) in enumerate(fcols)}
-    for r in rows_totais(data):
-        ws.append([r["nome"], r["secao"]] + [r[c] for c in COLS])
+    tnome = dict(FUND_TIPOS)
+    for r in rows_totais(data, fund):
+        f = r["fund"] or {}
+        vals = []
+        for k, _ in fcols:
+            v = f.get(k)
+            if k == "tipo":
+                v = tnome.get(v, "")
+            elif k not in ("estaca", "diam"):
+                v = _f(v)
+            vals.append(v if v not in ("", None) else None)
+        ws.append([r["nome"], r["secao"]] + [r[c] for c in COLS] + vals)
         rr = ws.max_row
         for c in range(1, len(head) + 1):
             ws.cell(rr, c).border = bd
@@ -261,39 +323,29 @@ def to_xlsx(data: dict, path: Path, info: dict | None = None, tipo: str | None =
             if c > nl:
                 ws.cell(rr, c).fill = efill
         ws.cell(rr, 3).font = Font(bold=True)
-        if "nest" in col_of and "qtd" in col_of:
-            q = get_column_letter(col_of["qtd"])
-            cond = f'AND(ISNUMBER({q}{rr}),{q}{rr}>0)'
-            if "tipo" in col_of:
-                t = get_column_letter(col_of["tipo"])
-                eh_estaca = ",".join('%s%d="%s"' % (t, rr, x) for x in sorted(ESTACAS))
-                cond = f"AND(ISNUMBER({q}{rr}),{q}{rr}>0,OR({eh_estaca}))"
-            cell = ws.cell(rr, col_of["nest"], f'=IF({cond},C{rr}/{q}{rr},"")')
-            cell.number_format = "0.00"
-            cell.fill = tfill
     r1, r2 = r0 + 1, ws.max_row
-    if "tipo" in col_of:
-        dv = DataValidation(type="list", formula1='"' + ",".join(s for s, _ in SIGLAS) + '"', allow_blank=True)
-        ws.add_data_validation(dv)
-        L = get_column_letter(col_of["tipo"])
-        dv.add(f"{L}{r1}:{L}{r2}")
+    dv1 = DataValidation(type="list", formula1='"' + ",".join(n for _, n in FUND_TIPOS) + '"', allow_blank=True)
+    dv2 = DataValidation(type="list", formula1='"' + ",".join(s for s, _ in ESTACA_TIPOS) + '"', allow_blank=True)
+    ws.add_data_validation(dv1)
+    ws.add_data_validation(dv2)
+    dv1.add(f"{get_column_letter(nl + 1)}{r1}:{get_column_letter(nl + 1)}{r2}")
+    dv2.add(f"{get_column_letter(nl + 2)}{r1}:{get_column_letter(nl + 2)}{r2}")
     ws.append(["TOTAL", f"{r2 - r1 + 1} pilares", f"=SUM(C{r1}:C{r2})"])
     rr = ws.max_row
     for c in range(1, nl + 1):
         ws.cell(rr, c).font, ws.cell(rr, c).fill, ws.cell(rr, c).border = Font(bold=True), tfill, bd
     ws.cell(rr, 3).number_format = "0.00"
     ws.append([])
-    if "tipo" in col_of:
-        ws.append(["Legenda: " + " · ".join(f"{s} = {n}" for s, n in SIGLAS)])
-    ws.append(["Colunas em amarelo: preencha e devolva esta planilha. N/ESTACA é calculado (N ÷ QTD) para estacas."])
-    for i, w in enumerate([8, 11, 10, 11, 11, 10, 10] + [14] * len(fcols), 1):
+    ws.append(["Legenda: " + " · ".join(f"{s} = {n}" for s, n in SIGLAS)])
+    ws.append(["Bloco A = dimensão na direção X; B = direção Y. Sapata: L no lado maior do pilar."])
+    for i, w in enumerate([8, 11, 10, 11, 11, 10, 10] + [12] * len(fcols), 1):
         ws.column_dimensions[get_column_letter(i)].width = w
+    ws.column_dimensions[get_column_letter(nl + 1)].width = 16
     ws.freeze_panes = ws.cell(r0 + 1, 2)
     ws.page_setup.orientation = "landscape"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
-    ws.page_setup.fitToWidth = 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.page_setup.fitToHeight = 0
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
 
     ws2 = wb.create_sheet("Por hipótese (conferência)")
     ws2.append(["Pilar", "Hipótese"] + [f"{c} ({uf}{'·m' if c in ('Mx', 'My') else ''})" for c in COLS])
@@ -311,30 +363,32 @@ def to_xlsx(data: dict, path: Path, info: dict | None = None, tipo: str | None =
     wb.save(str(path))
 
 
-def to_pdf(data: dict, path: Path, info: dict | None = None, tipo: str | None = None):
-    """Quadro de cargas em PDF (A4 deitado) com campos em branco para a fundação."""
+def to_pdf(data: dict, path: Path, info: dict | None = None, fund: dict | None = None, **_):
+    """Quadro de cargas em PDF (A4 deitado), com a fundação de cada pilar (ou em branco para preencher)."""
     import pymupdf
 
     info = info or {}
     uf = data["unidade_forca"]
-    rows = rows_totais(data)
-    fcols = fundacao_cols(tipo)
+    rows = rows_totais(data, fund)
+    algum = any(r["fres"]["sigla"] for r in rows)
     doc = pymupdf.open()
     W, H = 841.9, 595.3
     mm = 72 / 25.4
     L, R = 14 * mm, W - 10 * mm
-    cols = [("PILAR", 13), ("SEÇÃO (cm)", 18), (f"N ({uf})", 17), (f"Mx ({uf}.m)", 17), (f"My ({uf}.m)", 17),
-            (f"Qx ({uf})", 15), (f"Qy ({uf})", 15)]
-    fw = {"tipo": 14, "dim": 24, "qtd": 14, "base": 20, "prof": 20, "nest": 22}
-    cols += [(t, fw[k] * (1.25 if len(fcols) <= 4 else 1)) for k, t in fcols]
+    cols = [("PILAR", 12), ("SEÇÃO (cm)", 16), (f"N ({uf})", 15), (f"Mx ({uf}.m)", 15), (f"My ({uf}.m)", 15),
+            (f"Qx ({uf})", 13), (f"Qy ({uf})", 13),
+            ("TIPO", 12), ("FUNDAÇÃO - DIMENSÕES (cm)", 50), ("PROF./COMPR. (m)", 20), ("BLOCO A x B x h (cm)", 28)]
     nl = 7
     scale = (R - L) / (sum(w for _, w in cols) * mm)
     cols = [(n, w * mm * scale) for n, w in cols]
     rh = 5.6 * mm
+    xsplit = L + sum(w for _, w in cols[:nl])
 
     def txt(pg, x, y, s, size=8, bold=False, align="l", w=0, color=(0, 0, 0)):
         font = "hebo" if bold else "helv"
         s = str(s)
+        while w and pymupdf.get_text_length(s, fontname=font, fontsize=size) > w - 3 and size > 5:
+            size -= 0.3
         tw = pymupdf.get_text_length(s, fontname=font, fontsize=size)
         if align == "c":
             x = x + (w - tw) / 2
@@ -349,10 +403,7 @@ def to_pdf(data: dict, path: Path, info: dict | None = None, tipo: str | None = 
         txt(pg, L, y, info.get("empresa") or "ENGENHAR", 13, True)
         txt(pg, L, y + 5.5 * mm, "PROJETO ESTRUTURAL", 8)
         txt(pg, L + 80 * mm, y, "QUADRO DE CARGAS NA FUNDAÇÃO", 13, True)
-        sub = "Cargas: valores característicos (sem majorar) - soma das hipóteses"
-        if tipo and tipo != "MISTO":
-            sub += f"   |   Fundação: {_nome_tipo(tipo)} ({tipo})"
-        txt(pg, L + 80 * mm, y + 5.5 * mm, sub, 8)
+        txt(pg, L + 80 * mm, y + 5.5 * mm, "Cargas: valores característicos (sem majorar) - soma das hipóteses", 8)
         y += 11 * mm
         pg.draw_line((L, y), (R, y), width=0.6)
         y += 4.5 * mm
@@ -370,13 +421,9 @@ def to_pdf(data: dict, path: Path, info: dict | None = None, tipo: str | None = 
         for j, (n, w) in enumerate(cols):
             fill = (0.11, 0.19, 0.27) if j < nl else (0.48, 0.36, 0.07)
             pg.draw_rect(pymupdf.Rect(x, y, x + w, y + hh), color=None, fill=fill)
-            size = 6.8
-            while pymupdf.get_text_length(n, "hebo", size) > w - 3 and size > 4.5:
-                size -= 0.3
-            txt(pg, x, y + hh * 0.62, n, size, True, "c", w, (1, 1, 1))
+            txt(pg, x, y + hh * 0.62, n, 6.8, True, "c", w, (1, 1, 1))
             x += w
-        x = L + sum(w for _, w in cols[:nl])
-        txt(pg, x + 2, y - 1.4 * mm, "PREENCHER", 6.5, True, color=(0.48, 0.36, 0.07))
+        txt(pg, xsplit + 2, y - 1.4 * mm, "FUNDAÇÃO" if algum else "PREENCHER", 6.5, True, color=(0.48, 0.36, 0.07))
         return y + hh
 
     pg, y = new_page()
@@ -388,30 +435,29 @@ def to_pdf(data: dict, path: Path, info: dict | None = None, tipo: str | None = 
             y = header(pg, y)
         if r is None:
             tot = sum(x["Axial"] for x in rows)
-            pg.draw_rect(pymupdf.Rect(L, y, L + sum(w for _, w in cols[:nl]), y + rh), color=None, fill=(0.89, 0.95, 0.94))
-            vals = ["TOTAL", f"{len(rows)} pil.", f"{tot:.2f}", "", "", "", ""] + [""] * len(fcols)
+            pg.draw_rect(pymupdf.Rect(L, y, xsplit, y + rh), color=None, fill=(0.89, 0.95, 0.94))
+            vals = ["TOTAL", f"{len(rows)} pil.", f"{tot:.2f}", "", "", "", "", "", "", "", ""]
         else:
             if i % 2:
-                pg.draw_rect(pymupdf.Rect(L, y, L + sum(w for _, w in cols[:nl]), y + rh), color=None, fill=(0.96, 0.97, 0.98))
-            vals = [r["nome"], r["secao"]] + [f"{r[c]:.2f}" for c in COLS] + [""] * len(fcols)
-        pg.draw_rect(pymupdf.Rect(L + sum(w for _, w in cols[:nl]), y, R, y + rh), color=None,
-                     fill=(1, 0.985, 0.93) if r is not None else (1, 1, 1))
+                pg.draw_rect(pymupdf.Rect(L, y, xsplit, y + rh), color=None, fill=(0.96, 0.97, 0.98))
+            pg.draw_rect(pymupdf.Rect(xsplit, y, R, y + rh), color=None, fill=(1, 0.985, 0.93))
+            fr = r["fres"]
+            vals = [r["nome"], r["secao"]] + [f"{r[c]:.2f}" for c in COLS] + [fr["sigla"], fr["dims"], fr["prof"], fr["bloco"]]
         x = L
         for j, ((n, w), v) in enumerate(zip(cols, vals)):
-            txt(pg, x, y + rh * 0.7, v, 8, r is None or j == 2, "c" if j < 2 else "r", w)
+            al = "c" if j < 2 or j >= nl else "r"
+            txt(pg, x, y + rh * 0.7, v, 8, r is None or j == 2, al, w)
             pg.draw_line((x, y), (x, y + rh), width=0.3 if j != nl else 0.9, color=grid if j != nl else (0, 0, 0))
             x += w
         pg.draw_line((R, y), (R, y + rh), width=0.3, color=grid)
         pg.draw_line((L, y + rh), (R, y + rh), width=0.3, color=grid)
         y += rh
     y += 5 * mm
-    notas = []
-    if any(k == "tipo" for k, _ in fcols):
-        notas.append(("LEGENDA:  " + "   ".join(f"{s} = {n}" for s, n in SIGLAS), True))
-    notas += [("N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes (soma algébrica das hipóteses).", False),
-              ("Preencher só o que se aplica ao tipo de fundação de cada pilar (traço nas demais). "
-               "N/ESTACA = N ÷ quantidade de estacas.", False),
-              ("Para o dimensionamento, aplicar as combinações e coeficientes da NBR 6118 / NBR 6122.", False)]
+    notas = [("LEGENDA:  " + "   ".join(f"{s} = {n}" for s, n in SIGLAS), True),
+             ("N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes (soma algébrica das hipóteses).", False),
+             ("Fundação: dimensões em cm; profundidade de apoio (sapata/tubulão) e comprimento (estaca) em m. "
+              "Bloco: A na direção X, B na direção Y.", False),
+             ("Para o dimensionamento, aplicar as combinações e coeficientes da NBR 6118 / NBR 6122.", False)]
     for n, b in notas:
         if y > H - 12 * mm:
             pg, y = new_page()
@@ -420,6 +466,38 @@ def to_pdf(data: dict, path: Path, info: dict | None = None, tipo: str | None = 
     for i, p in enumerate(doc):
         txt(p, R - 22 * mm, H - 10 * mm, f"Página {i + 1}/{doc.page_count}", 7)
     doc.save(str(path))
+
+
+# ---------------------------------------------------------------------------
+# Geometria da fundação em planta (coordenadas locais do pilar, em metros)
+# ---------------------------------------------------------------------------
+def arranjo_estacas(n: int, s: float, ao_longo_de_y: bool = False) -> list[tuple[float, float]]:
+    """Posição dos centros das estacas (disposição padrão), espaçamento s entre eixos."""
+    r3 = math.sqrt(3)
+    if n <= 1:
+        pts = [(0.0, 0.0)]
+    elif n == 2:
+        pts = [(-s / 2, 0), (s / 2, 0)]
+    elif n == 3:
+        pts = [(-s / 2, -s * r3 / 6), (s / 2, -s * r3 / 6), (0, s * r3 / 3)]
+    elif n == 4:
+        pts = [(-s / 2, -s / 2), (s / 2, -s / 2), (s / 2, s / 2), (-s / 2, s / 2)]
+    elif n == 5:
+        a = s / math.sqrt(2)
+        pts = [(-a, -a), (a, -a), (a, a), (-a, a), (0, 0)]
+    elif n == 6:
+        pts = [(x, y) for y in (-s / 2, s / 2) for x in (-s, 0, s)]
+    else:
+        nc = math.ceil(math.sqrt(n * 1.5))
+        nr = math.ceil(n / nc)
+        pts = []
+        for i in range(n):
+            r_, c_ = divmod(i, nc)
+            na = min(nc, n - r_ * nc)
+            pts.append(((c_ - (na - 1) / 2) * s, ((nr - 1) / 2 - r_) * s))
+    if ao_longo_de_y:
+        pts = [(-y, x) for x, y in pts]
+    return pts
 
 
 # ---------------------------------------------------------------------------
@@ -480,7 +558,8 @@ def _letters(i):
 # Desenho de locação (em metros, coordenadas do desenho original)
 # ---------------------------------------------------------------------------
 def locacao_dxf(data: dict, path: Path, escala: int = 100, min_gap: float = 1.0,
-                titulo: str = "PLANTA DE LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO") -> dict:
+                titulo: str = "PLANTA DE LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO", fund: dict | None = None) -> dict:
+    fund = fund or {}
     pil = [p for p in data["pilares"] if p.get("secao")]
     if not pil:
         raise ValueError("Nenhum pilar com seção encontrada.")
@@ -493,7 +572,8 @@ def locacao_dxf(data: dict, path: Path, escala: int = 100, min_gap: float = 1.0,
     for name, color, lw, lt in (("LOC-REFERENCIA", 1, 25, "DASHDOT"), ("LOC-PILARES", 7, 50, "CONTINUOUS"),
                                 ("LOC-HACHURA", 8, 0, "CONTINUOUS"), ("LOC-TEXTO", 7, 25, "CONTINUOUS"),
                                 ("LOC-COTAS", 3, 18, "CONTINUOUS"), ("LOC-CARGAS", 4, 18, "CONTINUOUS"),
-                                ("LOC-QUADRO", 7, 25, "CONTINUOUS")):
+                                ("LOC-QUADRO", 7, 25, "CONTINUOUS"), ("LOC-FUNDACAO", 5, 35, "CONTINUOUS"),
+                                ("LOC-ESTACAS", 6, 25, "CONTINUOUS"), ("LOC-FUND-OCULTO", 5, 18, "DASHED")):
         lay = doc.layers.add(name, color=color, linetype=lt if lt in doc.linetypes else "CONTINUOUS")
         lay.dxf.lineweight = lw
     if "ENG" not in doc.styles:
@@ -513,13 +593,56 @@ def locacao_dxf(data: dict, path: Path, escala: int = 100, min_gap: float = 1.0,
             return s["bx"] / 200, s["by"] / 200
         return s["d"] / 200, s["d"] / 200
 
+    def fund_geom(p):
+        """Entidades da fundação em coordenadas locais do pilar (m) + meia-largura em X e Y."""
+        s = p["secao"]
+        f = fund.get(p["nome"]) or {}
+        t = f.get("tipo")
+        rects, circs, ocultos, est = [], [], [], []
+        cm = lambda v: (_f(v) or 0) / 100.0
+        long_y = s["tipo"] == "ret" and s["by"] > s["bx"]
+        if t == "SAP" and cm(f.get("B")) and cm(f.get("L")):
+            B, Lr = cm(f.get("B")), cm(f.get("L"))
+            rects.append((B, Lr) if long_y or s["tipo"] != "ret" else (Lr, B))
+        if t in ("EST", "TUB") and cm(f.get("bA")) and cm(f.get("bB")):
+            rects.append((cm(f.get("bA")), cm(f.get("bB"))))
+        if t == "EST":
+            sec = _secao_estaca(f.get("diam"))
+            n = int(_f(f.get("qtd")) or 0)
+            if sec and n > 0:
+                d = sec[1] / 100.0
+                sp = ESPACAMENTO_ESTACAS * (max(sec[1], sec[2]) / 100.0 if sec[0] == "quad" else d)
+                if cm(f.get("bA")) and cm(f.get("bB")):
+                    ay = cm(f.get("bB")) > cm(f.get("bA"))
+                else:
+                    ay = long_y
+                for (ex, ey) in arranjo_estacas(n, sp, ay):
+                    est.append((ex, ey, sec))
+        if t == "TUB":
+            if cm(f.get("fuste")):
+                circs.append(cm(f.get("fuste")) / 2)
+            if cm(f.get("base")):
+                ocultos.append(cm(f.get("base")) / 2)
+        hx_, hy_ = 0.0, 0.0
+        for w, h in rects:
+            hx_, hy_ = max(hx_, w / 2), max(hy_, h / 2)
+        for r in circs + ocultos:
+            hx_, hy_ = max(hx_, r), max(hy_, r)
+        for ex, ey, sec in est:
+            rr = (sec[1] / 200.0) if sec[0] == "circ" else max(sec[1], sec[2]) / 200.0
+            hx_, hy_ = max(hx_, abs(ex) + rr), max(hy_, abs(ey) + rr)
+        return {"rects": rects, "circs": circs, "ocultos": ocultos, "est": est, "hx": hx_, "hy": hy_}
+
+    geoms = {p["nome"]: fund_geom(p) for p in pil}
     xs = [p["secao"]["cx"] for p in pil]
     ys = [p["secao"]["cy"] for p in pil]
+    gm = max([max(g["hx"], g["hy"]) for g in geoms.values()] + [0])
     vx = escolher_linhas(xs, min_gap)          # linhas verticais: A, B, C...
     hy = escolher_linhas(ys, min_gap)          # linhas horizontais: 1, 2, 3... (de cima para baixo)
     hy_desc = sorted(hy, reverse=True)
-    xmin, xmax = min(min(xs), vx[0]) - 1.0 * k, max(max(xs), vx[-1]) + 1.0 * k
-    ymin, ymax = min(min(ys), hy[0]) - 1.0 * k, max(max(ys), hy[-1]) + 1.0 * k
+    mg = max(1.0 * k, gm + 0.4 * k)
+    xmin, xmax = min(min(xs), vx[0]) - mg, max(max(xs), vx[-1]) + mg
+    ymin, ymax = min(min(ys), hy[0]) - mg, max(max(ys), hy[-1]) + mg
     rb = 0.38 * k  # raio do círculo da referência
 
     # Linhas de referência com círculos (A, B, C... em cima; 1, 2, 3... à esquerda)
@@ -563,10 +686,41 @@ def locacao_dxf(data: dict, path: Path, escala: int = 100, min_gap: float = 1.0,
             msp.add_circle((cx, cy), hx, dxfattribs={"layer": "LOC-PILARES"})
             hatch = msp.add_hatch(color=8, dxfattribs={"layer": "LOC-HACHURA"})
             hatch.paths.add_edge_path().add_arc((cx, cy), hx, 0, 360)
+        # fundação (desenhada no ângulo do pilar)
+        g = geoms[p["nome"]]
+        a = math.radians(s.get("ang") or 0)
+        ca, sa = math.cos(a), math.sin(a)
+        G = lambda x, y: (cx + x * ca - y * sa, cy + x * sa + y * ca)
+        for w, h in g["rects"]:
+            msp.add_lwpolyline([G(-w / 2, -h / 2), G(w / 2, -h / 2), G(w / 2, h / 2), G(-w / 2, h / 2)], close=True,
+                               dxfattribs={"layer": "LOC-FUNDACAO"})
+        for r in g["circs"]:
+            msp.add_circle((cx, cy), r, dxfattribs={"layer": "LOC-FUNDACAO"})
+        for r in g["ocultos"]:
+            msp.add_circle((cx, cy), r, dxfattribs={"layer": "LOC-FUND-OCULTO"})
+        for ex, ey, sec in g["est"]:
+            px, py = G(ex, ey)
+            if sec[0] == "circ":
+                msp.add_circle((px, py), sec[1] / 200.0, dxfattribs={"layer": "LOC-ESTACAS"})
+            else:
+                w2, h2 = sec[1] / 200.0, sec[2] / 200.0
+                msp.add_lwpolyline([G(ex - w2, ey - h2), G(ex + w2, ey - h2), G(ex + w2, ey + h2), G(ex - w2, ey + h2)],
+                                   close=True, dxfattribs={"layer": "LOC-ESTACAS"})
+            c = 0.06 * k
+            msp.add_line((px - c, py), (px + c, py), dxfattribs={"layer": "LOC-ESTACAS"})
+            msp.add_line((px, py - c), (px, py + c), dxfattribs={"layer": "LOC-ESTACAS"})
         ang = f" ({s['ang']:+.1f}°)" if s.get("ang") else ""
-        lx, ly = cx + hx + 0.12 * k, cy + hh + 0.05 * k
-        T(f"{p['nome']} ({s['txt']}){ang}", lx, ly + th * 1.6, th * 1.2, TextEntityAlignment.BOTTOM_LEFT)
-        T(f"N={p['total']['Axial']:.2f} {data['unidade_forca']}", lx, ly + th * 0.2, th, TextEntityAlignment.BOTTOM_LEFT, "LOC-CARGAS")
+        fr = fund_resumo(fund.get(p["nome"]))
+        lx, ly = cx + max(hx, g["hx"]) + 0.12 * k, cy + max(hh, g["hy"]) + 0.05 * k
+        linhas_txt = [(f"{p['nome']} ({s['txt']}){ang}", th * 1.2, "LOC-TEXTO"),
+                      (f"N={p['total']['Axial']:.2f} {data['unidade_forca']}", th, "LOC-CARGAS")]
+        if fr["curto"]:
+            linhas_txt.append((fr["curto"], th, "LOC-FUNDACAO"))
+        yy = ly + th * 0.2 + (len(linhas_txt) - 1) * th * 1.45
+        for t_, h_, l_ in linhas_txt:
+            T(t_, lx, yy, h_, TextEntityAlignment.BOTTOM_LEFT, l_)
+            yy -= th * 1.45
+        hx, hh = max(hx, g["hx"]), max(hh, g["hy"])
         xr = min(vx, key=lambda v: abs(v - cx))
         if abs(xr - cx) > tol:   # cota horizontal: linha de referência -> centro do pilar
             msp.add_linear_dim(base=(0, cy - hh - 0.45 * k), p1=(xr, cy), p2=(cx, cy), dimstyle=ds,
@@ -583,10 +737,22 @@ def locacao_dxf(data: dict, path: Path, escala: int = 100, min_gap: float = 1.0,
     # Quadro de cargas (só totais)
     uf = data["unidade_forca"]
     heads = ["PILAR", "SEÇÃO", f"N ({uf})", f"Mx ({uf}.m)", f"My ({uf}.m)", f"Qx ({uf})", f"Qy ({uf})"]
-    widths = [w * k for w in (0.9, 1.1, 1.15, 1.25, 1.25, 1.05, 1.05)]
+    widths = [0.9, 1.1, 1.15, 1.25, 1.25, 1.05, 1.05]
+    rt = rows_totais(data, fund)
+    com_fund = any(r["fres"]["sigla"] for r in rt)
+    if com_fund:
+        heads += ["TIPO", "FUNDAÇÃO (cm)", "PROF.(m)", "BLOCO (cm)"]
+        widths += [0.8, 3.9, 1.15, 1.9]
+    widths = [w * k for w in widths]
     rh = 0.42 * k
-    rows = [[r["nome"], r["secao"]] + [f"{r[c]:.2f}" for c in COLS] for r in rows_totais(data)]
-    rows.append(["TOTAL", "", f"{sum(p['total']['Axial'] for p in data['pilares']):.2f}", "", "", "", ""])
+    rows = []
+    for r in rt:
+        row = [r["nome"], r["secao"]] + [f"{r[c]:.2f}" for c in COLS]
+        if com_fund:
+            fr = r["fres"]
+            row += [fr["sigla"], fr["dims"], fr["prof"], fr["bloco"]]
+        rows.append(row)
+    rows.append(["TOTAL", "", f"{sum(p['total']['Axial'] for p in data['pilares']):.2f}"] + [""] * (len(heads) - 3))
     qx0 = xmax + 2.0 * k
     y0 = top + 2 * rb
     tw = sum(widths)
@@ -610,6 +776,11 @@ def locacao_dxf(data: dict, path: Path, escala: int = 100, min_gap: float = 1.0,
              f"   soma das hipóteses: {', '.join(data['hipoteses']).lower()}.",
              "3. N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes.",
              "4. Conferir a locação com a arquitetura e o levantamento topográfico antes da marcação."]
+    if com_fund:
+        notas += ["5. Fundação: dimensões em cm; prof. de apoio (sapata/tubulão) e comprimento (estaca) em m.",
+                  f"   Estacas em disposição padrão, espaçamento {ESPACAMENTO_ESTACAS:g} x Ø entre eixos. "
+                  "Bloco: A na direção X, B na direção Y.",
+                  "   " + "  ".join(f"{s_}={n_}" for s_, n_ in SIGLAS)]
     for i, t in enumerate(notas):
         T(t, qx0, yn - i * th * 1.9, th * (1.1 if i == 0 else 0.95), TextEntityAlignment.TOP_LEFT, "LOC-QUADRO")
     doc.saveas(str(path))

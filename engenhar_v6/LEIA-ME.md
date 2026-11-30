@@ -41,16 +41,29 @@ Na aba **Cargas e locação**, envie a planta de cargas (DWG ou DXF). O programa
 
 - lê o quadro de cada pilar ("P1: Hipótese | Axial | Mx | My | Qx | Qy") e **soma as hipóteses**
   (peso próprio + cargas permanentes + sobrecarga...): N, Mx, My, Qx e Qy totais por pilar e o **total geral**;
-- gera o **quadro de cargas em PDF** (A4 deitado) e em planilha, com colunas **PREENCHER** para a fundação:
-  - obra mista ou a definir: TIPO (sigla), Ø/SEÇÃO, QTD, Ø BASE, PROF. e N/ESTACA, com legenda
-    (HC = hélice contínua, ESC = escavada, STR = Strauss, PM = pré-moldada, RAI = raiz, TUB = tubulão, SAP = sapata);
-  - obra de um tipo só: só as colunas daquele tipo (estacas: Ø, quantidade, comprimento, N/estaca;
-    tubulão: Ø fuste, Ø base, profundidade; sapata: B x L, profundidade de apoio);
-  - na planilha, a coluna TIPO tem lista de siglas e o N/ESTACA é calculado sozinho (N ÷ quantidade);
+- gera o **quadro de cargas em PDF** (A4 deitado) e em planilha, com as colunas da fundação
+  (TIPO, DIMENSÕES, PROF./COMPR., BLOCO) e a legenda das siglas
+  (HC = hélice contínua, ESC = escavada, STR = Strauss, PM = pré-moldada, RAI = raiz, TUB = tubulão, SAP = sapata).
+  Pilar sem fundação definida sai com a linha em branco, para preencher à mão;
 - desenha a **locação**: poucas **linhas de referência** (A, B, C... em cima; 1, 2, 3... à esquerda),
   distantes entre si pelo menos 1,00 m (ajustável), passando pelo centro do maior número de pilares.
   Pilar fora de uma linha recebe **cota até a linha mais próxima**. O quadro de cargas vai na própria prancha.
 - **Adicionar locação às pranchas** coloca a locação na lista, pronta para sair com carimbo (A1, 1:100).
+
+### Fundação de cada pilar (só dimensões, sem cálculo)
+
+Escolha a **fundação padrão da obra** e depois clique num pilar (ou marque vários) para preencher:
+
+| Tipo | Campos |
+|---|---|
+| Sapata | B, L, h, h0 (cm) e profundidade de apoio (m) |
+| Estaca + bloco | tipo de estaca, Ø ou seção (cm; "20x20" para pré-moldada quadrada), quantidade, comprimento (m); bloco A (dir. X), B (dir. Y) e h (cm) |
+| Tubulão + bloco | Ø fuste, Ø base, altura da base (cm), profundidade (m); bloco opcional |
+
+Ao salvar, o programa refaz sozinho o **quadro (PDF e planilha)** e a **prancha de locação**, inclusive a que já
+está na lista de pranchas. Na planta ele desenha a fundação em volta de cada pilar (no ângulo do pilar):
+sapata B x L (L no lado maior do pilar), bloco A x B, estacas na disposição padrão com **3 x Ø entre eixos**,
+tubulão com o fuste e a base tracejada; e escreve um resumo embaixo da carga (ex.: `HC 2xØ30 L=8.00`).
 
 Os valores são os característicos (sem majorar), como vêm do CYPECAD.
 

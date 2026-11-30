@@ -117,8 +117,12 @@ class Handler(BaseHTTPRequestHandler):
                 project.process_cargas(nome, self._body())
                 return self._send(200, project.state())
             if parts == ["api", "cargas", "refazer"]:
+                project.refazer_cargas(self._json().get("ref_min"))
+            elif parts == ["api", "fundacao"]:
                 j = self._json()
-                project.refazer_cargas(j.get("ref_min"), j.get("fundacao_tipo"))
+                project.salvar_fundacao(list(j.get("pilares") or []), j.get("dados"))
+            elif parts == ["api", "fundacao", "padrao"]:
+                project.fundacao_padrao(self._json().get("tipo") or "")
             elif parts == ["api", "cargas", "locacao"]:
                 project.add_locacao()
             elif parts[:2] == ["api", "item"]:
