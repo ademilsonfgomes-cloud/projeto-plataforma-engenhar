@@ -255,14 +255,60 @@ function parseCargas(ex) {
 const ESTACA_TIPOS = [['HC', 'hélice contínua'], ['ESC', 'escavada'], ['STR', 'Strauss'], ['PM', 'pré-moldada'], ['RAI', 'raiz']];
 const SIGLAS = [...ESTACA_TIPOS.map(([s, n]) => [s, 'estaca ' + n]), ['TUB', 'tubulão'], ['SAP', 'sapata']];
 const FUND_TIPOS = [['SAP', 'Sapata'], ['EST', 'Estaca + bloco'], ['TUB', 'Tubulão + bloco']];
+const ARM_CAMPOS = [['arm_n', 'Barras - quantidade'], ['arm_d', 'Barras - bitola (mm)'], ['arm_c', 'Comprimento armado (m)'],
+                    ['est_d', 'Estribo - bitola (mm)'], ['est_s', 'Estribo - espaçamento (cm)']];
 const FUND_CAMPOS = {
-  SAP: [['B', 'B (cm)'], ['L', 'L (cm)'], ['h', 'h (cm)'], ['h0', 'h0 - borda (cm)'], ['prof', 'Prof. de apoio (m)']],
+  SAP: [['B', 'B (cm)'], ['L', 'L (cm)'], ['h', 'h - altura (cm)'], ['h0', 'h0 - borda (cm)'], ['prof', 'Prof. de assentamento (m)']],
   EST: [['estaca', 'Tipo de estaca'], ['diam', 'Ø ou seção (cm)'], ['qtd', 'Quantidade'], ['comp', 'Comprimento (m)'],
-        ['bA', 'Bloco A - dir. X (cm)'], ['bB', 'Bloco B - dir. Y (cm)'], ['bh', 'Bloco h (cm)']],
+        ...ARM_CAMPOS, ['bA', 'Bloco A - dir. X (cm)'], ['bB', 'Bloco B - dir. Y (cm)'], ['bh', 'Bloco h (cm)']],
   TUB: [['fuste', 'Ø fuste (cm)'], ['base', 'Ø base (cm)'], ['hbase', 'Altura da base (cm)'], ['prof', 'Profundidade (m)'],
-        ['bA', 'Bloco A - dir. X (cm)'], ['bB', 'Bloco B - dir. Y (cm)'], ['bh', 'Bloco h (cm)']],
+        ...ARM_CAMPOS, ['bA', 'Bloco A - dir. X (cm)'], ['bB', 'Bloco B - dir. Y (cm)'], ['bh', 'Bloco h (cm)']],
 };
+const BITOLAS = ['5.0', '6.3', '8.0', '10.0', '12.5', '16.0', '20.0', '25.0', '32.0'];
 const ESPAC = 3.0;
+function armTxt(f) {
+  const d = f.arm_d ? String(f.arm_d).replace(',', '.') : '';
+  const bar = f.arm_n && d ? `${fmtCm(f.arm_n)} ø${d}` : (d ? `ø${d}` : '');
+  const est = f.est_d ? `est. ø${String(f.est_d).replace(',', '.')}${f.est_s ? ' c/' + fmtCm(f.est_s) : ''}` : '';
+  return [bar, f.arm_c ? `L=${fmtM(f.arm_c)}` : '', est].filter(Boolean).join(' ');
+}
+// fundações iguais recebem o mesmo nome: S1, S2 (sapatas), B1 (blocos de estacas), E1 (estaca sem bloco), T1 (tubulões)
+function grupos(c) {
+  const fund = fundEfetivas(c), map = {}, list = [], byKey = {}, cnt = {};
+  for (const p of c.data.pilares) {
+    const f = fund[p.nome];
+    if (!f || Object.keys(f).filter(k => k !== 'tipo' && f[k] !== '').length === 0) continue;
+    const key = JSON.stringify(Object.keys(f).sort().map(k => [k, String(f[k]).replace(',', '.')]));
+    if (!byKey[key]) {
+      const pre = f.tipo === 'SAP' ? 'S' : f.tipo === 'TUB' ? 'T' : (num(f.bA) && num(f.bB) ? 'B' : 'E');
+      cnt[pre] = (cnt[pre] || 0) + 1;
+      byKey[key] = {ref: pre + cnt[pre], tipo: f.tipo, f, pilares: []};
+      list.push(byKey[key]);
+    }
+    byKey[key].pilares.push(p.nome);
+    map[p.nome] = byKey[key].ref;
+  }
+  return {map, list};
+}
+function quantidades(c) {
+  const {list} = grupos(c), est = {}, out = [];
+  let nS = 0, nT = 0, nB = 0;
+  for (const g of list) {
+    const n = g.pilares.length, f = g.f;
+    if (g.tipo === 'SAP') nS += n;
+    if (g.tipo === 'TUB') nT += n;
+    if (g.tipo === 'EST') {
+      if (num(f.bA) && num(f.bB)) nB += n;
+      const q = Math.floor(num(f.qtd) || 0) * n, k = `${f.estaca || 'Estaca'} ${secaoEstaca(f.diam) && secaoEstaca(f.diam)[0] === 'circ' ? 'Ø' + fmtCm(f.diam) : (f.diam || '')}`.trim();
+      est[k] = est[k] || {un: 0, m: 0}; est[k].un += q; est[k].m += q * (num(f.comp) || 0);
+    }
+  }
+  for (const [k, v] of Object.entries(est)) out.push(`Estacas ${k}: ${v.un} un${v.m ? ` · ${v.m.toFixed(2)} m` : ''}`);
+  if (nB) out.push(`Blocos de coroamento: ${nB}`);
+  if (nS) out.push(`Sapatas: ${nS}`);
+  if (nT) out.push(`Tubulões: ${nT}`);
+  return out;
+}
 
 function secaoEstaca(v) {
   const s = String(v || '').toLowerCase().replace(/\s|ø/g, '');
@@ -271,8 +317,9 @@ function secaoEstaca(v) {
   const x = num(s); return x ? ['circ', x] : null;
 }
 function fundResumo(f) {
-  const o = {sigla: '', dims: '', prof: '', bloco: '', curto: ''};
+  const o = {sigla: '', dims: '', prof: '', bloco: '', curto: '', arm: ''};
   if (!f || !f.tipo) return o;
+  if (f.tipo !== 'SAP') o.arm = armTxt(f);
   const bloco = [fmtCm(f.bA), fmtCm(f.bB), fmtCm(f.bh)].filter(Boolean).join(' x ');
   if (f.tipo === 'SAP') {
     const bl = [fmtCm(f.B), fmtCm(f.L)].filter(Boolean).join(' x '), hh = [fmtCm(f.h), fmtCm(f.h0)].filter(Boolean).join('/');
@@ -298,9 +345,9 @@ function fundEfetivas(c) {
   return out;
 }
 function rowsTotais(c) {
-  const fund = fundEfetivas(c);
+  const fund = fundEfetivas(c), {map} = grupos(c);
   return c.data.pilares.map(p => ({nome: p.nome, secao: p.secao ? p.secao.txt : '?', ...Object.fromEntries(COLS.map(k => [k, p.total[k]])),
-    fund: fund[p.nome], fres: fundResumo(fund[p.nome])}));
+    fund: fund[p.nome], fres: fundResumo(fund[p.nome]), ref: map[p.nome] || ''}));
 }
 function arranjoEstacas(n, s, aoLongoY) {
   const r3 = Math.sqrt(3); let pts;
@@ -337,7 +384,7 @@ const letra = i => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = St
 // ======================================================================= desenho de locação (modelo em metros, y para cima)
 // primitivas: {k:'line',a,b,L} {k:'pl',pts,closed,fill,L} {k:'circ',c,r,fill,L} {k:'text',p,s,h,ang,ha,va,L}
 function buildModel(c, escala) {
-  const data = c.data, fund = fundEfetivas(c), gap = c.ref_min || 1;
+  const data = c.data, fund = fundEfetivas(c), gap = c.ref_min || 1, refs = grupos(c).map;
   const pil = data.pilares.filter(p => p.secao);
   if (!pil.length) throw new Error('Nenhum pilar com seção encontrada.');
   const k = escala / 100, th = 0.20 * k, P = [];
@@ -420,7 +467,7 @@ function buildModel(c, escala) {
     const lx = cx + Math.max(hx, g.hx) + 0.12 * k, ly = cy + Math.max(hh, g.hy) + 0.05 * k;
     const ang = s.ang ? ` (${s.ang > 0 ? '+' : ''}${s.ang.toFixed(1)}°)` : '';
     const lin = [[`${p.nome} (${s.txt})${ang}`, th * 1.2, 'TEXTO'], [`N=${p.total.Axial.toFixed(2)} ${data.unidade_forca}`, th, 'CARGAS']];
-    if (fr.curto) lin.push([fr.curto, th, 'FUNDACAO']);
+    if (fr.curto) lin.push([(refs[p.nome] ? refs[p.nome] + ' - ' : '') + fr.curto, th, 'FUNDACAO']);
     let yy = ly + th * 0.2 + (lin.length - 1) * th * 1.45;
     for (const [t_, h_, L_] of lin) { T(t_, lx, yy, h_, 'l', 'b', L_); yy -= th * 1.45; }
     hx = Math.max(hx, g.hx); hh = Math.max(hh, g.hy);
@@ -445,7 +492,7 @@ const DASH = {REFERENCIA: [6, 1.5, 1, 1.5], 'FUND-OCULTO': [2, 1.2]};
 function quadroCols(com) {
   const uf = cur().data.unidade_forca;
   const c = [['PILAR', 9], ['SEÇÃO', 11], [`N (${uf})`, 11.5], [`Mx (${uf}.m)`, 12.5], [`My (${uf}.m)`, 12.5], [`Qx (${uf})`, 10.5], [`Qy (${uf})`, 10.5]];
-  if (com) c.push(['TIPO', 8], ['FUNDAÇÃO (cm)', 39], ['PROF.(m)', 11.5], ['BLOCO (cm)', 19]);
+  if (com) c.push(['FUND.', 10]);
   return c;
 }
 
@@ -453,7 +500,11 @@ function composeSheet(c) {
   const rows = rowsTotais(c), com = rows.some(r => r.fres.sigla);
   const cols = quadroCols(com), qW = cols.reduce((s, x) => s + x[1], 0), rh = 4.2;
   const nNotas = 6 + (com ? 4 : 0);
-  const qH = 8 + (rows.length + 2) * rh + 6 + nNotas * 3.8;
+  const G = grupos(c), QTD = quantidades(c);
+  const FC = [['REF.', 9], ['TIPO', 9], ['PILARES', 32], ['DIMENSÕES (cm)', 40], ['PROF. (m)', 13], ['BLOCO (cm)', 22], ['ARMADURA', 41]];
+  const fW = FC.reduce((s, x) => s + x[1], 0);
+  const fH = G.list.length ? 10 + (G.list.length + 1) * rh + QTD.length * 3.6 + 6 : 0;
+  const qH = 8 + (rows.length + 2) * rh + 6 + fH + nNotas * 3.8;
   const notas = (ST.projeto.notas || '').trim();
   const nLin = notas ? notas.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 95)), 0) : 0;
   const stampH = STAMP_H + (notas ? nLin * 3.4 + 10 : 0);
@@ -465,7 +516,7 @@ function composeSheet(c) {
     const [x0, y0, x1, y1] = model.box, mw = (x1 - x0) * 1000 / esc, mh = (y1 - y0) * 1000 / esc;
     for (const f of fmts) {
       const [W, H, [ml, mr, mt, mb]] = SHEETS[f];
-      const iw = W - ml - mr, ih = H - mt - mb, colW = Math.max(STAMP_W, qW);
+      const iw = W - ml - mr, ih = H - mt - mb, colW = Math.max(STAMP_W, qW, G.list.length ? fW : 0);
       const fitsCol = qH + stampH + 8 <= ih;
       if (fitsCol && mw <= iw - colW - 8 && mh <= ih) { best = {f, esc, model, W, H, m: [ml, mr, mt, mb], layout: 'col', mw, mh, colW}; break; }
     }
@@ -474,7 +525,7 @@ function composeSheet(c) {
   if (!best) {   // não coube: maior formato, quadro embaixo do desenho se precisar
     const esc = escs[escs.length - 1], model = buildModel(c, esc), f = fmts[fmts.length - 1];
     const [W, H, m] = SHEETS[f], [x0, y0, x1, y1] = model.box;
-    best = {f, esc, model, W, H, m, layout: 'col', mw: (x1 - x0) * 1000 / esc, mh: (y1 - y0) * 1000 / esc, colW: Math.max(STAMP_W, qW), aviso: 'O desenho não coube inteiro na folha; escolha um formato maior ou outra escala.'};
+    best = {f, esc, model, W, H, m, layout: 'col', mw: (x1 - x0) * 1000 / esc, mh: (y1 - y0) * 1000 / esc, colW: Math.max(STAMP_W, qW, G.list.length ? fW : 0), aviso: 'O desenho não coube inteiro na folha; escolha um formato maior ou outra escala.'};
   }
   const {W, H, m: [ml, mr, mt, mb], esc, model} = best;
   const S = [];
@@ -513,9 +564,9 @@ function composeSheet(c) {
     for (const l of notas.split('\n')) { for (let i = 0; i < Math.max(1, l.length); i += 95) { y += 3.4; Tp(l.slice(i, i + 95), x1 - STAMP_W + 1.5, y, 2.0); } }
   }
   // quadro de cargas (coluna da direita, em cima)
-  const qx = W - mr - best.colW + (best.colW - qW), qy = mt + 10;
+  const qx = W - mr - best.colW, qy = mt + 10;   // tudo alinhado à esquerda da coluna da direita
   Tp('QUADRO DE CARGAS NA FUNDAÇÃO', qx, qy - 2, 3, 'l', 'b', 'QUADRO', true);
-  const all = [cols.map(x => x[0]), ...rows.map(r => [r.nome, r.secao, ...COLS.map(k => r[k].toFixed(2)), ...(com ? [r.fres.sigla, r.fres.dims, r.fres.prof, r.fres.bloco] : [])]),
+  const all = [cols.map(x => x[0]), ...rows.map(r => [r.nome, r.secao, ...COLS.map(k => r[k].toFixed(2)), ...(com ? [r.ref || r.fres.sigla] : [])]),
                ['TOTAL', '', rows.reduce((s, r) => s + r.Axial, 0).toFixed(2), ...Array(cols.length - 3).fill('')]];
   all.forEach((row, i) => {
     let x = qx; const y = qy + i * rh;
@@ -524,17 +575,34 @@ function composeSheet(c) {
   });
   for (let i = 0; i <= all.length; i++) Lp([qx, qy + i * rh], [qx + qW, qy + i * rh], 'QUADRO');
   let xx = qx; for (const [, w] of [['', 0], ...cols]) { xx += w; Lp([xx, qy], [xx, qy + all.length * rh], 'QUADRO'); }
+  let yq = qy + all.length * rh + 6;
+  if (G.list.length) {   // quadro de fundações (tipos iguais agrupados)
+    yq += 8;
+    Tp('QUADRO DE FUNDAÇÕES', qx, yq - 2, 3, 'l', 'b', 'QUADRO', true);
+    const tf = [FC.map(x => x[0]), ...G.list.map(g => { const fr = fundResumo(g.f);
+      return [g.ref, fr.sigla, g.pilares.join(', '), fr.dims, fr.prof, fr.bloco, fr.arm]; })];
+    tf.forEach((row, i) => {
+      let x = qx; const y = yq + i * rh;
+      if (i === 0) R(qx, y, qx + fW, y + rh, 'QUADRO', '#dfe7ee');
+      row.forEach((v, j) => { Tp(v, x + FC[j][1] / 2, y + rh / 2, 2.0, 'c', 'm', 'QUADRO', i === 0 || j === 0, FC[j][1] - 1); x += FC[j][1]; });
+    });
+    for (let i = 0; i <= tf.length; i++) Lp([qx, yq + i * rh], [qx + fW, yq + i * rh], 'QUADRO');
+    let xf = qx; for (const [, w] of [['', 0], ...FC]) { xf += w; Lp([xf, yq], [xf, yq + tf.length * rh], 'QUADRO'); }
+    yq += tf.length * rh + 4.5;
+    for (const t of QTD) { Tp(t, qx, yq, 2.0, 'l', 'b', 'QUADRO'); yq += 3.6; }
+    yq += 2;
+  }
   const uf = c.data.unidade_forca;
   const nt = ['NOTAS:', '1. Cotas em centímetros, do eixo das linhas de referência ao centro dos pilares.',
     `2. Cargas na fundação em ${uf} e ${uf}.m, valores característicos (sem majorar),`,
     `   soma das hipóteses: ${c.data.hipoteses.join(', ').toLowerCase()}.`,
     '3. N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes.',
     '4. Conferir a locação com a arquitetura e o levantamento topográfico antes da marcação.'];
-  if (com) nt.push('5. Fundação: dimensões em cm; prof. de apoio (sapata/tubulão) e comprimento (estaca) em m.',
+  if (com) nt.push('5. Fundação: dimensões em cm; prof. de assentamento (sapata/tubulão) e comprimento (estaca) em m.',
     `   Estacas em disposição padrão, espaçamento ${ESPAC} x Ø entre eixos. Bloco: A na direção X, B na direção Y.`,
     '   ' + SIGLAS.slice(0, 4).map(([s, n]) => `${s}=${n}`).join('  '),
     '   ' + SIGLAS.slice(4).map(([s, n]) => `${s}=${n}`).join('  '));
-  let yn = qy + all.length * rh + 6;
+  let yn = yq;
   nt.forEach((t, i) => { Tp(t, qx, yn, i ? 1.9 : 2.2, 'l', 'b', 'QUADRO', i === 0); yn += 3.8; });
   // desenho: área à esquerda da coluna, centralizado
   const ax0 = ml, ax1 = W - mr - best.colW - 8, ay0 = mt, ay1 = H - mb;
@@ -650,7 +718,7 @@ function quadroPDF(c) {
   const P = ST.projeto, uf = c.data.unidade_forca, rows = rowsTotais(c), algum = rows.some(r => r.fres.sigla);
   const W = 297, H = 210, L = 14, R = W - 10, nl = 7;
   let cols = [['PILAR', 12], ['SEÇÃO (cm)', 16], [`N (${uf})`, 15], [`Mx (${uf}.m)`, 15], [`My (${uf}.m)`, 15], [`Qx (${uf})`, 13], [`Qy (${uf})`, 13],
-              ['TIPO', 12], ['FUNDAÇÃO - DIMENSÕES (cm)', 50], ['PROF./COMPR. (m)', 20], ['BLOCO A x B x h (cm)', 28]];
+              ['REF.', 9], ['TIPO', 10], ['FUNDAÇÃO - DIMENSÕES (cm)', 42], ['PROF./COMPR. (m)', 17], ['BLOCO A x B x h (cm)', 24], ['ARMADURA', 36]];
   const sc = (R - L) / cols.reduce((s, x) => s + x[1], 0); cols = cols.map(([n, w]) => [n, w * sc]);
   const rh = 5.6, xsplit = L + cols.slice(0, nl).reduce((s, x) => s + x[1], 0);
   const txt = (x, y, s, size = 8, bold = false, align = 'l', w = 0, color = [0, 0, 0]) => {
@@ -683,11 +751,11 @@ function quadroPDF(c) {
     if (y > H - 15) { y = header(newPage(false)); }
     let vals;
     if (!r) { doc.setFillColor(227, 242, 239); doc.rect(L, y, xsplit - L, rh, 'F');
-      vals = ['TOTAL', `${rows.length} pil.`, rows.reduce((s, x) => s + x.Axial, 0).toFixed(2), '', '', '', '', '', '', '', ''];
+      vals = ['TOTAL', `${rows.length} pil.`, rows.reduce((s, x) => s + x.Axial, 0).toFixed(2), ...Array(10).fill('')];
     } else {
       if (i % 2) { doc.setFillColor(245, 247, 250); doc.rect(L, y, xsplit - L, rh, 'F'); }
       doc.setFillColor(255, 251, 237); doc.rect(xsplit, y, R - xsplit, rh, 'F');
-      const fr = r.fres; vals = [r.nome, r.secao, ...COLS.map(k => r[k].toFixed(2)), fr.sigla, fr.dims, fr.prof, fr.bloco];
+      const fr = r.fres; vals = [r.nome, r.secao, ...COLS.map(k => r[k].toFixed(2)), r.ref, fr.sigla, fr.dims, fr.prof, fr.bloco, fr.arm];
     }
     let x = L;
     cols.forEach(([n, w], j) => { txt(x, y + rh * .7, vals[j], 8, !r || j === 2, j < 2 || j >= nl ? 'c' : 'r', w);
@@ -696,24 +764,100 @@ function quadroPDF(c) {
     y += rh;
   });
   y += 5;
+  const G = grupos(c), QTD = quantidades(c);
+  if (G.list.length) {   // tipos de fundação agrupados + quantidades
+    if (y > H - 40) { doc.addPage('a4', 'l'); y = 20; }
+    txt(L, y + 2, 'TIPOS DE FUNDAÇÃO', 10, true); y += 5;
+    const fc = [['REF.', 14], ['TIPO', 14], ['PILARES', 70], ['DIMENSÕES (cm)', 55], ['PROF./COMPR. (m)', 25], ['BLOCO A x B x h (cm)', 32], ['ARMADURA', 60]];
+    const fsc = (R - L) / fc.reduce((s_, x) => s_ + x[1], 0), FC = fc.map(([n_, w_]) => [n_, w_ * fsc]);
+    let x = L; doc.setFillColor(28, 48, 69); doc.rect(L, y, R - L, rh, 'F');
+    FC.forEach(([n_, w_]) => { txt(x, y + rh * .7, n_, 6.8, true, 'c', w_, [255, 255, 255]); x += w_; }); y += rh;
+    for (const g of G.list) {
+      if (y > H - 15) { doc.addPage('a4', 'l'); y = 20; }
+      const fr = fundResumo(g.f), v = [g.ref, fr.sigla, g.pilares.join(', '), fr.dims, fr.prof, fr.bloco, fr.arm];
+      x = L; FC.forEach(([, w_], j) => { txt(x, y + rh * .7, v[j], 8, j === 0, 'c', w_); x += w_; });
+      doc.setDrawColor(150); doc.setLineWidth(.1); doc.line(L, y + rh, R, y + rh); y += rh;
+    }
+    y += 4.5;
+    for (const t of QTD) { txt(L, y, t, 8); y += 4.2; }
+    y += 2;
+  }
   [['LEGENDA:  ' + SIGLAS.map(([s, n]) => `${s} = ${n}`).join('   '), true],
    ['N = força axial; Mx, My = momentos fletores; Qx, Qy = forças cortantes (soma algébrica das hipóteses).', false],
-   ['Fundação: dimensões em cm; profundidade de apoio (sapata/tubulão) e comprimento (estaca) em m. Bloco: A na direção X, B na direção Y.', false],
+   ['Fundação: dimensões em cm; profundidade de assentamento (sapata/tubulão) e comprimento (estaca) em m. Bloco: A na direção X, B na direção Y.', false],
+   ['Armadura: barras longitudinais (quantidade e bitola em mm), comprimento armado (m) e estribo (bitola e espaçamento em cm). Quantidades: só contagem e soma de comprimentos.', false],
    ['Para o dimensionamento, aplicar as combinações e coeficientes da NBR 6118 / NBR 6122.', false]].forEach(([t, b]) => {
     if (y > H - 12) { doc.addPage('a4', 'l'); y = 20; } txt(L, y, t, b ? 7.8 : 7.5, b); y += 4.2; });
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); txt(R - 22, H - 10, `Página ${i}/${n}`, 7); }
   return doc;
 }
+const CSV_ARM = [['arm_n', 'Barras qtd'], ['arm_d', 'Barras bitola (mm)'], ['arm_c', 'Comprimento armado (m)'], ['est_d', 'Estribo bitola (mm)'], ['est_s', 'Estribo espaçamento (cm)']];
+// ---- importar planilha preenchida (o CSV acima ou o mesmo conteúdo em Excel)
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const IMP_COLS = {
+  'pilar': 'pilar', 'fundacao': 'tipo', 'tipo de estaca': 'estaca', 'estaca secao cm': 'diam', 'qtd estacas': 'qtd', 'comprimento m': 'comp',
+  'fuste cm': 'fuste', 'base cm': 'base', 'h base cm': 'hbase', 'sapata b cm': 'B', 'sapata l cm': 'L', 'sapata h cm': 'h', 'sapata h0 cm': 'h0',
+  'prof m': 'prof', 'barras qtd': 'arm_n', 'barras bitola mm': 'arm_d', 'comprimento armado m': 'arm_c', 'estribo bitola mm': 'est_d',
+  'estribo espacamento cm': 'est_s', 'bloco a cm': 'bA', 'bloco b cm': 'bB', 'bloco h cm': 'bh'};
+function tipoDe(v) {
+  const t = norm(v);
+  if (!t) return null;
+  if (t.startsWith('sap')) return ['SAP'];
+  if (t.startsWith('tub')) return ['TUB'];
+  const e = ESTACA_TIPOS.find(([s_]) => norm(s_) === t);
+  if (e) return ['EST', e[0]];
+  if (t.startsWith('est')) return ['EST'];
+  return undefined;
+}
+function importarLinhas(c, linhas) {
+  const hi = linhas.findIndex(l => l.some(x => norm(x) === 'pilar'));
+  if (hi < 0) throw new Error('Não encontrei a coluna "Pilar" na planilha.');
+  const head = linhas[hi].map(h => IMP_COLS[norm(h)] || null);
+  if (!head.includes('tipo')) throw new Error('Não encontrei a coluna "Fundação" na planilha.');
+  const nomes = new Set(c.data.pilares.map(p => p.nome));
+  let ok = 0; const fora = [], ruins = [];
+  for (const l of linhas.slice(hi + 1)) {
+    const row = {}; head.forEach((k, j) => { if (k && l[j] != null && String(l[j]).trim() !== '') row[k] = String(l[j]).trim(); });
+    const nome = String(row.pilar || '').toUpperCase();
+    if (!nome || nome === 'TOTAL') continue;
+    if (!nomes.has(nome)) { fora.push(nome); continue; }
+    if (!row.tipo) continue;
+    const t = tipoDe(row.tipo);
+    if (!t) { ruins.push(`${nome} ("${row.tipo}")`); continue; }
+    const f = {tipo: t[0]}; if (t[1]) f.estaca = t[1];
+    const campos = new Set(FUND_CAMPOS[t[0]].map(x => x[0]));
+    for (const [k, v] of Object.entries(row)) if (campos.has(k) && !(k === 'estaca' && f.estaca)) f[k] = String(v).replace(/^(-?\d+),(\d+)$/, '$1.$2');
+    c.fund[nome] = f; ok++;
+  }
+  return {ok, fora, ruins};
+}
+let xlsxPromise = null;
+const loadXlsx = () => xlsxPromise || (xlsxPromise = new Promise((res, rej) => {
+  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  sc.onload = () => res(window.XLSX); sc.onerror = () => rej(new Error('Sem internet para abrir arquivos do Excel. Salve como CSV.')); document.head.appendChild(sc);
+}));
+async function lerPlanilha(file) {
+  if (/\.csv$|\.txt$/i.test(file.name)) {
+    let txt = await file.text(); txt = txt.replace(/^\ufeff/, '');
+    const sep = (txt.split('\n')[0].match(/;/g) || []).length >= (txt.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+    return txt.split(/\r?\n/).map(l => l.split(sep).map(x => x.replace(/^"|"$/g, '')));
+  }
+  const XLSX = await loadXlsx();
+  const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), {type: 'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, {header: 1, raw: false, defval: ''});
+}
+
 function quadroCSV(c) {
   const rows = rowsTotais(c), uf = c.data.unidade_forca, n = v => v == null ? '' : String(v).replace('.', ',');
   const tn = Object.fromEntries(FUND_TIPOS);
   const keys = [['tipo', 'Fundação'], ['estaca', 'Tipo de estaca'], ['diam', 'Estaca Ø/seção (cm)'], ['qtd', 'Qtd estacas'], ['comp', 'Comprimento (m)'],
     ['fuste', 'Ø fuste (cm)'], ['base', 'Ø base (cm)'], ['hbase', 'h base (cm)'], ['B', 'Sapata B (cm)'], ['L', 'Sapata L (cm)'], ['h', 'Sapata h (cm)'],
-    ['h0', 'Sapata h0 (cm)'], ['prof', 'Prof. (m)'], ['bA', 'Bloco A (cm)'], ['bB', 'Bloco B (cm)'], ['bh', 'Bloco h (cm)']];
-  const out = [['Pilar', 'Seção (cm)', `N (${uf})`, `Mx (${uf}.m)`, `My (${uf}.m)`, `Qx (${uf})`, `Qy (${uf})`, ...keys.map(k => k[1])].join(';')];
+    ['h0', 'Sapata h0 (cm)'], ['prof', 'Prof. (m)'], ...CSV_ARM, ['bA', 'Bloco A (cm)'], ['bB', 'Bloco B (cm)'], ['bh', 'Bloco h (cm)']];
+  const out = [['Pilar', 'Seção (cm)', `N (${uf})`, `Mx (${uf}.m)`, `My (${uf}.m)`, `Qx (${uf})`, `Qy (${uf})`, 'Ref.', ...keys.map(k => k[1])].join(';')];
   for (const r of rows) { const f = r.fund || {};
-    out.push([r.nome, r.secao, ...COLS.map(k => n(r[k].toFixed(2))), ...keys.map(([k]) => k === 'tipo' ? (tn[f.tipo] || '') : n(f[k] ?? ''))].join(';')); }
+    out.push([r.nome, r.secao, ...COLS.map(k => n(r[k].toFixed(2))), r.ref, ...keys.map(([k]) => k === 'tipo' ? (tn[f.tipo] || '') : n(f[k] ?? ''))].join(';')); }
   out.push(['TOTAL', `${rows.length} pilares`, n(rows.reduce((s, r) => s + r.Axial, 0).toFixed(2))].join(';'));
   return '﻿' + out.join('\r\n');
 }
@@ -794,13 +938,17 @@ function renderCargas() {
     <p class="mut">Só dimensões — o cálculo é seu. O que você salvar aparece no quadro e na prancha, desenhado em planta (estacas a ${ESPAC} × Ø entre eixos).</p>
     <div class="bar"><span>Fundação padrão da obra:</span>
      <select id="fundPad">${[['', '— a definir —'], ...FUND_TIPOS].map(([v, l]) => opt(v, l, c.padrao)).join('')}</select>
-     <span class="mut">vale para os pilares sem fundação própria</span></div>
+     <span class="mut">vale para os pilares sem fundação própria</span>
+     <span style="flex:1"></span>
+     <label class="b">Importar planilha preenchida (CSV ou Excel)<input type="file" id="fImp" accept=".csv,.txt,.xlsx,.xls" hidden></label></div>
+    <div id="impMsg" class="msgs"></div>
+    ${quantidades(c).length ? `<div class="bar" style="margin-top:8px;gap:14px"><b>Quantidades:</b>${quantidades(c).map(q => `<span>${esc(q)}</span>`).join('<span class="mut">·</span>')}</div>` : ''}
     <div id="fundEd" class="panel" style="background:#16273a;margin-top:12px"></div>
     <div style="overflow:auto"><table class="tbl" id="tabFund"><thead><tr>
      <th><input type="checkbox" id="selAll" title="Selecionar todos"></th><th>Pilar</th><th>Seção</th>
      <th>N (${uf})</th><th>Mx (${uf}·m)</th><th>My (${uf}·m)</th><th>Qx (${uf})</th><th>Qy (${uf})</th><th style="text-align:left">Fundação</th></tr></thead><tbody>
      ${rows.map(r => { const own = c.fund[r.nome], fr = r.fres;
-       const t = fr.sigla ? [fr.sigla, fr.dims, fr.prof && ((r.fund && r.fund.tipo === 'EST') ? 'L=' : 'P=') + fr.prof, fr.bloco && 'bloco ' + fr.bloco].filter(Boolean).join(' · ') : '';
+       const t = fr.sigla ? [r.ref, fr.sigla, fr.dims, fr.prof && ((r.fund && r.fund.tipo === 'EST') ? 'L=' : 'P=') + fr.prof, fr.bloco && 'bloco ' + fr.bloco, fr.arm].filter(Boolean).join(' · ') : '';
        return `<tr data-p="${esc(r.nome)}" class="${selFund.has(r.nome) ? 'sel' : ''}" style="cursor:pointer">
        <td><input type="checkbox" ${selFund.has(r.nome) ? 'checked' : ''}></td><td><b>${esc(r.nome)}</b></td><td>${esc(r.secao)}</td>
        <td class="tt">${f2(r.Axial)}</td><td>${f2(r.Mx)}</td><td>${f2(r.My)}</td><td>${f2(r.Qx)}</td><td>${f2(r.Qy)}</td>
@@ -815,6 +963,15 @@ function renderCargas() {
   $('#bVer').onclick = () => $('nav button[data-tab=prancha]').click();
   $('#refMin').onchange = e => { c.ref_min = Math.max(0.3, parseFloat(e.target.value) || 1); save(); renderCargas(); };
   $('#fundPad').onchange = e => { c.padrao = e.target.value; save(); renderCargas(); };
+  $('#fImp').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const r = importarLinhas(c, await lerPlanilha(f)); save(); renderCargas();
+      $('#impMsg').innerHTML = `<div class="aviso">${r.ok} pilares importados de ${esc(f.name)}.` +
+        (r.fora.length ? ` Não estão nesta obra: ${esc(r.fora.join(', '))}.` : '') +
+        (r.ruins.length ? ` Tipo não reconhecido: ${esc(r.ruins.join(', '))} (use Sapata, Estaca + bloco, Tubulão + bloco ou as siglas).` : '') + '</div>';
+    } catch (err) { $('#impMsg').innerHTML = `<div class="erro">${esc(err.message)}</div>`; }
+  };
   $('#selAll').onchange = e => { selFund = e.target.checked ? new Set(nomes) : new Set(); renderCargas(); };
   $('#tabFund tbody').onclick = e => {
     const tr = e.target.closest('tr[data-p]'); if (!tr) return;
@@ -828,7 +985,7 @@ function renderFundEd() {
   const c = cur(), ed = $('#fundEd'), sel = [...selFund];
   if (!sel.length) { ed.innerHTML = '<span class="mut">Clique num pilar para preencher a fundação. Para vários de uma vez, marque as caixinhas (ou Ctrl+clique) e preencha uma vez só.</span>'; fundTipoEd = null; return; }
   const base = c.fund[sel[0]] || {}, tipo = fundTipoEd || base.tipo || c.padrao || '', campos = FUND_CAMPOS[tipo] || [];
-  const grupo = k => ['bA', 'bB', 'bh'].includes(k) ? 'Bloco' : (tipo === 'EST' ? 'Estaca' : tipo === 'TUB' ? 'Tubulão' : 'Sapata');
+  const grupo = k => ['bA', 'bB', 'bh'].includes(k) ? 'Bloco de coroamento' : /^(arm_|est_)/.test(k) ? 'Armadura (aço)' : (tipo === 'EST' ? 'Estaca' : tipo === 'TUB' ? 'Tubulão' : 'Sapata');
   let lastG = '';
   ed.innerHTML = `
    <div class="bar"><b>${sel.length === 1 ? 'Pilar ' + esc(sel[0]) : sel.length + ' pilares: ' + esc(sel.join(', '))}</b>
@@ -838,6 +995,7 @@ function renderFundEd() {
      const g = grupo(k), hd = g !== lastG ? `<div style="grid-column:1/-1;color:var(--ac2);font-weight:600;margin-top:4px">${g}</div>` : ''; lastG = g;
      const v = base.tipo === tipo ? (base[k] ?? '') : '';
      const inp = k === 'estaca' ? `<select data-k="estaca">${[['', '—'], ...ESTACA_TIPOS.map(([s, n]) => [s, s + ' - ' + n])].map(([a, b]) => opt(a, b, v)).join('')}</select>`
+       : (k === 'arm_d' || k === 'est_d') ? `<select data-k="${k}">${[['', '—'], ...BITOLAS.map(b => [b, 'ø ' + b])].map(([a, b]) => opt(a, b, v)).join('')}</select>`
        : `<input data-k="${k}" value="${esc(v)}" inputmode="decimal" placeholder="${k === 'diam' ? '30 ou 20x20' : ''}">`;
      return hd + `<label>${esc(l)}${inp}</label>`; }).join('')}</div>
    <div class="bar" style="margin-top:12px">
