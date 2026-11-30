@@ -1,9 +1,13 @@
 """Conversão DWG <-> DXF.
 
-Usa o ODA File Converter (gratuito, https://www.opendesign.com/guestfiles/oda_file_converter)
-ou, como alternativa, as ferramentas do LibreDWG (dwg2dxf / dxf2dwg).
+Leitura de DWG (DWG -> DXF):
+  1. LibreDWG embutido em tools/libredwg (o iniciar.bat baixa sozinho no Windows), ou no PATH;
+  2. ODA File Converter, se instalado.
+Gravação de DWG (DXF -> DWG): só pelo ODA File Converter (gratuito,
+https://www.opendesign.com/guestfiles/oda_file_converter). A gravação do LibreDWG ainda é
+experimental e falha em desenhos reais, por isso não é usada.
 
-O caminho do ODA pode ser informado pela variável de ambiente ODA_CONVERTER.
+Caminhos podem ser informados pelas variáveis ODA_CONVERTER e LIBREDWG_DIR.
 """
 from __future__ import annotations
 
@@ -39,14 +43,37 @@ def _find_oda() -> str | None:
     return None
 
 
+BASE = Path(__file__).resolve().parent.parent
+
+
+def _find_libredwg() -> str | None:
+    dirs = [os.environ.get("LIBREDWG_DIR", ""), str(BASE / "tools" / "libredwg"),
+            str(BASE / "tools" / "libredwg" / "bin")]
+    for d in dirs:
+        if not d:
+            continue
+        for name in ("dwg2dxf.exe", "dwg2dxf"):
+            p = Path(d) / name
+            if p.is_file():
+                return str(p)
+    return shutil.which("dwg2dxf")
+
+
+def _libredwg_env(tool: str) -> dict:
+    env = dict(os.environ)
+    d = Path(tool).parent
+    for lib in (d, d.parent / "lib"):
+        if lib.is_dir():
+            env["LD_LIBRARY_PATH"] = str(lib) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+            env["PATH"] = str(d) + os.pathsep + env.get("PATH", "")
+    return env
+
+
 def status() -> dict:
-    oda = _find_oda()
-    if oda:
-        return {"dwg": True, "ferramenta": "ODA File Converter", "caminho": oda}
-    if shutil.which("dwg2dxf"):
-        return {"dwg": True, "ferramenta": "LibreDWG", "caminho": shutil.which("dwg2dxf"),
-                "grava_dwg": bool(shutil.which("dxf2dwg"))}
-    return {"dwg": False, "ferramenta": None, "caminho": None}
+    oda, lib = _find_oda(), _find_libredwg()
+    leitor = "LibreDWG" if lib else ("ODA File Converter" if oda else None)
+    return {"dwg": bool(lib or oda), "ferramenta": leitor, "caminho": lib or oda,
+            "grava_dwg": bool(oda), "oda": oda}
 
 
 class ConversionError(RuntimeError):
@@ -72,19 +99,26 @@ def _run_oda(oda: str, src: Path, out_dir: Path, out_type: str, version: str = "
 
 
 def dwg_to_dxf(src: Path, out_dir: Path) -> Path:
+    errors = []
+    lib = _find_libredwg()
+    if lib:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        dest = out_dir / (src.stem + ".dxf")
+        try:
+            r = subprocess.run([lib, "-y", "-o", str(dest), str(src)], capture_output=True,
+                               timeout=TIMEOUT, env=_libredwg_env(lib))
+            if dest.exists() and dest.stat().st_size > 0:
+                return dest
+            errors.append("LibreDWG: " + r.stderr.decode(errors="ignore")[-300:])
+        except subprocess.TimeoutExpired:
+            errors.append("LibreDWG demorou demais.")
     oda = _find_oda()
     if oda:
         return _run_oda(oda, src, out_dir, "DXF")
-    tool = shutil.which("dwg2dxf")
-    if tool:
-        out_dir.mkdir(parents=True, exist_ok=True)
-        dest = out_dir / (src.stem + ".dxf")
-        r = subprocess.run([tool, "-y", "-o", str(dest), str(src)], capture_output=True, timeout=TIMEOUT)
-        if dest.exists():
-            return dest
-        raise ConversionError("LibreDWG não conseguiu converter: " + r.stderr.decode(errors="ignore")[-300:])
+    if errors:
+        raise ConversionError("Não foi possível ler o DWG. " + " ".join(errors))
     raise ConversionError(
-        "Nenhum conversor de DWG instalado. Instale o ODA File Converter (gratuito) "
+        "Leitor de DWG não encontrado. Abra o programa pelo iniciar.bat (ele baixa o leitor) "
         "ou salve o arquivo como DXF no seu CAD.")
 
 
@@ -92,11 +126,5 @@ def dxf_to_dwg(src: Path, out_dir: Path) -> Path:
     oda = _find_oda()
     if oda:
         return _run_oda(oda, src, out_dir, "DWG")
-    tool = shutil.which("dxf2dwg")
-    if tool:
-        out_dir.mkdir(parents=True, exist_ok=True)
-        dest = out_dir / (src.stem + ".dwg")
-        subprocess.run([tool, "-y", "-o", str(dest), str(src)], capture_output=True, timeout=TIMEOUT)
-        if dest.exists():
-            return dest
-    raise ConversionError("Sem conversor para gravar DWG; as pranchas foram entregues em DXF.")
+    raise ConversionError("Para gravar DWG instale o ODA File Converter (gratuito). "
+                          "As pranchas foram entregues em DXF, que abre e salva como DWG em qualquer CAD.")

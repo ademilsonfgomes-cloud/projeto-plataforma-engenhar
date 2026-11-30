@@ -112,7 +112,7 @@ def _rect(lay, x0, y0, x1, y1, layer):
 
 def _fit_h(text: str, width: float, h: float) -> float:
     n = max(1, len(text))
-    return max(1.2, min(h, width / (0.62 * n)))
+    return max(1.2, min(h, width / (0.74 * n)))
 
 
 def _txt(lay, text, x, y, h, width=None, align=TextEntityAlignment.LEFT, layer=L_TXT):

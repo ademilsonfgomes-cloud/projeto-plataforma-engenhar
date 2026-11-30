@@ -25,14 +25,30 @@ Os nomes dos arquivos seguem o padrão `NN_EST_TIPO_PAVIMENTO`, por exemplo `01_
 
 1. Instale o **Python 3.11 ou mais novo**: https://www.python.org/downloads/
    (na instalação, marque **"Add python.exe to PATH"**).
-2. Para abrir e gravar **DWG**, instale o **ODA File Converter** (gratuito):
+2. Dê dois cliques em **`iniciar.bat`**. Na primeira vez ele prepara tudo e **baixa sozinho o leitor de DWG**
+   (LibreDWG, gratuito), o que leva 1 ou 2 minutos.
+3. (Opcional) Para **gravar** as pranchas em **DWG**, instale o **ODA File Converter** (gratuito):
    https://www.opendesign.com/guestfiles/oda_file_converter
-   Sem ele, o programa funciona com **DXF**.
-3. Dê dois cliques em **`iniciar.bat`**. Na primeira vez ele prepara tudo, o que leva 1 ou 2 minutos.
+   Sem ele, as pranchas saem em **DXF**, que abre em qualquer CAD e pode ser salvo como DWG.
    Depois, o navegador abre sozinho em `http://127.0.0.1:8765`.
 
 Tudo roda **no seu computador**. Nenhum desenho é enviado para a internet.
 Os arquivos de trabalho e as entregas ficam na pasta `trabalho/`, ao lado do programa.
+
+## Cargas e locação (planta de cargas do CYPECAD)
+
+Na aba **Cargas e locação**, envie a planta de cargas (DWG ou DXF). O programa:
+
+- lê o quadro de cada pilar ("P1: Hipótese | Axial | Mx | My | Qx | Qy") e **soma as hipóteses**
+  (peso próprio + cargas permanentes + sobrecarga...): N, Mx, My, Qx e Qy totais por pilar e o **total geral**;
+- gera o **quadro de cargas em PDF** (A4) e em planilha, com colunas em branco para **tipo de fundação** e
+  **profundidade**, para você preencher e devolver;
+- desenha a **locação**: poucas **linhas de referência** (A, B, C... em cima; 1, 2, 3... à esquerda),
+  distantes entre si pelo menos 1,00 m (ajustável), passando pelo centro do maior número de pilares.
+  Pilar fora de uma linha recebe **cota até a linha mais próxima**. O quadro de cargas vai na própria prancha.
+- **Adicionar locação às pranchas** coloca a locação na lista, pronta para sair com carimbo (A1, 1:100).
+
+Os valores são os característicos (sem majorar), como vêm do CYPECAD.
 
 ## Como usar
 
@@ -66,7 +82,8 @@ app/config.py      regras: tipos, palavras-chave, pavimentos, ordem, folhas
 app/classifier.py  leitura do DXF e classificação (tipo, pavimento, unidade, moldura, layouts)
 app/ordering.py    ordem, nomes de arquivo, títulos e conferências
 app/sheets.py      montagem da folha (moldura, carimbo, viewport em escala) e PDF
-app/converter.py   DWG <-> DXF (ODA File Converter ou LibreDWG)
+app/converter.py   DWG <-> DXF (lê com LibreDWG ou ODA; grava DWG com ODA)
+app/cargas.py      planta de cargas -> quadro de cargas (PDF/xlsx) + locação com linhas de referência
 app/project.py     projeto de trabalho e geração da entrega
 app/server.py      servidor local (só 127.0.0.1)
 web/index.html     interface

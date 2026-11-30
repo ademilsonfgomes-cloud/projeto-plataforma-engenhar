@@ -112,7 +112,15 @@ class Handler(BaseHTTPRequestHandler):
                 nome = unquote(self.headers.get("X-Nome", "arquivo.dxf"))
                 novos = project.add_file(nome, self._body())
                 return self._send(200, {"novos": [n["id"] for n in novos], "estado": project.state()})
-            if parts[:2] == ["api", "item"]:
+            if parts == ["api", "cargas"]:
+                nome = unquote(self.headers.get("X-Nome", "cargas.dwg"))
+                project.process_cargas(nome, self._body())
+                return self._send(200, project.state())
+            if parts == ["api", "cargas", "refazer"]:
+                project.refazer_cargas(self._json().get("ref_min"))
+            elif parts == ["api", "cargas", "locacao"]:
+                project.add_locacao()
+            elif parts[:2] == ["api", "item"]:
                 project.update_item(parts[2], self._json())
             elif parts[:2] == ["api", "mover"]:
                 project.move(parts[2], int(self._json()["pos"]))

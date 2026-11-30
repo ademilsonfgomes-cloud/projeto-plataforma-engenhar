@@ -198,18 +198,26 @@ def _layout_extents(layout):
 
 
 def guess_unit_mm(doc, ext, texts=None) -> tuple[float, str]:
-    u = doc.header.get("$INSUNITS", 0)
-    if u in config.INSUNITS_TO_MM:
-        return config.INSUNITS_TO_MM[u], "cabeçalho do arquivo"
-    # Altura de texto: no papel fica entre 2 e 5 mm; em 1:50 isso dá 10-25 cm ou 0,10-0,25 m.
-    hs = [o["h"] for o in (texts or []) if o["h"] > 0]
-    if hs:
-        h = statistics.median(hs)
-        if h < 1:
-            return 1000.0, "estimada pelos textos (m)"
-        if h < 40:
-            return 10.0, "estimada pelos textos (cm)"
-        return 1.0, "estimada pelos textos (mm)"
+    """Unidade do desenho (mm por unidade).
+
+    Confere o cabeçalho com a altura dos textos: no papel eles ficam entre ~0,4 e 25 mm
+    (supondo plotagem entre 1:25 e 1:200). O CYPECAD, por exemplo, grava "mm" no
+    cabeçalho de desenhos feitos em metros."""
+    hs = sorted(o["h"] for o in (texts or []) if o["h"] > 0)
+    med = hs[len(hs) // 2] if hs else 0
+    hdr = config.INSUNITS_TO_MM.get(doc.header.get("$INSUNITS", 0))
+
+    def ok(u):
+        return med > 0 and 0.4 <= med * u / 100 <= 25
+
+    if hdr and (not med or ok(hdr)):
+        return hdr, "cabeçalho do arquivo"
+    for unit, nome in ((1.0, "mm"), (10.0, "cm"), (1000.0, "m")):
+        if ok(unit):
+            extra = "; o cabeçalho indicava outra unidade" if hdr else ""
+            return unit, f"{nome} (pela altura dos textos{extra})"
+    if hdr:
+        return hdr, "cabeçalho do arquivo"
     if not ext:
         return 1.0, "padrão (mm)"
     w = max(ext[2] - ext[0], ext[3] - ext[1])

@@ -21,9 +21,9 @@ h2{font-size:16px;margin:18px 0 8px}
 p.mut,.mut{color:var(--mut)}
 .panel{background:var(--pan);border:1px solid var(--bd);border-radius:10px;padding:14px;margin:12px 0}
 [hidden]{display:none!important}
-a.b{text-decoration:none}
+a.b{text-decoration:none}a.pri{background:var(--ac);border-color:var(--ac)}
 button.b,label.b,a.b{font:inherit;border:1px solid #40566c;border-radius:6px;padding:8px 13px;background:var(--inp);color:var(--tx);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-button.b:hover,label.b:hover,a.b:hover{background:#35546b}button.pri{background:var(--ac);border-color:var(--ac)}button.pri:hover{background:#0a9584}
+button.b:hover,label.b:hover,a.b:hover{background:#35546b}button.pri,label.pri{background:var(--ac);border-color:var(--ac)}button.pri:hover{background:#0a9584}
 button.b:disabled{opacity:.5;cursor:default}
 input,select,textarea{font:inherit;border:1px solid #40566c;border-radius:6px;padding:7px 8px;background:var(--inp);color:var(--tx);min-width:0}
 textarea{width:100%;min-height:90px}
@@ -62,6 +62,7 @@ textarea{width:100%;min-height:90px}
 .prog{height:10px;background:#0c1520;border-radius:6px;overflow:hidden}.prog div{height:100%;background:var(--ac);width:0;transition:.3s}
 #zoom{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
 #zoom img{max-width:95vw;max-height:92vh;background:#fff}
+table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}.tbl th,.tbl td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}.tbl th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--pan)}.tbl td:first-child,.tbl th:first-child,.tbl td:nth-child(2),.tbl th:nth-child(2){text-align:left}.tbl .tt{color:var(--ac2);font-weight:600}.tbl tr.tot td{font-weight:700;border-top:2px solid var(--ac2)}
 code{background:#0c1520;padding:1px 5px;border-radius:4px;color:var(--ac2)}
 @media(max-width:1100px){
  .row.hd{display:none}
@@ -77,8 +78,9 @@ code{background:#0c1520;padding:1px 5px;border-radius:4px;color:var(--ac2)}
  <b>▱ ENGENHAR <span class="tag">CAD AI</span> V6</b>
  <nav>
   <button data-tab="pranchas" class="on">1. Pranchas</button>
-  <button data-tab="projeto">2. Projeto e carimbo</button>
-  <button data-tab="gerar">3. Gerar entrega</button>
+  <button data-tab="cargas">2. Cargas e locação</button>
+  <button data-tab="projeto">3. Projeto e carimbo</button>
+  <button data-tab="gerar">4. Gerar entrega</button>
  </nav>
  <span class="badge" id="conv">verificando conversor…</span>
 </header>
@@ -110,6 +112,15 @@ code{background:#0c1520;padding:1px 5px;border-radius:4px;color:var(--ac2)}
  </div>
  <div class="rows" id="rows"></div>
  <p class="mut" style="margin-top:12px">Arraste pela alça ⋮⋮ ou use ↑ ↓ para mudar a ordem. Ao trocar tipo ou pavimento, a ordem automática é refeita (a menos que você já tenha ajustado à mão).</p>
+</section>
+
+<section id="cargas">
+ <div class="panel">
+  <h2 style="margin-top:0">Planta de cargas → quadro de cargas + locação</h2>
+  <p class="mut">Envie a planta de cargas exportada pelo CYPECAD (DWG ou DXF). O programa lê os quadros "P1: Hipótese | Axial | Mx | My | Qx | Qy" de cada pilar, soma as hipóteses, calcula o total geral e desenha a locação com linhas de referência, eixos, cotas acumuladas e o quadro de cargas.</p>
+  <div class="bar"><label class="b pri">Enviar planta de cargas<input type="file" id="fCargas" accept=".dwg,.dxf" hidden></label><span id="cargasMsg" class="mut"></span></div>
+ </div>
+ <div id="cargasRes"></div>
 </section>
 
 <section id="projeto">
@@ -203,7 +214,7 @@ function render() {
   b.className = 'badge ' + (c.dwg ? 'ok' : 'no');
   b.textContent = c.dwg ? `DWG: ${c.ferramenta} ✓` : 'DWG: conversor não instalado (DXF funciona)';
   b.title = c.dwg ? c.caminho : 'Instale o ODA File Converter (gratuito) para abrir e gravar DWG.';
-  renderConf(); renderRows(); renderProject();
+  renderConf(); renderRows(); renderProject(); renderCargas();
 }
 
 function renderConf() {
@@ -382,6 +393,55 @@ async function sendModel(f) {
 }
 $('#fTpl').onchange = e => { if (e.target.files[0]) sendModel(e.target.files[0]); e.target.value = ''; };
 $('#fCtb').onchange = e => { if (e.target.files[0]) sendModel(e.target.files[0]); e.target.value = ''; };
+
+// ---------------------------------------------------------------- cargas
+const f2 = v => v == null ? '—' : Number(v).toFixed(2);
+function renderCargas() {
+  const c = S.cargas;
+  if (!c || !c.linhas) { $('#cargasRes').innerHTML = ''; return; }
+  const url = p => '/arquivos/' + p.split(/[\\/]/).map(encodeURIComponent).join('/');
+  const uf = esc(c.unidade_forca);
+  const lv = c.linhas.verticais, lh = c.linhas.horizontais;
+  $('#cargasRes').innerHTML = `
+   <div class="panel">
+    <div class="bar"><b>${esc(c.arquivo)}</b><span class="mut">${c.pilares.length} pilares · unidade do desenho: ${esc(c.unidade_desenho)}</span></div>
+    <div class="bar" style="margin-top:10px">
+     <a class="b pri" href="${url(c.pdf)}" target="_blank">Baixar quadro de cargas (PDF)</a>
+     <a class="b" href="${url(c.xlsx)}">Planilha (.xlsx)</a>
+     <a class="b" href="${url(c.dxf)}">Locação (.dxf)</a>
+     <button class="b" id="bLoc">Adicionar locação às pranchas</button>
+    </div>
+    <p style="font-size:18px;margin:14px 0 4px">Carga total na fundação: <b style="color:var(--ac2)">${f2(c.total_axial)} ${uf}</b>
+     <span class="mut" style="font-size:13px">(valores característicos, soma de ${esc(c.hipoteses.join(', ').toLowerCase())})</span></p>
+    <div class="bar" style="margin:8px 0">
+     <span>Linhas de referência: <b>${esc(lv[0][0])}–${esc(lv[lv.length-1][0])}</b> (${lv.length}) e <b>1–${lh.length}</b> (${lh.length})</span>
+     <span class="mut">· distância mínima entre linhas</span>
+     <input id="refMin" type="number" step="0.05" min="0.3" value="${c.ref_min ?? 1}" style="width:80px"> <span class="mut">m</span>
+     <button class="b" id="bRef">Refazer locação</button>
+    </div>
+    ${(c.problemas || []).map(m => `<div class="msgs"><div class="erro">${esc(m)}</div></div>`).join('')}
+    <div style="overflow:auto"><table class="tbl"><thead><tr><th>Pilar</th><th>Seção</th>
+     <th>N (${uf})</th><th>Mx (${uf}·m)</th><th>My (${uf}·m)</th><th>Qx (${uf})</th><th>Qy (${uf})</th></tr></thead><tbody>
+     ${c.pilares.map(p => `<tr><td><b>${esc(p.nome)}</b></td><td>${esc(p.secao)}</td><td class="tt">${f2(p.Axial)}</td>
+       <td>${f2(p.Mx)}</td><td>${f2(p.My)}</td><td>${f2(p.Qx)}</td><td>${f2(p.Qy)}</td></tr>`).join('')}
+     <tr class="tot"><td>TOTAL</td><td>${c.pilares.length} pilares</td><td class="tt">${f2(c.total_axial)}</td><td colspan="4"></td></tr>
+    </tbody></table></div>
+   </div>`;
+  $('#bLoc').onclick = async () => {
+    try { setState(await post('/api/cargas/locacao')); $('nav button[data-tab=pranchas]').click(); }
+    catch (e) { alert(e.message); }
+  };
+  $('#bRef').onclick = async () => {
+    try { setState(await post('/api/cargas/refazer', {ref_min: parseFloat($('#refMin').value) || 1})); }
+    catch (e) { alert(e.message); }
+  };
+}
+$('#fCargas').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('#cargasMsg').textContent = 'Lendo ' + f.name + '…';
+  try { setState(await api('/api/cargas', {method: 'POST', headers: {'X-Nome': encodeURIComponent(f.name)}, body: f})); $('#cargasMsg').textContent = ''; }
+  catch (err) { $('#cargasMsg').innerHTML = `<span style="color:var(--err)">${esc(err.message)}</span>`; }
+};
 
 // ---------------------------------------------------------------- gerar
 function summary() {

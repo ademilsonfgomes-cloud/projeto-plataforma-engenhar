@@ -8,6 +8,12 @@ if not exist ".venv\Scripts\python.exe" (
   %PY% -m venv .venv || goto semPython
 )
 ".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt || goto erroPip
+if not exist "tools\libredwg\dwg2dxf.exe" (
+  echo Baixando o leitor de DWG ^(LibreDWG^)...
+  if not exist tools mkdir tools
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri 'https://github.com/LibreDWG/libredwg/releases/download/0.13.3/libredwg-0.13.3-win64.zip' -OutFile 'tools\libredwg.zip'; Expand-Archive -Path 'tools\libredwg.zip' -DestinationPath 'tools\libredwg' -Force; Remove-Item 'tools\libredwg.zip'"
+  if not exist "tools\libredwg\dwg2dxf.exe" echo Nao foi possivel baixar o leitor de DWG. O programa continua funcionando com DXF.
+)
 ".venv\Scripts\python.exe" -m app.server
 pause
 exit /b

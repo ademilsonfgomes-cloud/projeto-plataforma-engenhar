@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pymupdf
 
-from . import classifier, config, converter, ordering, sheets
+from . import cargas, classifier, config, converter, ordering, sheets
 
 DEFAULT_PROJECT = {
     "empresa": "ENGENHAR", "cliente": "", "obra": "", "endereco": "",
@@ -34,7 +34,7 @@ class Project:
     def __init__(self, root: Path):
         self.root = Path(root)
         self.lock = threading.RLock()
-        for d in ("originais", "dxf", "miniaturas", "saida", "modelos"):
+        for d in ("originais", "dxf", "miniaturas", "saida", "modelos", "cargas"):
             (self.root / d).mkdir(parents=True, exist_ok=True)
         self.file = self.root / "projeto.json"
         self.data = {"projeto": dict(DEFAULT_PROJECT), "itens": [], "ordem_manual": False}
@@ -78,6 +78,7 @@ class Project:
                 "niveis": [{"rank": r, "nome": n, "codigo": c} for r, n, c in config.LEVEL_CHOICES],
                 "ordem_manual": self.data.get("ordem_manual", False),
                 "campos_carimbo": config.STAMP_FIELDS,
+                "cargas": self.data.get("cargas"),
             }
 
     # ------------------------------------------------------------------
@@ -104,6 +105,72 @@ class Project:
             if not self.data.get("ordem_manual"):
                 self._auto_order()
             self.save()
+        return new
+
+    # ------------------------------------------------------------------
+    # Planta de cargas -> tabela + locação
+    def process_cargas(self, filename: str, content: bytes) -> dict:
+        safe = Path(filename).name.replace("\\", "_")
+        cid = uuid.uuid4().hex[:8]
+        pasta = self.root / "cargas" / cid
+        pasta.mkdir(parents=True)
+        orig = pasta / safe
+        orig.write_bytes(content)
+        if orig.suffix.lower() == ".dwg":
+            dxf = converter.dwg_to_dxf(orig, pasta)
+        elif orig.suffix.lower() == ".dxf":
+            dxf = orig
+        else:
+            raise ValueError("Envie a planta de cargas em DWG ou DXF.")
+        data = cargas.parse(dxf)
+        res = {"id": cid, "arquivo": safe, "dxf_origem": str(dxf), "pasta": str(pasta.relative_to(self.root))}
+        res.update(self._cargas_saidas(data, pasta, safe, float(self.data["projeto"].get("ref_min", 1.0))))
+        with self.lock:
+            self.data["cargas"] = res
+            self.save()
+        return res
+
+    def _cargas_saidas(self, data: dict, pasta: Path, safe: str, gap: float) -> dict:
+        proj = self.data["projeto"]
+        base = Path(safe).stem
+        loc = pasta / f"LOCACAO_{base}.dxf"
+        linhas = cargas.locacao_dxf(data, loc, escala=100, min_gap=gap)
+        info = {**proj, "arquivo": safe}
+        xlsx = pasta / f"QUADRO_DE_CARGAS_{base}.xlsx"
+        pdf = pasta / f"QUADRO_DE_CARGAS_{base}.pdf"
+        cargas.to_xlsx(data, xlsx, info=info)
+        cargas.to_pdf(data, pdf, info=info)
+        return {
+            "unidade_forca": data["unidade_forca"], "hipoteses": data["hipoteses"],
+            "unidade_desenho": data["unidade_desenho"], "problemas": data["problemas"], "ref_min": gap,
+            "linhas": linhas, "pilares": cargas.rows_totais(data),
+            "total_axial": round(sum(p_["total"]["Axial"] for p_ in data["pilares"]), 2),
+            "xlsx": str(xlsx.relative_to(self.root)), "pdf": str(pdf.relative_to(self.root)),
+            "dxf": str(loc.relative_to(self.root)),
+        }
+
+    def refazer_cargas(self, gap: float | None = None) -> dict:
+        c = self.data.get("cargas")
+        if not c:
+            raise ValueError("Nenhuma planta de cargas processada.")
+        if gap is not None:
+            self.data["projeto"]["ref_min"] = float(gap)
+        data = cargas.parse(Path(c["dxf_origem"]))
+        c.update(self._cargas_saidas(data, self.root / c["pasta"], c["arquivo"], float(self.data["projeto"].get("ref_min", 1.0))))
+        with self.lock:
+            self.data["cargas"] = c
+            self.save()
+        return c
+
+    def add_locacao(self) -> list[dict]:
+        c = self.data.get("cargas")
+        if not c:
+            raise ValueError("Nenhuma planta de cargas processada.")
+        path = self.root / c["dxf"]
+        new = self.add_file(path.name, path.read_bytes())
+        for it in new:
+            self.update_item(it["id"], {"tipo": "LOCACAO", "escala": 100,
+                                        "titulo": "LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO"})
         return new
 
     def _auto_order(self):
@@ -226,7 +293,7 @@ class Project:
                 r.update(formato=info["formato"], escala=info["escala_txt"], modo=info["modo"])
                 if info.get("aviso"):
                     avisos.append(f"{name}: {info['aviso']}")
-                if saidas.get("dwg", True) and conv["dwg"]:
+                if saidas.get("dwg", True) and conv.get("grava_dwg"):
                     try:
                         (out / "DWG").mkdir(exist_ok=True)
                         converter.dxf_to_dwg(Path(info["dxf"]), out / "DWG")
@@ -242,8 +309,9 @@ class Project:
                 r["erro"] = f"{type(e).__name__}: {e}"
                 avisos.append(f"{name}: falhou ({r['erro']})")
             results.append(r)
-        if saidas.get("dwg", True) and not conv["dwg"]:
-            avisos.append("DWG não gerado: instale o ODA File Converter. As pranchas estão em DXF (abrem em qualquer CAD).")
+        if saidas.get("dwg", True) and not conv.get("grava_dwg"):
+            avisos.append("DWG não gerado: para gravar DWG instale o ODA File Converter (gratuito). "
+                          "As pranchas estão em DXF, que abre em qualquer CAD.")
 
         ok = [r for r in results if "erro" not in r]
         lista_pdf = self._list_pdf(proj, ok)
