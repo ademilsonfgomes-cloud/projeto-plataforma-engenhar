@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engenhar CAD AI V6</title>
+<style>
+:root{--bg:#101b29;--pan:#1b2c3f;--pan2:#19283a;--bd:#35495d;--tx:#e5edf5;--mut:#9fb4c9;--ac:#087e70;--ac2:#7ad9c7;--err:#f08a8a;--warn:#f4c780;--inp:#23374b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:#1c3046;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+header b{font-size:17px;letter-spacing:1px}header .tag{color:var(--ac2)}
+nav{display:flex;gap:4px}
+nav button{background:transparent;border:1px solid transparent;color:var(--mut);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+nav button.on{background:#24545d;color:#fff;border-color:#397a7c}
+.badge{margin-left:auto;font-size:12px;padding:5px 10px;border-radius:20px;border:1px solid var(--bd);color:var(--mut)}
+.badge.ok{color:var(--ac2);border-color:#397a7c}.badge.no{color:var(--warn);border-color:#7a6539}
+main{padding:18px;max-width:1500px;margin:0 auto}
+section{display:none}section.on{display:block}
+h2{font-size:16px;margin:18px 0 8px}
+p.mut,.mut{color:var(--mut)}
+.panel{background:var(--pan);border:1px solid var(--bd);border-radius:10px;padding:14px;margin:12px 0}
+[hidden]{display:none!important}
+a.b{text-decoration:none}
+button.b,label.b,a.b{font:inherit;border:1px solid #40566c;border-radius:6px;padding:8px 13px;background:var(--inp);color:var(--tx);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.b:hover,label.b:hover,a.b:hover{background:#35546b}button.pri{background:var(--ac);border-color:var(--ac)}button.pri:hover{background:#0a9584}
+button.b:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;border:1px solid #40566c;border-radius:6px;padding:7px 8px;background:var(--inp);color:var(--tx);min-width:0}
+textarea{width:100%;min-height:90px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#drop{border:2px dashed #40566c;border-radius:12px;padding:26px;text-align:center;transition:.15s}
+#drop.over{border-color:var(--ac2);background:#16333a}
+#drop strong{font-size:16px}
+#upl{margin-top:8px;font-size:13px}
+.msgs div{padding:6px 10px;border-left:3px solid var(--bd);margin:4px 0;background:#172738;border-radius:0 6px 6px 0}
+.msgs .erro{border-color:var(--err)}.msgs .aviso{border-color:var(--warn)}.msgs .info{border-color:#5b7a95}
+.rows{display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:22px 34px 110px minmax(0,1.4fr) 165px 150px 135px 80px 80px 150px 136px;gap:8px;align-items:center;background:var(--pan);border:1px solid var(--bd);border-radius:8px;padding:6px 8px}
+.row.hd{background:transparent;border:0;color:var(--mut);font-size:12px;padding:0 8px}
+.row.pend{border-color:var(--err)}.row.off{opacity:.45}
+.row.dragover{outline:2px solid var(--ac2)}
+.handle{cursor:grab;color:var(--mut);text-align:center;user-select:none}
+.num{font-weight:600;color:var(--ac2)}
+.thumb{width:110px;height:72px;background:#fff;border-radius:4px;object-fit:contain;cursor:zoom-in}
+.file b{display:block;word-break:break-all}.file small{color:var(--mut);display:block}
+.file input{width:100%;margin-top:4px;font-size:12px;padding:4px 6px}
+.row select{width:100%;font-size:13px;padding:5px}
+.conf{font-size:12px;padding:3px 7px;border-radius:12px;text-align:center}
+.c-hi{background:#14463f;color:var(--ac2)}.c-md{background:#4a4120;color:var(--warn)}.c-lo{background:#4d2328;color:var(--err)}
+.out{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--mut);word-break:break-all}
+.acts{display:flex;gap:2px}.acts button{padding:4px 7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.grid label{display:flex;flex-direction:column;gap:5px;color:#b7c9db;font-size:13px}
+.chk{display:flex!important;flex-direction:row!important;align-items:center;gap:8px}
+.pens{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.pens label{display:flex;align-items:center;gap:6px;font-size:13px}.pens input{width:64px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #0006}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--pan);border:1px solid var(--bd);border-radius:8px;padding:8px}
+.card img{width:100%;background:#fff;border-radius:4px;display:block}
+.card b{display:block;margin-top:6px;font-size:13px}.card small{color:var(--mut)}
+.prog{height:10px;background:#0c1520;border-radius:6px;overflow:hidden}.prog div{height:100%;background:var(--ac);width:0;transition:.3s}
+#zoom{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+#zoom img{max-width:95vw;max-height:92vh;background:#fff}
+code{background:#0c1520;padding:1px 5px;border-radius:4px;color:var(--ac2)}
+@media(max-width:1100px){
+ .row.hd{display:none}
+ .row{grid-template-columns:22px 34px 110px 1fr;grid-auto-flow:row}
+ .row>.wide{grid-column:3/-1}
+ .row>.mid{grid-column:span 2}
+}
+@media(max-width:600px){main{padding:10px}header{padding:8px 10px}.row{grid-template-columns:20px 28px 1fr}.row>.thumbc{display:none}.row>.wide,.row>.mid{grid-column:2/-1}}
+</style>
+</head>
+<body>
+<header>
+ <b>▱ ENGENHAR <span class="tag">CAD AI</span> V6</b>
+ <nav>
+  <button data-tab="pranchas" class="on">1. Pranchas</button>
+  <button data-tab="projeto">2. Projeto e carimbo</button>
+  <button data-tab="gerar">3. Gerar entrega</button>
+ </nav>
+ <span class="badge" id="conv">verificando conversor…</span>
+</header>
+<main>
+
+<section id="pranchas" class="on">
+ <div id="drop">
+  <strong>Arraste aqui os arquivos DWG / DXF ou uma pasta inteira</strong>
+  <p class="mut">O programa lê cada desenho, identifica o tipo e o pavimento e coloca na ordem do projeto.</p>
+  <div class="bar" style="justify-content:center">
+   <label class="b">Escolher arquivos<input type="file" id="fFiles" multiple accept=".dwg,.dxf" hidden></label>
+   <label class="b">Escolher pasta<input type="file" id="fDir" webkitdirectory multiple hidden></label>
+  </div>
+  <div id="upl"></div>
+ </div>
+
+ <div class="panel" id="confPanel" hidden>
+  <b>Conferência</b> <span class="mut">— o programa só aponta; quem decide é você.</span>
+  <div class="msgs" id="conf"></div>
+ </div>
+
+ <div class="bar" style="margin:14px 0 8px">
+  <h2 style="margin:0">Ordem das pranchas</h2>
+  <span class="mut" id="cnt"></span>
+  <span style="flex:1"></span>
+  <span class="mut" id="manualTag" hidden>Ordem ajustada à mão ·</span>
+  <button class="b" id="bOrder">Ordenar automaticamente</button>
+  <button class="b" id="bClear">Limpar tudo</button>
+ </div>
+ <div class="rows" id="rows"></div>
+ <p class="mut" style="margin-top:12px">Arraste pela alça ⋮⋮ ou use ↑ ↓ para mudar a ordem. Ao trocar tipo ou pavimento, a ordem automática é refeita (a menos que você já tenha ajustado à mão).</p>
+</section>
+
+<section id="projeto">
+ <div class="panel">
+  <h2 style="margin-top:0">Dados do carimbo</h2>
+  <div class="grid" id="stampFields"></div>
+ </div>
+ <div class="panel">
+  <h2 style="margin-top:0">Folha, escala e ordem</h2>
+  <div class="grid">
+   <label>Formato da folha<select data-p="formato"><option value="auto">Automático (menor que couber)</option><option>A0</option><option>A1</option><option>A2</option><option>A3</option></select></label>
+   <label>Formato máximo (automático)<select data-p="formato_max"><option>A0</option><option>A1</option><option>A2</option><option>A3</option></select></label>
+   <label>Escala preferida<select data-p="escala_preferida" data-num="1"><option value="25">1:25</option><option value="50">1:50</option><option value="75">1:75</option><option value="100">1:100</option></select></label>
+   <label>Prefixo dos arquivos<input data-p="prefixo" placeholder="EST"></label>
+   <label>Escada<select data-p="regras.escada"><option value="fim">No fim, junto dos complementares</option><option value="apos_pavimento">Logo depois do pavimento onde nasce</option></select></label>
+  </div>
+ </div>
+ <div class="panel">
+  <h2 style="margin-top:0">Carimbo</h2>
+  <p class="mut">Sem modelo, o programa usa o carimbo padrão Engenhar (NBR 10582, canto inferior direito). Para usar o <b>seu</b> carimbo: desenhe-o em DWG/DXF em milímetros (escala 1:1 de papel) e escreva nos lugares dos dados textos como
+   <code>{TITULO}</code> <code>{PAVIMENTO}</code> <code>{ESCALA}</code> <code>{FOLHA}</code> <code>{ARQUIVO}</code> <code>{CLIENTE}</code> <code>{OBRA}</code> <code>{ENDERECO}</code> <code>{RT}</code> <code>{CREA}</code> <code>{DATA}</code> <code>{REVISAO}</code> <code>{DESENHO}</code> <code>{EMPRESA}</code>
+   — ou use atributos (ATTDEF) com esses nomes. O canto inferior direito do desenho vai no canto da moldura.</p>
+  <div class="bar"><label class="b">Enviar modelo de carimbo<input type="file" id="fTpl" accept=".dwg,.dxf" hidden></label><span id="tplInfo" class="mut"></span></div>
+ </div>
+ <div class="panel">
+  <h2 style="margin-top:0">Notas gerais</h2>
+  <textarea data-p="notas" placeholder="1. Concreto fck = 25 MPa.&#10;2. Cobrimentos conforme NBR 6118..."></textarea>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" data-p="notas_todas"> Colocar as notas acima do carimbo em todas as pranchas montadas</label>
+ </div>
+ <div class="panel">
+  <h2 style="margin-top:0">Impressão (PDF)</h2>
+  <div class="grid">
+   <label>Cores<select data-p="pdf_cor"><option value="preto">Tudo preto (padrão de entrega)</option><option value="cinza">Tons de cinza</option><option value="colorido">Colorido</option></select></label>
+   <label>Espessura das linhas<select data-p="espessuras"><option value="penas">Por cor (tabela de penas abaixo)</option><option value="arquivo">Espessuras gravadas no desenho</option></select></label>
+  </div>
+  <p class="mut">Tabela de penas: espessura em mm para cada cor do CAD. Se você enviar o seu arquivo <code>.ctb</code>, ele tem prioridade.</p>
+  <div class="pens" id="pens"></div>
+  <div class="bar" style="margin-top:10px"><label class="b">Enviar meu .ctb<input type="file" id="fCtb" accept=".ctb" hidden></label><span id="ctbInfo" class="mut"></span></div>
+ </div>
+</section>
+
+<section id="gerar">
+ <div class="panel">
+  <h2 style="margin-top:0">O que entregar</h2>
+  <div class="grid">
+   <label class="chk"><input type="checkbox" data-p="saidas.pdf_unico"> PDF único com todas as pranchas</label>
+   <label class="chk"><input type="checkbox" data-p="saidas.pdf_separados"> Um PDF por prancha</label>
+   <label class="chk"><input type="checkbox" data-p="saidas.dxf"> DXF por prancha</label>
+   <label class="chk"><input type="checkbox" data-p="saidas.dwg"> DWG por prancha (precisa do ODA File Converter)</label>
+   <label class="chk"><input type="checkbox" data-p="saidas.lista"> Lista de pranchas (PDF + planilha)</label>
+  </div>
+  <p class="mut" id="genSummary"></p>
+  <div class="bar"><button class="b pri" id="bGen">Gerar pranchas</button><button class="b" id="bOpen" hidden>Abrir pasta da entrega</button><a class="b" id="bZip" hidden>Baixar ZIP</a></div>
+  <div class="prog" id="prog" hidden style="margin-top:12px"><div></div></div>
+  <p class="mut" id="progTxt"></p>
+ </div>
+ <div class="msgs" id="genMsgs"></div>
+ <div class="res" id="results"></div>
+</section>
+</main>
+<div id="zoom"><img alt=""></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S = null, lastGen = null;
+
+async function api(path, opt = {}) {
+  const r = await fetch(path, opt);
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status));
+  return j;
+}
+const post = (p, body) => api(p, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {})});
+
+// ---------------------------------------------------------------- abas
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+  $$('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+  if (b.dataset.tab === 'gerar') summary();
+});
+
+// ---------------------------------------------------------------- estado
+async function load() { S = await api('/api/estado'); render(); }
+function setState(j) { if (j && j.itens) S = j; else if (j && j.estado) S = j.estado; render(); }
+
+function render() {
+  const c = S.conversor;
+  const b = $('#conv');
+  b.className = 'badge ' + (c.dwg ? 'ok' : 'no');
+  b.textContent = c.dwg ? `DWG: ${c.ferramenta} ✓` : 'DWG: conversor não instalado (DXF funciona)';
+  b.title = c.dwg ? c.caminho : 'Instale o ODA File Converter (gratuito) para abrir e gravar DWG.';
+  renderConf(); renderRows(); renderProject();
+}
+
+function renderConf() {
+  const m = S.conferencia || [];
+  $('#confPanel').hidden = !m.length;
+  $('#conf').innerHTML = m.map(x => `<div class="${x.nivel}">${esc(x.msg)}</div>`).join('');
+}
+
+const SCALES = ['auto', 20, 25, 50, 75, 100, 125, 150, 200, 250];
+function opt(v, label, cur) { return `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`; }
+
+function renderRows() {
+  const it = S.itens;
+  $('#cnt').textContent = it.length ? `${it.filter(i => i.incluir !== false).length} pranchas` : '';
+  $('#manualTag').hidden = !S.ordem_manual;
+  if (!it.length) { $('#rows').innerHTML = '<p class="mut">Nenhum desenho ainda. Arraste os arquivos acima.</p>'; return; }
+  let n = 0;
+  const head = `<div class="row hd"><span></span><span>Nº</span><span>Prévia</span><span>Arquivo / título no carimbo</span><span>Tipo</span><span>Pavimento</span><span>Montagem</span><span>Escala</span><span>Folha</span><span>Nome de saída</span><span></span></div>`;
+  $('#rows').innerHTML = head + it.map((x, i) => {
+    const inc = x.incluir !== false; if (inc) n++;
+    const conf = x.tipo === 'A_CLASSIFICAR' ? ['c-lo', 'a classificar'] : x.manual ? ['c-hi', 'conferido'] : x.confianca >= .8 ? ['c-hi', Math.round(x.confianca*100) + '%'] : ['c-md', Math.round(x.confianca*100) + '%'];
+    const lvCode = x.nivel ? x.nivel.codigo : '';
+    const lvOpts = [opt('', '—', lvCode), ...S.niveis.map(l => opt(l.codigo, l.nome, lvCode))];
+    if (x.nivel && !S.niveis.some(l => l.codigo === x.nivel.codigo)) lvOpts.push(opt(x.nivel.codigo, x.nivel.nome, lvCode));
+    lvOpts.push(opt('__outro', 'Outro…', ''));
+    const modos = [opt('encaixar', 'Montar na folha', x.modo)];
+    if (x.moldura) modos.push(opt('original', 'Já é prancha', x.modo));
+    if (x.layout && x.layout !== 'Model') modos.splice(0, 1, opt('layout', 'Layout original', x.modo));
+    const fixed = x.modo !== 'encaixar';
+    return `<div class="row ${x.tipo === 'A_CLASSIFICAR' ? 'pend' : ''} ${inc ? '' : 'off'}" draggable="true" data-id="${x.id}" data-i="${i}">
+      <span class="handle" title="Arraste para reordenar">⋮⋮</span>
+      <span class="num">${inc ? String(n).padStart(2, '0') : '—'}</span>
+      <span class="thumbc"><img class="thumb" loading="lazy" src="/api/miniatura/${x.id}" alt="" onerror="this.style.visibility='hidden'"></span>
+      <div class="file wide"><b>${esc(x.arquivo)}${x.layout && x.layout !== 'Model' ? ' <span class="mut">· layout ' + esc(x.layout) + '</span>' : ''}</b>
+        <small>${x.titulo_original ? 'Título lido: ' + esc(x.titulo_original) : 'Sem título legível'} · unidade ${esc(x.unidade_origem || '')}</small>
+        <input data-f="titulo" value="${esc(x.titulo || '')}" placeholder="${esc(x.titulo_final)}" title="Título que vai no carimbo"></div>
+      <div class="mid"><select data-f="tipo">${S.tipos.map(t => opt(t.id, t.nome, x.tipo)).join('')}</select>
+        <span class="conf ${conf[0]}" style="display:inline-block;margin-top:4px">${conf[1]}</span></div>
+      <div class="mid"><select data-f="nivel">${lvOpts.join('')}</select></div>
+      <select data-f="modo">${modos.join('')}</select>
+      <select data-f="escala" ${fixed ? 'disabled title="Escala do desenho original"' : ''}>${SCALES.map(s => opt(s, s === 'auto' ? 'Auto' : '1:' + s, x.escala || 'auto')).join('')}</select>
+      <select data-f="formato" ${fixed ? 'disabled' : ''}>${opt('', 'Projeto', x.formato || '')}${['A0','A1','A2','A3'].map(f => opt(f, f, x.formato || '')).join('')}</select>
+      <span class="out mid">${esc(x.nome_saida)}</span>
+      <span class="acts"><button class="b" data-a="up" title="Subir">↑</button><button class="b" data-a="down" title="Descer">↓</button>
+        <button class="b" data-a="inc" title="${inc ? 'Tirar da entrega' : 'Incluir na entrega'}">${inc ? '◉' : '○'}</button><button class="b" data-a="del" title="Remover">✕</button></span>
+    </div>`;
+  }).join('');
+}
+
+// eventos da lista
+$('#rows').addEventListener('change', async e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  const f = e.target.dataset.f, id = row.dataset.id; let v = e.target.value;
+  if (!f) return;
+  if (f === 'nivel') {
+    if (v === '__outro') {
+      const nome = prompt('Nome do pavimento (ex.: 7º Pavimento, Ático, Mezanino 2):'); if (!nome) return render();
+      const rank = parseFloat(prompt('Posição de baixo para cima (Térreo = 0, 1º pav = 1, Cobertura = 900):', '10'));
+      if (!Number.isFinite(rank)) return render();
+      const codigo = nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 10) || 'NIVEL';
+      v = {rank, nome, codigo};
+    } else v = v ? S.niveis.find(l => l.codigo === v) || S.itens.find(i => i.id === id).nivel : null;
+  }
+  if (f === 'escala') v = v === 'auto' ? null : +v;
+  if (f === 'formato') v = v || null;
+  if (f === 'titulo') v = v.trim();
+  try { setState(await post('/api/item/' + id, {[f]: v})); } catch (err) { alert(err.message); load(); }
+});
+$('#rows').addEventListener('click', async e => {
+  if (e.target.classList.contains('thumb')) { $('#zoom img').src = e.target.src; $('#zoom').style.display = 'flex'; return; }
+  const a = e.target.dataset.a; if (!a) return;
+  const row = e.target.closest('.row'), id = row.dataset.id, i = +row.dataset.i;
+  try {
+    if (a === 'up' && i > 0) setState(await post('/api/mover/' + id, {pos: i - 1}));
+    if (a === 'down') setState(await post('/api/mover/' + id, {pos: i + 1}));
+    if (a === 'inc') setState(await post('/api/item/' + id, {incluir: !(S.itens[i].incluir !== false)}));
+    if (a === 'del' && confirm('Remover este desenho da lista?')) setState(await api('/api/item/' + id, {method: 'DELETE'}));
+  } catch (err) { alert(err.message); }
+});
+$('#zoom').onclick = () => $('#zoom').style.display = 'none';
+
+// arrastar para reordenar
+let dragId = null;
+$('#rows').addEventListener('dragstart', e => { const r = e.target.closest('.row'); if (r) { dragId = r.dataset.id; e.dataTransfer.effectAllowed = 'move'; } });
+$('#rows').addEventListener('dragover', e => { if (!dragId) return; e.preventDefault(); $$('.row').forEach(r => r.classList.remove('dragover')); e.target.closest('.row:not(.hd)')?.classList.add('dragover'); });
+$('#rows').addEventListener('drop', async e => {
+  if (!dragId) return; e.preventDefault();
+  const r = e.target.closest('.row:not(.hd)'); const id = dragId; dragId = null;
+  $$('.row').forEach(x => x.classList.remove('dragover'));
+  if (r && r.dataset.id !== id) setState(await post('/api/mover/' + id, {pos: +r.dataset.i}));
+});
+$('#rows').addEventListener('dragend', () => { dragId = null; $$('.row').forEach(x => x.classList.remove('dragover')); });
+
+$('#bOrder').onclick = async () => setState(await post('/api/ordenar'));
+$('#bClear').onclick = async () => { if (confirm('Tirar todos os desenhos da lista? (os arquivos originais no seu computador não são apagados)')) setState(await post('/api/limpar')); };
+
+// ---------------------------------------------------------------- upload
+const OK = /\.(dwg|dxf)$/i;
+async function uploadAll(files) {
+  files = files.filter(f => OK.test(f.name));
+  if (!files.length) { $('#upl').innerHTML = '<span style="color:var(--warn)">Nenhum DWG/DXF encontrado.</span>'; return; }
+  const errs = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    $('#upl').textContent = `Lendo ${i + 1} de ${files.length}: ${f.name}…`;
+    try {
+      const j = await api('/api/arquivo', {method: 'POST', headers: {'X-Nome': encodeURIComponent(f.name)}, body: f});
+      setState(j);
+    } catch (e) { errs.push(`${f.name}: ${e.message}`); }
+  }
+  $('#upl').innerHTML = `${files.length - errs.length} de ${files.length} desenhos lidos.` + errs.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+}
+async function walk(entry, out) {
+  if (entry.isFile) { await new Promise(r => entry.file(f => { out.push(f); r(); }, r)); return; }
+  if (entry.isDirectory) {
+    const rd = entry.createReader();
+    let batch;
+    do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const e of batch) await walk(e, out); } while (batch.length);
+  }
+}
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { if (dragId) return; e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
+drop.addEventListener('drop', async e => {
+  if (dragId) return; e.preventDefault();
+  const items = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  let files = [];
+  if (items.length) { for (const en of items) await walk(en, files); } else files = [...e.dataTransfer.files];
+  uploadAll(files);
+});
+$('#fFiles').onchange = e => { uploadAll([...e.target.files]); e.target.value = ''; };
+$('#fDir').onchange = e => { uploadAll([...e.target.files]); e.target.value = ''; };
+
+// ---------------------------------------------------------------- projeto
+function getP(path) { return path.split('.').reduce((o, k) => (o || {})[k], S.projeto); }
+function renderProject() {
+  if (!$('#stampFields').dataset.done) {
+    $('#stampFields').innerHTML = S.campos_carimbo.map(([k, l]) => `<label>${esc(l)}<input data-p="${k}"></label>`).join('');
+    $('#stampFields').dataset.done = 1;
+    $('#pens').innerHTML = [1,2,3,4,5,6,7,8,9].map(c => `<label><span class="sw" style="background:${['','#f00','#ff0','#0f0','#0ff','#00f','#f0f','#fff','#808080','#c0c0c0'][c]}"></span>Cor ${c}<input type="number" step="0.05" min="0" data-pen="${c}"></label>`).join('') + `<label>Outras<input type="number" step="0.05" min="0" data-pen="outras"></label>`;
+  }
+  $$('[data-p]').forEach(el => {
+    if (el === document.activeElement) return;
+    const v = getP(el.dataset.p);
+    if (el.type === 'checkbox') el.checked = v !== false && v !== undefined ? !!v : false;
+    else el.value = v ?? '';
+  });
+  const pens = S.projeto.penas || {};
+  $$('[data-pen]').forEach(el => { if (el !== document.activeElement) el.value = pens[el.dataset.pen] ?? (el.dataset.pen === 'outras' ? 0.18 : ''); });
+  const p = S.projeto;
+  $('#tplInfo').innerHTML = p._template_nome ? `Usando <b>${esc(p._template_nome)}</b> (${p._template_size.join(' × ')} mm; campos: ${esc((p._template_campos || []).join(', ') || 'nenhum')}) <button class="b" id="bTplDel">Voltar ao padrão</button>` : 'Usando o carimbo padrão Engenhar.';
+  $('#ctbInfo').innerHTML = p._ctb_nome ? `Usando <b>${esc(p._ctb_nome)}</b> <button class="b" id="bCtbDel">Remover</button>` : '';
+  if ($('#bTplDel')) $('#bTplDel').onclick = async () => setState(await api('/api/modelo/carimbo', {method: 'DELETE'}));
+  if ($('#bCtbDel')) $('#bCtbDel').onclick = async () => setState(await api('/api/modelo/ctb', {method: 'DELETE'}));
+}
+let saveT = null;
+function queueSave(changes) {
+  clearTimeout(saveT);
+  Object.assign(pending, changes);
+  saveT = setTimeout(async () => { const c = pending; pending = {}; try { setState(await post('/api/projeto', c)); } catch (e) { alert(e.message); } }, 400);
+}
+let pending = {};
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.p) {
+    const v = el.type === 'checkbox' ? el.checked : el.dataset.num ? +el.value : el.value;
+    const [k, sub] = el.dataset.p.split('.');
+    if (sub) { const obj = {...(pending[k] || S.projeto[k] || {})}; obj[sub] = v; S.projeto[k] = obj; queueSave({[k]: obj}); }
+    else { S.projeto[k] = v; queueSave({[k]: v}); }
+  }
+  if (el.dataset.pen) { const pens = {...(S.projeto.penas || {})}; pens[el.dataset.pen] = parseFloat(el.value) || 0; S.projeto.penas = pens; queueSave({penas: pens}); }
+});
+async function sendModel(f) {
+  try { setState(await api('/api/modelo', {method: 'POST', headers: {'X-Nome': encodeURIComponent(f.name)}, body: f})); }
+  catch (e) { alert('Não foi possível usar o arquivo: ' + e.message); }
+}
+$('#fTpl').onchange = e => { if (e.target.files[0]) sendModel(e.target.files[0]); e.target.value = ''; };
+$('#fCtb').onchange = e => { if (e.target.files[0]) sendModel(e.target.files[0]); e.target.value = ''; };
+
+// ---------------------------------------------------------------- gerar
+function summary() {
+  const inc = S.itens.filter(i => i.incluir !== false), pend = inc.filter(i => i.tipo === 'A_CLASSIFICAR').length;
+  $('#genSummary').innerHTML = `${inc.length} pranchas na entrega.` + (pend ? ` <span style="color:var(--warn)">${pend} ainda "A CLASSIFICAR" — elas vão no fim da lista.</span>` : '');
+}
+$('#bGen').onclick = async () => {
+  $('#bGen').disabled = true; $('#prog').hidden = false; $('#results').innerHTML = ''; $('#genMsgs').innerHTML = '';
+  try { await post('/api/gerar'); } catch (e) { alert(e.message); $('#bGen').disabled = false; return; }
+  const poll = async () => {
+    const j = await api('/api/gerar');
+    $('#prog div').style.width = (j.total ? 100 * j.atual / j.total : 5) + '%';
+    $('#progTxt').textContent = j.rodando ? `Gerando ${j.atual} de ${j.total || '…'}: ${j.nome}` : '';
+    if (j.rodando) return setTimeout(poll, 600);
+    $('#bGen').disabled = false;
+    if (j.erro) { $('#progTxt').textContent = 'Erro: ' + j.erro; return; }
+    showResult(j.resultado);
+  };
+  poll();
+};
+function showResult(r) {
+  lastGen = r;
+  $('#progTxt').textContent = `Pronto: ${r.pranchas.filter(p => !p.erro).length} pranchas geradas em ${r.pasta}`;
+  $('#bZip').hidden = false; $('#bZip').href = '/arquivos/' + r.zip.split(/[\\/]/).map(encodeURIComponent).join('/');
+  $('#bOpen').hidden = false;
+  $('#genMsgs').innerHTML = (r.avisos || []).map(a => `<div class="aviso">${esc(a)}</div>`).join('');
+  const url = p => '/arquivos/' + p.split(/[\\/]/).map(encodeURIComponent).join('/');
+  $('#results').innerHTML = r.pranchas.map(p => p.erro
+    ? `<div class="card"><b>${esc(p.nome)}</b><small style="color:var(--err)">${esc(p.erro)}</small></div>`
+    : `<div class="card"><a href="${url(p.pdf)}" target="_blank"><img src="${url(p.previa)}" alt=""></a><b>${esc(p.nome)}</b><small>${esc(p.titulo)}<br>${esc(p.formato)} · ${esc(p.escala)}</small></div>`).join('');
+}
+$('#bOpen').onclick = () => post('/api/abrir-pasta', {pasta: lastGen && lastGen.pasta}).catch(e => alert(e.message));
+
+load().catch(e => { document.body.insertAdjacentHTML('afterbegin', `<p style="color:#f88;padding:10px">Não consegui falar com o programa local: ${esc(e.message)}. Abra pelo iniciar.bat.</p>`); });
+</script>
+</body>
+</html>
