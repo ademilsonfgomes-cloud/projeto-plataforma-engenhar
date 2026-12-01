@@ -2506,9 +2506,10 @@ function empacotaConjunto(conj) {
     for (const p of partes) {
       const gs = p.its[0].virtualLaje ? p.its.map(grupoLaje).filter(Boolean) : ordemNumerica(p.its.flatMap(it => gruposDaFolha(it).map(g => ({...g, _it: it,
         _chave: `${it.arquivo}|${it.parte || ''}|${Math.round(g.box[0] * 100)}|${Math.round(g.box[3] * 100)}`}))), p.its[0].tipo);
-      const fora = new Set(gs.filter(g => excluido(g._chave)).flatMap(vigasDoGrupo));
+      const exc = gs.filter(g => excluido(g._chave)), fora = new Set(exc.flatMap(vigasDoGrupo));
+      const volFora = exc.reduce((s, g) => { const v = volumeDoGrupoViga(g, (g._it && g._it.unidade_mm) || 1000); return s + (v ? v.v : 0); }, 0);
       gs.filter(g => !excluido(g._chave)).forEach((g, i) => grupos.push(mistura && i === 0 ? comTitulo(g, g._it, tituloDe(g._it)) : g));
-      if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its, fora); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }
+      if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its, fora, volFora); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }
       if (p.its[0].virtualLaje) { const q = painelAcoLajes(p.its); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }     // relação de aço e concreto do pavimento
     }
   }
@@ -3098,8 +3099,22 @@ function volumeVigas(it) {        // quadro da forma: linha "Vigas | Formas | Su
 }
 const excluido = ch => !!(ch && ST.ajustes && ST.ajustes[ch] && ST.ajustes[ch].excluido);
 // nomes das vigas de um desenho (o nome do pórtico do CYPECAD: "V 13" e "V 19" empilhados = V13=V19)
+// volume de concreto de uma viga pelo desenho do CYPECAD: seção do texto "20x40" (o mais usado nos vãos) x comprimento
+// do contorno de concreto da elevação (camada ELE_CONT_VIG_CONCRETO). Em m³.
+function volumeDoGrupoViga(g, umm) {
+  const secs = g.prims.filter(p => p.k === 'text' && /^ELE_REF_TEXTO_REF_NOME$/i.test(p.lay || '') && /^\d+\s*x\s*\d+$/i.test(p.s.trim())).map(p => p.s.replace(/\s/g, '').toLowerCase());
+  if (!secs.length) return null;
+  const freq = {}; for (const s of secs) freq[s] = (freq[s] || 0) + 1;
+  const [b, hh] = Object.entries(freq).sort((a, c) => c[1] - a[1])[0][0].split('x').map(Number);
+  // comprimento: soma das cotas da linha de baixo (apoios e vãos, em cm)
+  const cot = g.prims.filter(p => p.k === 'text' && /^ELE_COT_TEXTOS_ESTRIBOS$/i.test(p.lay || '') && /^\d+([.,]\d+)?$/.test(p.s.trim())).map(p => parseFloat(p.s.replace(',', '.')));
+  if (!cot.length) return null;
+  const L = cot.reduce((s, v) => s + v, 0) / 100;
+  const n = Math.max(1, vigasDoGrupo(g).length);      // V13=V19: duas vigas iguais
+  return {b, h: hh, L, n, v: b / 100 * hh / 100 * L * n};
+}
 const vigasDoGrupo = g => g.prims.filter(p => p.k === 'text' && /^ELE_REF_NOME_PORTICO$/i.test(p.lay || '')).map(p => p.s.replace(/\s+/g, '').toUpperCase());
-function painelAcoVigas(its, fora = new Set()) {
+function painelAcoVigas(its, fora = new Set(), volFora = 0) {
   const nv = its[0].nivel ? its[0].nivel.nome.toUpperCase() : '';
   const L = its.flatMap(it => leAcoVigas(it).linhas).filter(l => !l.viga.toUpperCase().split('=').some(v => fora.has(v)));
   if (!L.length) return null;
@@ -3118,11 +3133,11 @@ function painelAcoVigas(its, fora = new Set()) {
   T(`RESUMO DE AÇO - VIGAS - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
   r = tabela(0, y - 2, [['AÇO', 26], ['Ø (mm)', 26], ['COMPR. (m)', 38], ['PESO (kg)', 38], ['PESO +10% (kg)', 46]], rows, RH);
   T('Peso pela massa nominal (NBR 7480). +10% para perdas e emendas.', 0, r.y - 1.5, 1.7, 'l', 't');
-  const vol = its.map(volumeVigas).find(v => v != null), cls = its.map(it => leAcoVigas(it).concreto).find(Boolean) || '-';
+  const volC = its.map(volumeVigas).find(v => v != null), vol = volC != null ? Math.max(0, volC - volFora) : null, cls = its.map(it => leAcoVigas(it).concreto).find(Boolean) || '-';
   y = r.y - 9;
   T(`RESUMO DE CONCRETO - VIGAS - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
   const r2 = tabela(0, y - 2, [['CONCRETO', 87], ['VOLUME (m³)', 87]], [[cls, vol != null ? fmtN(vol, 2) : '-']], RH);
-  if (fora.size) T(`Vigas excluídas: ${[...fora].join(', ')}. Volume conforme o CYPECAD (inclui as excluídas).`, 0, r2.y - 1.5, 1.7, 'l', 't');
+  if (fora.size) T(`Vigas excluídas: ${[...fora].join(', ')} (aço e concreto descontados${volFora ? ': ' + fmtN(volFora, 2) + ' m³' : ''}).`, 0, r2.y - 1.5, 1.7, 'l', 't');
   return {..._fecha(P, {num: 1e9}), _it: its[0], _chave: `tab|${(its[0].nivel || {}).codigo || its[0].arquivo}`};
 }
 // ======================================================================= LAJES: detalhamento lançado à mão sobre a forma
