@@ -2076,17 +2076,17 @@ function lePilaresCypecad(E, rect) {
     // regra Engenhar: sem estribo próprio da espera. O estribo da espera (só no corte dentro da fundação, fora das
     // faixas da vista) sai do desenho e do quadro; o pilar usa o mesmo estribo do começo ao fim.
     const usados = new Set(faixas.flatMap(f => [f.pos, ...((f.ref || '').match(/N\d+/gi) || []).map(s => +s.slice(1))]).filter(v => v != null));
-    // As peças dele somam no estribo do pilar do mesmo tipo (estribo fechado com estribo, grampo com grampo).
     if (usados.size) for (const p of Object.keys(estribos).map(Number)) if (!usados.has(p)) {
-      const e = estribos[p], grampo = o => o.C < 2 * ((o.a || 0) + (o.b || 0)) * .7;
-      const alvo = Object.values(estribos).filter(o => usados.has(o.pos) && grampo(o) === grampo(e))
-        .sort((a, b) => Math.abs(a.C - e.C) - Math.abs(b.C - e.C))[0];
-      const qd = posicoes.filter(q => q.pos === p).reduce((s, q) => s + q.q, 0);
-      const pa = alvo && posicoes.find(q => q.pos === alvo.pos);
-      if (pa && qd) { pa.q += qd; pa.total = pa.q * pa.comp; }
       delete estribos[p];
       for (let i = posicoes.length - 1; i >= 0; i--) if (posicoes[i].pos === p) posicoes.splice(i, 1);
     }
+    // a quantidade de cada estribo/grampo é a soma das faixas da vista ("25Ø5 N3+2N4 c/12" = 25 N3 e 50 N4)
+    const somaF = {};
+    for (const f of faixas) {
+      const ref = (f.ref || (f.pos ? `N${f.pos}` : '')).replace(/c\/.*$/i, '');
+      for (const m of ref.matchAll(/(\d*)N(\d+)/gi)) somaF[+m[2]] = (somaF[+m[2]] || 0) + f.n * (m[1] ? +m[1] : 1);
+    }
+    for (const p of posicoes) if (somaF[p.pos] && estribos[p.pos]) { p.q = somaF[p.pos]; p.total = p.q * p.comp; }
     // seções: retângulo de concreto + barras (círculos) na posição real; nome do corte e nível
     const dimTxt = T.find(t => /TABELA_DE_DADOS_DOS_PILARES$/.test(t.L) && /^\d+x\d+$/i.test(t.t));
     const dimsPil = dimTxt ? dimTxt.t.toLowerCase().split('x').map(Number) : null;
