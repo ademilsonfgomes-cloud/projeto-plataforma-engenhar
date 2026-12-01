@@ -2073,6 +2073,13 @@ function lePilaresCypecad(E, rect) {
       const mr = ref ? ref.t.replace(/\s/g, '').match(/^N(\d+)(?:\+\d*N\d+)*c\/(\d+)$/i) : null;
       faixas.push({n: +m[1], diam: num(m[2]), pos: mr ? +mr[1] : null, esp: mr ? +mr[2] : null, ref: ref ? ref.t.replace(/\s/g, '') : null, de: ln ? nivelY(ln.y0) : null, ate: ln ? nivelY(ln.y1) : null});
     }
+    // regra Engenhar: sem estribo próprio da espera. O estribo da espera (só no corte dentro da fundação, fora das
+    // faixas da vista) sai do desenho e do quadro; o pilar usa o mesmo estribo do começo ao fim.
+    const usados = new Set(faixas.flatMap(f => [f.pos, ...((f.ref || '').match(/N\d+/gi) || []).map(s => +s.slice(1))]).filter(v => v != null));
+    if (usados.size) for (const p of Object.keys(estribos).map(Number)) if (!usados.has(p)) {
+      delete estribos[p];
+      for (let i = posicoes.length - 1; i >= 0; i--) if (posicoes[i].pos === p) posicoes.splice(i, 1);
+    }
     // seções: retângulo de concreto + barras (círculos) na posição real; nome do corte e nível
     const dimTxt = T.find(t => /TABELA_DE_DADOS_DOS_PILARES$/.test(t.L) && /^\d+x\d+$/i.test(t.t));
     const dimsPil = dimTxt ? dimTxt.t.toLowerCase().split('x').map(Number) : null;
