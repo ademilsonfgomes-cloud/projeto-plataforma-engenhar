@@ -1752,36 +1752,40 @@ function caixaPrim(p) {
   return null;
 }
 function gruposPorViga(ps0, bs0) {
+  // CYPECAD: o nome da viga fica no canto de cima à esquerda do desenho dela (elevação + seções à direita).
+  // Cada elemento vai para o nome mais à direita que esteja acima-à-esquerda dele, dentro da altura de um bloco.
   const ps = ps0.slice(), bs = bs0.slice();
   const nomes = ps.map((p, i) => ({p, i})).filter(o => o.p.k === 'text' && /^ELE_REF_NOME_PORTICO$/i.test(o.p.lay || '') && /^v\s*\d+/i.test(o.p.s));
   if (!nomes.length) return null;
   const hT = Math.max(...nomes.map(o => o.p.h));
-  // âncoras: um nome por viga ("V 13" e "V 19" empilhados contam como um só)
-  const anc = [];
+  const anc = [];      // "V 13" e "V 19" empilhados contam como um nome só
   for (const o of nomes.sort((a, b) => b.p.p[1] - a.p.p[1])) {
-    const a = anc.find(a => Math.abs(a.x - o.p.p[0]) < 2 * hT && Math.abs(a.y - o.p.p[1]) < 3 * hT);
-    if (a) a.y = Math.min(a.y, o.p.p[1]); else anc.push({x: o.p.p[0], y: o.p.p[1], top: o.p.p[1]});
+    const b = bs[o.i];
+    const a = anc.find(a => Math.abs(a.x - b[0]) < 2 * hT && Math.abs(a.yb - b[3]) < 3 * hT);
+    if (a) a.yb = Math.min(a.yb, b[1]); else anc.push({x: b[0], y: b[3], yb: b[1]});
   }
-  // linhas de vigas (mesma altura do nome) e faixas: da linha de nomes até a linha de baixo
-  const linhas = [];
-  for (const a of anc.sort((p, q) => q.top - p.top)) {
-    const l = linhas.find(l => Math.abs(l.y - a.top) < 4 * hT);
-    if (l) l.ancs.push(a); else linhas.push({y: a.top, ancs: [a]});
-  }
-  linhas.sort((p, q) => q.y - p.y);
-  const regs = [];
-  linhas.forEach((l, li) => {
-    const yTop = l.y + 2 * hT, yBot = li + 1 < linhas.length ? linhas[li + 1].y + 2 * hT : -Infinity;
-    l.ancs.sort((p, q) => p.x - q.x).forEach((a, ai) => regs.push({x0: ai ? a.x - hT : -Infinity, x1: ai + 1 < l.ancs.length ? l.ancs[ai + 1].x - hT : Infinity, y0: yBot, y1: yTop}));
-  });
-  const grupos = regs.map(() => ({prims: [], box: [Infinity, Infinity, -Infinity, -Infinity]})), resto = [];
+  const ys = [...new Set(anc.map(a => a.y))].sort((p, q) => q - p);
+  let D = Infinity;
+  for (let i = 1; i < ys.length; i++) { const d = ys[i - 1] - ys[i]; if (d > 4 * hT) D = Math.min(D, d); }
+  D = D === Infinity ? Infinity : 0.97 * D;
+  const blocos = anc.map(() => ({prims: [], box: [Infinity, Infinity, -Infinity, -Infinity]})), resto = [];
   ps.forEach((p, i) => {
     const b = bs[i], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
-    const r = regs.findIndex(r => cx >= r.x0 && cx < r.x1 && cy >= r.y0 && cy < r.y1);
-    if (r < 0) { resto.push(i); return; }
-    const G = grupos[r]; G.prims.push(p); G.box = [Math.min(G.box[0], b[0]), Math.min(G.box[1], b[1]), Math.max(G.box[2], b[2]), Math.max(G.box[3], b[3])];
+    let best = -1;
+    anc.forEach((a, k) => { if (a.x <= cx + hT && a.y + hT >= cy && a.y - cy <= D && (best < 0 || a.x > anc[best].x || (a.x === anc[best].x && a.y < anc[best].y))) best = k; });
+    if (best < 0) { resto.push(i); return; }
+    const G = blocos[best]; G.prims.push(p); G.box = [Math.min(G.box[0], b[0]), Math.min(G.box[1], b[1]), Math.max(G.box[2], b[2]), Math.max(G.box[3], b[3])];
   });
-  return {ps, bs, resto, grupos: grupos.filter(g => g.prims.length)};
+  // seções e estribos que ficaram fora de um bloco vão para a viga mais próxima
+  const dist = (a, b) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
+  const resto2 = [];
+  for (const i of resto) {
+    if (!/^SEC_/i.test(ps[i].lay || '')) { resto2.push(i); continue; }
+    const G = blocos.filter(g => g.prims.length).sort((a, b) => dist(bs[i], a.box) - dist(bs[i], b.box))[0];
+    if (!G) { resto2.push(i); continue; }
+    const b = bs[i]; G.prims.push(ps[i]); G.box = [Math.min(G.box[0], b[0]), Math.min(G.box[1], b[1]), Math.max(G.box[2], b[2]), Math.max(G.box[3], b[3])];
+  }
+  return {ps, bs, resto: resto2, grupos: blocos.filter(g => g.prims.length)};
 }
 function gruposDaFolha(it) {
   if (it._grupos) return it._grupos;
@@ -1914,6 +1918,33 @@ function empacotaLinhas(grupos, area) {
   }
   return folhas;
 }
+// em ordem e sem vazios: linhas de colunas; debaixo de um desenho baixo entram os seguintes que couberem
+function empacotaColunas(grupos, area) {
+  const PAD = 3, xF = area.xFull || area.x1, H = area.y1 - area.y0, folhas = [];
+  const lim = (y0, y1) => { let x = xF; for (const b of area.bloq || []) if (y0 < b[3] && y1 > b[1]) x = Math.min(x, b[0]); return x; };
+  let cur, yRow, hRow, col;      // col = {x, w, y}
+  const nova = () => { cur = []; folhas.push(cur); yRow = 0; hRow = 0; col = null; };
+  const cabe = (x, y, w, h) => area.x0 + x + w <= lim(area.y0 + y, area.y0 + y + h) + 1e-6 && y + h <= H + 1e-6;
+  nova();
+  for (const g of grupos) {
+    const w = g.w + 2 * PAD, h = g.h + 2 * PAD;
+    if (area.x0 + w > xF || h > H) return null;
+    let pos = null;
+    if (col && w <= col.w + 1e-6 && col.y + h <= yRow + hRow + 1e-6 && cabe(col.x, col.y, w, h)) pos = [col.x, col.y];      // embaixo, na mesma coluna
+    if (!pos) {
+      const x = col ? col.x + col.w : 0;
+      if (cabe(x, yRow, w, h)) { col = {x, w, y: yRow}; pos = [x, yRow]; hRow = Math.max(hRow, h); }
+    }
+    if (!pos) {
+      yRow += hRow; hRow = 0; col = null;
+      if (!cabe(0, yRow, w, h)) { nova(); if (!cabe(0, 0, w, h)) return null; }
+      col = {x: 0, w, y: yRow}; pos = [0, yRow]; hRow = h;
+    }
+    cur.push({g, x: area.x0 + pos[0] + PAD, y: area.y0 + pos[1] + PAD});
+    col.y = pos[1] + h;
+  }
+  return folhas;
+}
 const AREA_TIT = 16, GAPC = 6;
 function areaDesenho(fmt, linhasIndice = 0) {
   const [W, H, [ml, mr, mt, mb]] = SHEETS[fmt], notas = notasProjeto();
@@ -1941,7 +1972,7 @@ function empacotaConjunto(conj) {
     const xR = A.W - A.m[1] - STAMP_W, topo = A.bloq.length > 1 ? A.bloq[1][3] : A.m[2] + 2, livre = A.H - A.m[3] - STAMP_H - GAPC - topo;
     return fixo.w <= STAMP_W && fixo.h + 4 <= livre ? {g: fixo, x: xR + (STAMP_W - fixo.w) / 2, y: topo + 2} : null;
   };
-  const packBase = conj[0].tipo === 'VIGAS' ? empacotaLinhas : empacota;     // vigas em ordem V1, V2, V3... por linhas
+  const packBase = conj[0].tipo === 'VIGAS' ? empacotaColunas : empacota;     // vigas em ordem V1, V2, V3... por linhas
   const pack = (gs, A) => {
     if (!fixo) return packBase(gs, A);
     const A2 = {...A, xFull: A.x1, bloq: []};
