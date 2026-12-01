@@ -47,6 +47,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
 .conf{font-size:12px;padding:3px 7px;border-radius:12px;display:inline-block;margin-top:4px}.c-hi{background:#14463f;color:var(--ac2)}.c-md{background:#4a4120;color:var(--warn)}.c-lo{background:#4d2328;color:var(--err)}
 .acts{display:flex;gap:3px;flex-wrap:wrap}.acts .b{padding:5px 8px}
 #oVerBox svg{background:#fff;width:100%;height:auto;display:block}
+#oVerBox .ed{fill:rgba(37,99,235,.04);stroke:#2563eb;stroke-width:.6;stroke-dasharray:3 2;cursor:move;opacity:.25}
+#oVerBox .ed:hover{opacity:.8}#oVerBox .ed.sel{opacity:1;fill:rgba(37,99,235,.10);stroke-width:1}#oVerBox .ed.mal{stroke:#dc2626;fill:rgba(220,38,38,.10)}
 @media(max-width:1100px){.orow{grid-template-columns:20px 30px 1fr}.orow>*:nth-child(n+4){grid-column:2/-1}.orow>span:nth-child(3){grid-column:3}}
 #sheetBox{background:#0c1520;border-radius:8px;overflow:auto;max-height:78vh;padding:10px}
 #sheetBox svg{background:#fff;display:block;margin:auto;width:100%;height:auto}
@@ -107,7 +109,11 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
  <div id="oRows"></div>
  <div class="panel"><div class="bar"><button class="b pri" id="oPdfTudo">Gerar PDF com todas as pranchas</button><button class="b" id="oLista">Lista de pranchas (CSV)</button>
   <span class="mut">Cada folha sai no padrão Engenhar, numerada "FOLHA nn/NN", com o índice na primeira.</span></div><div id="oGen" class="mut" style="margin-top:8px"></div></div>
- <div class="panel" id="oVer" hidden><div class="bar"><b id="oVerTit"></b><span style="flex:1"></span><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
+ <div class="panel" id="oVer" hidden><div class="bar"><button class="b" id="oVerAnt" title="Folha anterior">‹</button><b id="oVerTit"></b><button class="b" id="oVerProx" title="Próxima folha">›</button><span style="flex:1"></span><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
+  <div class="bar" id="oEd" style="margin-top:8px"><span class="mut" id="oEdMsg">Clique num desenho para selecionar; arraste para mover na folha.</span><span style="flex:1"></span>
+   <button class="b" id="oEdAnt" disabled>◀ Mandar para a folha anterior</button><button class="b" id="oEdProx" disabled>Mandar para a próxima folha ▶</button>
+   <button class="b" id="oEdSolta" disabled title="O desenho selecionado volta para a posição automática">Soltar desenho</button>
+   <button class="b" id="oEdDesf">Desfazer</button><button class="b" id="oEdAutoF" title="Tira os ajustes desta folha">Automático nesta folha</button><button class="b" id="oEdAutoT" title="Tira todos os ajustes da obra">Automático em tudo</button></div>
   <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px;margin-top:10px" id="oVerBox"></div></div>
 </section>
 
@@ -2009,7 +2015,7 @@ function empacotaConjunto(conj) {
   let grupos = null, fixo = null;
   if (conj[0].modo === 'redesenhar') {        // pilares redesenhados a partir dos dados do CYPECAD
     const pans = conj.map(it => paineisDaFolha(it));
-    if (pans.every(Boolean)) { grupos = pans.flat().sort((a, b) => a.num - b.num); fixo = paineisAco(conj.flatMap(it => it._gruposPil))[0] || null; }
+    if (pans.every(Boolean)) { grupos = pans.flat().sort((a, b) => a.num - b.num); fixo = paineisAco(conj.flatMap(it => it._gruposPil))[0] || null; if (fixo) fixo._chave = 'tab|pilares'; }
   }
   const tabelas = [];
   if (!grupos) {
@@ -2018,7 +2024,8 @@ function empacotaConjunto(conj) {
     for (const it of conj) { const k = it.tipo + '|' + ((it.nivel || {}).codigo || ''), p = partes[partes.length - 1]; if (p && p.k === k) p.its.push(it); else partes.push({k, its: [it]}); }
     const mistura = partes.length > 1;
     for (const p of partes) {
-      const gs = ordemNumerica(p.its.flatMap(it => gruposDaFolha(it).map(g => ({...g, _it: it}))), p.its[0].tipo);
+      const gs = ordemNumerica(p.its.flatMap(it => gruposDaFolha(it).map(g => ({...g, _it: it,
+        _chave: `${it.arquivo}|${it.parte || ''}|${Math.round(g.box[0] * 100)}|${Math.round(g.box[3] * 100)}`}))), p.its[0].tipo);
       gs.forEach((g, i) => grupos.push(mistura && i === 0 ? comTitulo(g, g._it, tituloDe(g._it)) : g));
       if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }     // relação de aço e concreto do pavimento
     }
@@ -2105,7 +2112,47 @@ function empacotaConjunto(conj) {
     // o quadro vai na coluna da direita da última folha
     if (fixo && !res.folhas[ult].some(o => o.g === fixo)) { const lf = lugarFixo(areaDesenho(res.fmts[ult], nIdx)); if (lf) res.folhas[ult].push(lf); }
   }
+  if (res) {
+    res.folhas = res.folhas.map((f, i) => alinhaFolha(f, areaDesenho(res.fmts[i] || res.fmt, nIdx)));
+    res = aplicaAjustes(res);
+  }
   _cacheConj.set(chave, res);
+  return res;
+}
+// alinhamento: desenhos com o topo (ou a lateral esquerda) quase na mesma linha passam a ficar exatamente alinhados,
+// desde que não encostem em outro desenho, no carimbo ou saiam da folha
+const caixaO = o => [o.x, o.y, o.x + o.g.w, o.y + o.g.h];
+const cruza = (a, b, folga = 2) => a[0] < b[2] + folga && b[0] < a[2] + folga && a[1] < b[3] + folga && b[1] < a[3] + folga;
+function livreEm(o, fol, A) {
+  const c = caixaO(o), xF = A.xFull || A.x1;
+  if (c[0] < A.x0 - .5 || c[1] < A.y0 - .5 || c[2] > xF + .5 || c[3] > A.y1 + .5) return false;
+  for (const b of A.bloq || []) if (cruza(c, b, 0)) return false;
+  return !fol.some(p => p !== o && cruza(c, caixaO(p)));
+}
+function alinhaFolha(fol, A, tol = 7) {
+  const mov = fol.filter(o => !(o.g._chave || '').startsWith('tab|'));
+  for (const k of ['y', 'x']) {
+    const ord = [...mov].sort((a, b) => a[k] - b[k]);
+    for (const a of ord) for (const b of ord) {
+      if (a === b || a[k] - b[k] <= .01 || a[k] - b[k] > tol) continue;
+      const v = a[k]; a[k] = b[k];
+      if (!livreEm(a, fol, A)) a[k] = v; else break;
+    }
+  }
+  return fol;
+}
+// ajustes feitos à mão (arrastar / mandar para outra folha): ST.ajustes[chave] = {f, x, y}
+ST.ajustes ??= {};
+function aplicaAjustes(res) {
+  const aj = ST.ajustes || {};
+  const todos = res.folhas.flatMap((f, i) => f.map(o => ({o, i})));
+  for (const {o, i} of todos) {
+    const a = o.g._chave && aj[o.g._chave]; if (!a) continue;
+    res.folhas[i] = res.folhas[i].filter(p => p !== o);
+    while (res.folhas.length <= a.f) { res.folhas.push([]); res.fmts.push(res.fmt); }
+    res.folhas[a.f].push({...o, x: a.x, y: a.y, manual: true});
+  }
+  while (res.folhas.length > 1 && !res.folhas[res.folhas.length - 1].length) { res.folhas.pop(); res.fmts.pop(); }
   return res;
 }
 const TIT_CURTO = {FORMA: 'FORMA', VIGAS: 'ARMAÇÃO DE VIGAS', LAJE: 'ARMAÇÃO DE LAJE', BALDRAME: 'VIGAS BALDRAME'};
@@ -2143,7 +2190,8 @@ function composeCompacto(conj, idx, ctx) {
   F.Tp(tit, A.x0, mt + 8, 4.2, 'l', 'b', 'QUADRO', true, A.x1 - A.x0);
   F.Tp('ESCALAS INDICADAS NOS DESENHOS  ·  COTAS EM cm', A.x0, mt + 12.5, 2.2, 'l', 'b', 'QUADRO');
   const views = pk.folhas[idx].map(({g, x, y: yy}) => ({prims: g.prims, tr: {ox: x - g.box[0] / g.k, oy: yy + g.box[3] / g.k, sc: 1 / g.k}}));
-  return {W, H, fmt, esc: 0, sheet: F.S, views, model: {prims: []}, tr: {ox: 0, oy: 0, sc: 1}, aviso: ''};
+  const itens = pk.folhas[idx].map(o => ({chave: o.g._chave, x: o.x, y: o.y, w: o.g.w, h: o.g.h, manual: !!o.manual}));
+  return {W, H, fmt, esc: 0, sheet: F.S, views, model: {prims: []}, tr: {ox: 0, oy: 0, sc: 1}, aviso: '', itens, area: areaDesenho(fmt)};
 }
 
 // ======================================================================= PILARES: leitura do detalhamento do CYPECAD
@@ -2567,7 +2615,7 @@ function painelAcoVigas(its) {
   y = r.y - 9;
   T(`RESUMO DE CONCRETO - VIGAS - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
   tabela(0, y - 2, [['CONCRETO', 87], ['VOLUME (m³)', 87]], [[cls, vol != null ? fmtN(vol, 2) : '-']], RH);
-  return {..._fecha(P, {num: 1e9}), _it: its[0]};
+  return {..._fecha(P, {num: 1e9}), _it: its[0], _chave: `tab|${(its[0].nivel || {}).codigo || its[0].arquivo}`};
 }
 function paineisAco(grupos) {
   // um quadro só, na vertical: relação de aço, resumo de aço e resumo de concreto (largura da coluna do carimbo)
@@ -2613,7 +2661,7 @@ function paineisDaFolha(it) {
   try { gs = lePilaresCypecad(it._info.model, it.moldura ? it.moldura.rect : null).filter(g => !g.erro && g.pisos.length >= 2 && g.longs.length); }
   catch (e) { console.warn('pilares', e); gs = []; }
   it._gruposPil = gs;
-  return (it._paineis = gs.length ? gs.map(g => painelPilar(g)) : null);
+  return (it._paineis = gs.length ? gs.map(g => ({...painelPilar(g), _chave: 'pil|' + g.nomes.join('=')})) : null);
 }
 
 // ======================================================================= interface
@@ -2910,11 +2958,87 @@ function moverItem(id, pos) {
   OBRA.manual = true; ordemManual = lista.map(x => x.id);
 }
 
-function verFolha(sh, titulo) {
+let verIdx = -1, edSel = null;
+const edHist = [];
+function verFolha(sh, titulo, idx = -1) {
   $('#oVer').hidden = false;
+  if (idx >= 0) verIdx = idx;
   $('#oVerTit').textContent = titulo;
   $('#oVerBox').innerHTML = sheetSVG(sh);
-  $('#oVer').scrollIntoView({behavior: 'smooth'});
+  $('#oEd').hidden = !sh.itens;
+  if (sh.itens) desenhaEditor(sh);
+  $('#oVer').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+function verFolhaN(i) {
+  const fs_ = folhasDaObra(); if (!fs_.length) return;
+  i = Math.max(0, Math.min(fs_.length - 1, i));
+  const f = fs_[i], sh = montaFolha(f);
+  verFolha(sh, `${f.ctx.arquivo} · ${sh.fmt}${sh.esc ? ' · 1:' + sh.esc : ''}${sh.aviso ? ' · ' + sh.aviso : ''}`, i);
+}
+function guardaAjuste(chave, v) {
+  edHist.push(JSON.stringify(ST.ajustes)); if (edHist.length > 60) edHist.shift();
+  if (v) ST.ajustes[chave] = v; else delete ST.ajustes[chave];
+  save(); _cacheConj.clear();
+}
+function desenhaEditor(sh) {
+  const svg = $('#oVerBox svg'); if (!svg) return;
+  const NS = 'http://www.w3.org/2000/svg', f = folhasDaObra()[verIdx];
+  const A = sh.area, xR = sh.W - A.m[1] - STAMP_W, carimbo = [xR - GAPC, sh.H - A.m[3] - STAMP_H - GAPC, sh.W, sh.H];
+  const malPosto = (it, x, y) => { const c = [x, y, x + it.w, y + it.h];
+    if (cruza(c, carimbo, 0) || c[0] < A.m[0] || c[1] < A.m[2] || c[2] > sh.W - A.m[1] || c[3] > sh.H - A.m[3]) return 'fora da área ou sobre o carimbo';
+    const o = sh.itens.find(q => q !== it && cruza(c, [q.x, q.y, q.x + q.w, q.y + q.h], 0)); return o ? 'encostando em outro desenho' : ''; };
+  const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  const msg = t => { $('#oEdMsg').textContent = t; };
+  const botoes = () => { const s = !!edSel; $('#oEdAnt').disabled = !s || f.idx === 0 && !s; $('#oEdProx').disabled = !s; $('#oEdSolta').disabled = !s || !ST.ajustes[edSel]; };
+  for (const it of sh.itens) {
+    if (!it.chave) continue;
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', it.x); r.setAttribute('y', it.y); r.setAttribute('width', it.w); r.setAttribute('height', it.h);
+    r.setAttribute('class', 'ed' + (it.chave === edSel ? ' sel' : '') + (malPosto(it, it.x, it.y) ? ' mal' : ''));
+    r.addEventListener('pointerdown', e => {
+      e.preventDefault(); edSel = it.chave; $$('#oVerBox .ed').forEach(q => q.classList.remove('sel')); r.classList.add('sel'); botoes();
+      const p0 = pt(e), x0 = it.x, y0 = it.y; let nx = x0, ny = y0, moveu = false;
+      const mv = ev => { const p = pt(ev); nx = x0 + p.x - p0.x; ny = y0 + p.y - p0.y; moveu = moveu || Math.hypot(p.x - p0.x, p.y - p0.y) > 1;
+        r.setAttribute('x', nx); r.setAttribute('y', ny); const m = malPosto(it, nx, ny); r.classList.toggle('mal', !!m); msg(m ? 'Atenção: ' + m : 'Solte para fixar aqui.'); };
+      const up = () => {
+        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+        if (!moveu) { msg('Desenho selecionado. Arraste para mover ou mande para outra folha.'); return; }
+        // encaixe: alinha com a borda de outro desenho a menos de 3 mm
+        for (const q of sh.itens) { if (q === it) continue;
+          for (const cx of [q.x, q.x + q.w + 6]) if (Math.abs(nx - cx) < 3) nx = cx;
+          for (const cy of [q.y, q.y + q.h + 6]) if (Math.abs(ny - cy) < 3) ny = cy; }
+        guardaAjuste(it.chave, {f: f.idx, x: nx, y: ny});
+        const m = malPosto(it, nx, ny);
+        verFolhaN(verIdx); msg(m ? 'Atenção: ' + m + '.' : 'Posição guardada.');
+      };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    });
+    svg.appendChild(r);
+  }
+  botoes();
+}
+function lugarLivre(itens, A, W, H, w, h) {        // primeiro canto livre da folha (de cima para baixo, da esquerda para a direita)
+  const xR = W - A.m[1] - STAMP_W, carimbo = [xR - GAPC, H - A.m[3] - STAMP_H - GAPC, W, H];
+  for (let y = A.y0 + 3; y + h <= A.y1; y += 4) for (let x = A.x0 + 3; x + w <= W - A.m[1] - 4; x += 4) {
+    const c = [x, y, x + w, y + h];
+    if (cruza(c, carimbo, 0) || itens.some(q => cruza(c, [q.x, q.y, q.x + q.w, q.y + q.h]))) continue;
+    return {x, y};
+  }
+  return {x: A.x0 + 3, y: A.y0 + 3};
+}
+function mandaParaFolha(delta) {
+  const fs_ = folhasDaObra(), f = fs_[verIdx]; if (!f || !f.conj || !edSel) return;
+  const alvo = f.idx + delta; if (alvo < 0) { $('#oEdMsg').textContent = 'Esta já é a primeira folha deste conjunto.'; return; }
+  const sh = montaFolha(f), it = sh.itens.find(q => q.chave === edSel); if (!it) return;
+  // posição livre na folha de destino
+  const fd = fs_.find(x => x.conj === f.conj && x.idx === alvo);
+  const shD = fd ? montaFolha(fd) : null, itensD = shD ? shD.itens : [];
+  const p = lugarLivre(itensD, sh.area, sh.W, sh.H, it.w, it.h);
+  guardaAjuste(edSel, {f: alvo, x: p.x, y: p.y});
+  renderObra();
+  const novo = folhasDaObra().findIndex(x => x.conj && x.conj[0] === f.conj[0] && x.idx === alvo);
+  verFolhaN(novo >= 0 ? novo : verIdx);
+  $('#oEdMsg').textContent = `Desenho mandado para a folha ${novo >= 0 ? folhasDaObra()[novo].ctx.folha : ''}. Arraste para ajustar.`;
 }
 function iniciaAbaObra() {
   $('#oRows').addEventListener('change', e => {
@@ -2939,7 +3063,7 @@ function iniciaAbaObra() {
       const f = folhasDaObra().find(x => x.it.id === it.id) || {it, ctx: {folha: '--/--', arquivo: '', indice: null}};
       try {
         const sh = montaFolha(f);
-        if (a === 'ver') verFolha(sh, `${f.ctx.arquivo} · ${sh.fmt}${sh.esc ? ' · 1:' + sh.esc : ''}${sh.aviso ? ' · ' + sh.aviso : ''}`);
+        if (a === 'ver') { edSel = null; verFolha(sh, `${f.ctx.arquivo} · ${sh.fmt}${sh.esc ? ' · 1:' + sh.esc : ''}${sh.aviso ? ' · ' + sh.aviso : ''}`, folhasDaObra().indexOf(f) >= 0 ? folhasDaObra().indexOf(f) : folhasDaObra().findIndex(x => x.ctx.arquivo === f.ctx.arquivo)); }
         else pdfDeFolhas([sh]).save(`${f.ctx.arquivo || 'prancha'}.pdf`);
       } catch (err) { console.error(err); alert('Não foi possível montar esta prancha: ' + err.message); }
     }
@@ -2973,10 +3097,19 @@ function iniciaAbaObra() {
     download('LISTA_DE_PRANCHAS.csv', '﻿' + linhas.join('\r\n'), 'text/csv;charset=utf-8');
   };
   $('#oVerFechar').onclick = () => { $('#oVer').hidden = true; };
+  $('#oVerAnt').onclick = () => { edSel = null; verFolhaN(verIdx - 1); };
+  $('#oVerProx').onclick = () => { edSel = null; verFolhaN(verIdx + 1); };
+  $('#oEdAnt').onclick = () => mandaParaFolha(-1);
+  $('#oEdProx').onclick = () => mandaParaFolha(+1);
+  $('#oEdSolta').onclick = () => { if (!edSel) return; guardaAjuste(edSel, null); renderObra(); verFolhaN(verIdx); $('#oEdMsg').textContent = 'O desenho voltou para a posição automática.'; };
+  $('#oEdDesf').onclick = () => { if (!edHist.length) { $('#oEdMsg').textContent = 'Nada para desfazer.'; return; } ST.ajustes = JSON.parse(edHist.pop()); save(); _cacheConj.clear(); renderObra(); verFolhaN(verIdx); $('#oEdMsg').textContent = 'Desfeito.'; };
+  $('#oEdAutoF').onclick = () => { const sh = montaFolha(folhasDaObra()[verIdx]); if (!sh.itens) return;
+    edHist.push(JSON.stringify(ST.ajustes)); for (const q of sh.itens) delete ST.ajustes[q.chave]; save(); _cacheConj.clear(); renderObra(); verFolhaN(verIdx); $('#oEdMsg').textContent = 'Folha voltou ao automático.'; };
+  $('#oEdAutoT').onclick = () => { if (!confirm('Tirar todos os ajustes feitos à mão?')) return; edHist.push(JSON.stringify(ST.ajustes)); ST.ajustes = {}; save(); _cacheConj.clear(); renderObra(); verFolhaN(verIdx); };
   $('#oVerDxf').onclick = () => {
     const tit = $('#oVerTit').textContent.split(' · ')[0];
-    const f = folhasDaObra().find(x => x.ctx.arquivo === tit); if (!f) return;
-    download(`${tit}.dxf`, dxfDaFolha(montaFolha(f)));
+    const f = folhasDaObra()[verIdx] || folhasDaObra().find(x => x.ctx.arquivo === tit); if (!f) return;
+    download(`${f.ctx.arquivo}.dxf`, dxfDaFolha(montaFolha(f)));
   };
   $('#oFiles').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
   $('#oDir').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
