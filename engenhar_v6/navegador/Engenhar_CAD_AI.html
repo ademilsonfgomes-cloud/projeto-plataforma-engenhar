@@ -14,7 +14,7 @@ header{display:flex;align-items:center;gap:14px;padding:0 14px;height:42px;backg
 .tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .tool:hover,.tool.on{background:#27545f;color:#91f0db;border-color:#397a7c}
 .sep{height:24px;border-left:1px solid var(--bd);margin:0 6px}.wsl{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap;padding:0 6px}
-.wrap{display:grid;grid-template-columns:170px minmax(0,1fr);min-height:calc(100vh - 90px)}
+.wrap{display:grid;grid-template-columns:186px minmax(0,1fr);min-height:calc(100vh - 90px)}
 aside{background:#19283a;border-right:1px solid var(--bd);padding:8px 6px}
 aside nav{display:flex;flex-direction:column;gap:3px;position:sticky;top:52px}aside .tool{width:100%;justify-content:flex-start}
 .hsep{border-top:1px solid var(--bd);margin:6px 4px}
@@ -481,7 +481,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
  <div id="pjLista" style="max-height:55vh;overflow:auto"></div>
 </dialog>
 <div class="wrap">
-<aside><nav><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e fundação</span></button><button class="tool" data-tab="prancha" title="Prancha de locação dos pilares"><svg viewBox="0 0 24 24"><path d="M6 2v20 M18 2v20 M2 6h20 M2 18h20 M4 4h4v4H4z M16 16h4v4h-4z"/></svg><span>Planta de locação</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav></aside>
+<aside><nav><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e fundação</span></button><button class="tool" data-tab="prancha" title="Prancha de locação dos pilares"><svg viewBox="0 0 24 24"><path d="M6 2v20 M18 2v20 M2 6h20 M2 18h20 M4 4h4v4H4z M16 16h4v4h-4z"/></svg><span>Planta de locação</span></button><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav></aside>
 <main>
 
 <section id="cargas" class="on">
@@ -549,6 +549,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px;margin-top:10px" id="oVerBox"></div></div>
 </section>
 
+<section id="arquivos">
+ <div class="panel"><div class="bar"><b style="font-size:16px">Arquivos em trabalho</b><span class="mut" id="aqInfo"></span><span style="flex:1"></span>
+  <button class="b pri" id="aqUsar">Abrir todos na obra</button><button class="b" id="aqLimpar">Remover todos</button></div>
+  <p class="mut" style="margin:6px 0 0">Todo DWG/DXF que você manda fica guardado aqui, neste computador, com o que o programa reconheceu nele.
+   Dá para baixar o original, abrir de novo na obra ou remover. Ao abrir um projeto salvo, os arquivos guardados entram sozinhos.</p></div>
+ <div class="panel" id="aqLista"></div>
+</section>
 <section id="projeto">
  <div class="panel">
   <h2 style="margin-top:0">Dados do carimbo</h2>
@@ -3330,7 +3337,12 @@ function iniciaProjetos() {
     const nd = Object.keys((p.dados.obra || {}).dwgs || {}).length;
     vaiPara(nd ? 'obra' : 'cargas');
     $('#wsLabel').textContent = `Projeto aberto: ${p.cliente} · ${p.obra}`;
-    if (nd) $('#oMsg').innerHTML = `<b>Projeto aberto.</b> Agora abra a pasta com os ${nd} DWG desta obra (botão "Escolher pasta" ou arraste aqui) para remontar as pranchas como estavam.`;
+    if (nd) {
+      $('#oMsg').innerHTML = '<span class="spin"></span> Abrindo os DWG guardados neste computador…';
+      carregaGuardados(Object.keys(p.dados.obra.dwgs)).then(faltam => {
+        if (faltam.length) $('#oMsg').innerHTML = `<div style="color:var(--warn)"><b>Projeto aberto.</b> Faltam ${faltam.length} DWG que não estão guardados neste computador: ${faltam.map(esc).join(', ')}. Abra-os (arraste a pasta) para completar.</div>` + $('#oMsg').innerHTML;
+      });
+    }
   });
   $('#pjArq').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -3347,7 +3359,7 @@ function iniciaProjetos() {
   window.addEventListener('beforeunload', e => { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
 }
 let filtroTipo = null;
-const NOME_SEC = {cargas: 'Cargas e fundação', prancha: 'Planta de locação', obra: 'Pranchas da obra', projeto: 'Projeto e carimbo'};
+const NOME_SEC = {cargas: 'Cargas e fundação', prancha: 'Planta de locação', obra: 'Pranchas da obra', projeto: 'Projeto e carimbo', arquivos: 'Arquivos em trabalho'};
 function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranchas desses tipos)
   const [tab, f] = alvo.split('|');
   filtroTipo = f ? f.split(',') : null;
@@ -3356,6 +3368,7 @@ function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranc
   $('#wsLabel').textContent = NOME_SEC[tab] + (f ? ' · ' + $(`aside .tool[data-tab="${alvo}"] span`).textContent : '');
   if (tab === 'prancha') renderSheet();
   if (tab === 'obra') renderObra();
+  if (tab === 'arquivos') renderArquivos();
 }
 $$('aside .tool').forEach(b => b.onclick = () => vaiPara(b.dataset.tab));
 $$('.toolbar .tool').forEach(b => b.onclick = () => {
@@ -3371,6 +3384,7 @@ $$('.toolbar .tool').forEach(b => b.onclick = () => {
 });
 vaiPara('cargas');
 iniciaProjetos();
+iniciaArquivos();
 
 // projeto / carimbo
 const CAMPOS = [['empresa', 'Empresa', 'ENGENHAR'], ['cliente', 'Cliente', ''], ['obra', 'Obra', ''], ['endereco', 'Endereço', ''],
@@ -3600,10 +3614,60 @@ function montaFolha(f) {
   return sh;
 }
 
-async function carregaObra(files) {
+// ======================================================================= arquivos em trabalho
+// Cada DWG/DXF recebido fica guardado neste computador (no navegador), com o que foi reconhecido nele.
+const IDB = (() => {
+  let dbp;
+  const abre = () => dbp || (dbp = new Promise((ok, err) => { const r = indexedDB.open('engenhar_arquivos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('arq', {keyPath: 'nome'}); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }));
+  const tx = async (modo, fn) => { const db = await abre(); return new Promise((ok, err) => { const t = db.transaction('arq', modo), r = fn(t.objectStore('arq'));
+    t.oncomplete = () => ok(r && r.result); t.onerror = () => err(t.error); t.onabort = () => err(t.error); }); };
+  return {put: o => tx('readwrite', s => s.put(o)), todos: () => tx('readonly', s => s.getAll()), del: n => tx('readwrite', s => s.delete(n)), get: n => tx('readonly', s => s.get(n))};
+})();
+const tamanho = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+function reconhecido(nome) {        // o que o programa reconheceu num arquivo da obra
+  const its = OBRA.itens.filter(x => x.arquivo === nome), vistos = [];
+  for (const it of its) { const T_ = TIPOS[it.tipo] || [it.tipo], t = T_[0] + (it.nivel && T_[2] === 'nivel' ? ' - ' + it.nivel.nome : ''); if (!vistos.includes(t)) vistos.push(t); }
+  return vistos.join(', ') || 'sem desenho reconhecido';
+}
+function listaLidos(lidos, erros) {
+  return `<ul style="margin:6px 0 0;padding-left:18px;text-align:left">` + lidos.map(l => `<li><b>${esc(l.nome)}</b> — ${esc(l.recon)}</li>`).join('') +
+    erros.map(e => `<li style="color:var(--err)">${esc(e)}</li>`).join('') + '</ul>';
+}
+async function renderArquivos() {
+  let L = [];
+  try { L = await IDB.todos(); } catch (e) { $('#aqLista').innerHTML = `<p style="color:var(--err)">Não foi possível acessar os arquivos guardados: ${esc(e.message || e)}</p>`; return; }
+  L.sort((a, b) => b.recebido - a.recebido);
+  const total = L.reduce((s, a) => s + (a.size || 0), 0);
+  $('#aqInfo').textContent = L.length ? `${L.length} arquivo(s) · ${tamanho(total)}` : '';
+  $('#aqLista').innerHTML = L.length ? `<table class="lt" style="width:100%"><thead><tr><th>Arquivo</th><th>Reconhecido como</th><th>Tamanho</th><th>Recebido em</th><th></th></tr></thead><tbody>` +
+    L.map(a => `<tr data-n="${esc(a.nome)}"><td><b>${esc(a.nome)}</b>${OBRA.dwgs[a.nome] || (cur() && cur().nome === a.nome) ? ' <span class="conf c-hi">na obra</span>' : ''}</td><td>${esc(a.recon || '')}</td>
+      <td>${tamanho(a.size || 0)}</td><td>${new Date(a.recebido).toLocaleString('pt-BR')}</td>
+      <td style="white-space:nowrap"><button class="b" data-aq="usar">Abrir na obra</button><button class="b" data-aq="baixar">Baixar</button><button class="b" data-aq="del">Remover</button></td></tr>`).join('') + '</tbody></table>'
+    : '<p class="mut">Nenhum arquivo ainda. Arraste os DWG/DXF da obra para qualquer lugar da janela.</p>';
+}
+const arquivoDe = a => new File([a.blob], a.nome, {lastModified: a.mod || a.recebido});
+function iniciaArquivos() {
+  $('#aqLista').addEventListener('click', async e => {
+    const b = e.target.closest('[data-aq]'); if (!b) return;
+    const n = b.closest('tr').dataset.n, a = await IDB.get(n); if (!a) return;
+    if (b.dataset.aq === 'baixar') download(a.nome, a.blob);
+    if (b.dataset.aq === 'usar') { await carregaObra([arquivoDe(a)], {guardar: false}); renderArquivos(); }
+    if (b.dataset.aq === 'del' && confirm(`Remover ${a.nome} dos arquivos em trabalho?`)) { await IDB.del(n); renderArquivos(); }
+  });
+  $('#aqUsar').onclick = async () => { const L = await IDB.todos(); if (!L.length) return; await carregaObra(L.map(arquivoDe), {guardar: false}); };
+  $('#aqLimpar').onclick = async () => { if (!confirm('Remover todos os arquivos guardados neste computador? (os projetos salvos continuam)')) return; for (const a of await IDB.todos()) await IDB.del(a.nome); renderArquivos(); };
+}
+async function carregaGuardados(nomes) {     // ao abrir um projeto: pega os DWG que já estão guardados
+  const achados = [], faltam = [];
+  for (const n of nomes) { let a = null; try { a = await IDB.get(n); } catch {} (a ? achados : faltam).push(a || n); }
+  if (achados.length) await carregaObra(achados.map(arquivoDe), {guardar: false});
+  return faltam;
+}
+async function carregaObra(files, opc = {}) {
   files = files.filter(f => /\.(dwg|dxf)$/i.test(f.name));
   if (!files.length) { $('#oMsg').innerHTML = $('#upl').innerHTML = '<span style="color:var(--warn)">Nenhum DWG/DXF encontrado.</span>'; return; }
-  const erros = [], lidosCargas = []; let lidosObra = 0;
+  const erros = [], lidosCargas = [], lidos = []; let lidosObra = 0;
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     $('#oMsg').innerHTML = `<span class="spin"></span> Lendo ${i + 1} de ${files.length}: ${esc(f.name)}…`;
@@ -3615,12 +3679,13 @@ async function carregaObra(files) {
         const prev = ST.arquivos[f.name] || {};
         ST.arquivos[f.name] = {nome: f.name, data: cargas, fund: prev.fund || {}, padrao: prev.padrao || '', ref_min: prev.ref_min || 1, fmt: prev.fmt || 'auto', esc: prev.esc || 'auto'};
         ST.atual = f.name; save(); lidosCargas.push(`${f.name} (${cargas.pilares.length} pilares)`);
+        lidos.push({f, nome: f.name, recon: `Planta de cargas (${cargas.pilares.length} pilares)`});
         continue;
       }
       OBRA.dwgs[f.name] = {size: f.size};
       if (OBRA.itens.some(x => x.arquivo === f.name)) OBRA.itens = OBRA.itens.filter(x => x.arquivo !== f.name);   // mesmo arquivo de novo: substitui
       const info = drawingInfo(db, f.name);
-      lidosObra++;
+      lidosObra++; lidos.push({f, nome: f.name, recon: null});
       for (const it of analisaDesenho(info, f.name)) {
         it._info = info;
         if (it.modo !== 'layout') it._prims = info._prims || (info._prims = renderEnts(info, info.model));
@@ -3631,12 +3696,19 @@ async function carregaObra(files) {
   }
   atualizaNiveis();
   const avisosPj = aplicaPendentes();
+  for (const l of lidos) {
+    if (!l.recon) l.recon = reconhecido(l.nome);
+    if (opc.guardar !== false) try { await IDB.put({nome: l.nome, size: l.f.size, mod: l.f.lastModified, recebido: Date.now(), recon: l.recon, blob: l.f}); } catch (e) { console.warn('guardar', e); }
+    else try { const a = await IDB.get(l.nome); if (a && a.recon !== l.recon) { a.recon = l.recon; await IDB.put(a); } } catch {}
+  }
   const resumo = `${files.length - erros.length} de ${files.length} desenhos lidos` + (lidosCargas.length ? ` · planta de cargas: ${lidosCargas.join(', ')}` : '') + ` · ${lidosObra} prancha(s) da obra`;
-  $('#upl').innerHTML = esc(resumo) + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+  $('#upl').innerHTML = `<b>${esc(resumo)}</b>` + listaLidos(lidos, erros) + (opc.guardar !== false ? '<div class="mut" style="margin-top:6px">Os arquivos ficaram guardados em "Arquivos em trabalho" (coluna da esquerda).</div>' : '');
   if (lidosCargas.length) renderCargas();
   if (lidosObra && !lidosCargas.length) vaiPara('obra');
   $('#oMsg').innerHTML = avisosPj.map(e => `<div style="color:var(--warn)">${esc(e)}</div>`).join('') + `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+  $('#oMsg').innerHTML += listaLidos(lidos, []);
   renderObra();
+  if ($('#arquivos').classList.contains('on')) renderArquivos();
 }
 
 function renderObra() {
