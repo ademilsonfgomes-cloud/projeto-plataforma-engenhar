@@ -66,6 +66,13 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
 .conf{font-size:12px;padding:3px 7px;border-radius:12px;display:inline-block;margin-top:4px}.c-hi{background:#14463f;color:var(--ac2)}.c-md{background:#4a4120;color:var(--warn)}.c-lo{background:#4d2328;color:var(--err)}
 .acts{display:flex;gap:3px;flex-wrap:wrap}.acts .b{padding:5px 8px}
 #oVerBox svg{background:#fff;width:100%;height:auto;display:block}
+/* tela estilo AutoCAD: fundo escuro, linhas claras (a armadura continua azul), com ou sem quadriculado. O PDF continua branco. */
+.tela-escura{background-color:#212830!important}
+.tela-escura svg{background:transparent!important;filter:invert(.92) hue-rotate(180deg)}
+.tela-escura svg .fundo{fill:transparent}
+.tela-grade{background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff22 1px,transparent 1px),linear-gradient(90deg,#ffffff22 1px,transparent 1px)!important;
+ background-size:16px 16px,16px 16px,80px 80px,80px 80px!important}
+.selTela{padding:6px}
 #oVerBox .ed{fill:rgba(37,99,235,.04);stroke:#2563eb;stroke-width:.6;stroke-dasharray:3 2;cursor:move;opacity:.25}
 #oVerBox .ed:hover{opacity:.8}#oVerBox .ed.sel{opacity:1;fill:rgba(37,99,235,.10);stroke-width:1}#oVerBox .ed.mal{stroke:#dc2626;fill:rgba(220,38,38,.10)}
 @media(max-width:1100px){.orow{grid-template-columns:20px 30px 1fr}.orow>*:nth-child(n+4){grid-column:2/-1}.orow>span:nth-child(3){grid-column:3}}
@@ -546,7 +553,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
  <div class="panel"><div class="bar"><button class="b pri" id="oPdfTudo">Gerar PDF com todas as pranchas</button><button class="b" id="oLista">Lista de pranchas (CSV)</button>
   <span class="mut">Cada folha sai no padrão Engenhar, numerada "FOLHA nn/NN", com o índice na primeira.</span></div><div id="oGen" class="mut" style="margin-top:8px"></div></div>
  <div class="panel" id="lEd" hidden>
-  <div class="bar"><b id="lTit">Armação de lajes</b><span style="flex:1"></span><button class="b" id="lFechar">Fechar</button></div>
+  <div class="bar"><b id="lTit">Armação de lajes</b><span style="flex:1"></span><select class="selTela" title="Cor da tela de trabalho (o PDF sai sempre em fundo branco)"><option value="branca">Tela branca</option><option value="escura">Tela escura (AutoCAD)</option><option value="grade">Escura + quadriculado</option></select><button class="b" id="lFechar">Fechar</button></div>
   <div style="display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px;margin-top:10px">
    <div>
     <div class="bar" style="flex-wrap:wrap;gap:6px">
@@ -564,7 +571,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
    </div>
    <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px" id="lBox"></div>
   </div></div>
- <div class="panel" id="oVer" hidden><div class="bar"><button class="b" id="oVerAnt" title="Folha anterior">‹</button><b id="oVerTit"></b><button class="b" id="oVerProx" title="Próxima folha">›</button><span style="flex:1"></span><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
+ <div class="panel" id="oVer" hidden><div class="bar"><button class="b" id="oVerAnt" title="Folha anterior">‹</button><b id="oVerTit"></b><button class="b" id="oVerProx" title="Próxima folha">›</button><span style="flex:1"></span><select class="selTela" title="Cor da tela de trabalho (o PDF sai sempre em fundo branco)"><option value="branca">Tela branca</option><option value="escura">Tela escura (AutoCAD)</option><option value="grade">Escura + quadriculado</option></select><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
   <div class="bar" id="oEd" style="margin-top:8px"><span class="mut" id="oEdMsg">Clique num desenho para selecionar; arraste para mover na folha.</span><span style="flex:1"></span>
    <button class="b" id="oEdAnt" disabled>◀ Mandar para a folha anterior</button><button class="b" id="oEdProx" disabled>Mandar para a próxima folha ▶</button>
    <button class="b" id="oEdSolta" disabled title="O desenho selecionado volta para a posição automática">Soltar desenho</button>
@@ -1178,7 +1185,7 @@ function textBase(p, w) {
 
 // ======================================================================= saída: SVG (prévia)
 function sheetSVG(sh) {
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.W} ${sh.H}"><rect width="${sh.W}" height="${sh.H}" fill="#fff"/>`];
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.W} ${sh.H}"><rect class="fundo" width="${sh.W}" height="${sh.H}" fill="#fff"/>`];
   let nClip = 0;
   for (const p of allPaper(sh)) {
     if (p.k === 'clip') { const [x0, y0, x1, y1] = p.rect; nClip++;
@@ -3972,7 +3979,7 @@ function verFolha(sh, titulo, idx = -1) {
   $('#oVer').hidden = false;
   if (idx >= 0) verIdx = idx;
   $('#oVerTit').textContent = titulo;
-  $('#oVerBox').innerHTML = sheetSVG(sh);
+  $('#oVerBox').innerHTML = sheetSVG(sh); aplicaTela();
   $('#oEd').hidden = !sh.itens;
   if (sh.itens) desenhaEditor(sh);
   $('#oVer').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -3997,7 +4004,7 @@ function desenhaLajes() {
     <td><button class="b" data-x="1" title="Apagar este negativo">×</button></td></tr>`).join('') || '<tr><td colspan="7" class="mut">Nenhum negativo cadastrado.</td></tr>';
   const k = pl.k, umm = f.unidade_mm || 1000, extra = primsLaje(D, k, umm), prims = [...pl.prims, ...extra];
   const M = 10, W = pl.w + 2 * M, Hh = pl.h + 2 * M, tr = {ox: M - pl.box[0] / k, oy: M + pl.box[3] / k, sc: 1 / k};
-  $('#lBox').innerHTML = sheetSVG({W, H: Hh, sheet: [], views: [{prims, tr}], model: null});
+  $('#lBox').innerHTML = sheetSVG({W, H: Hh, sheet: [], views: [{prims, tr}], model: null}); aplicaTela();
   const svg = $('#lBox svg'); svg.style.cursor = 'crosshair';
   // pontos para "grudar" o clique (cantos e pontas das linhas da forma)
   const pts = []; for (const p of pl.prims) { if (p.k === 'line') pts.push(p.a, p.b); else if (p.k === 'pl') pts.push(...p.pts); }
@@ -4065,6 +4072,12 @@ function initEditorLaje() {
     if (!confirm(`Apagar N${n} e todas as faixas dele?`)) return; D.tipos = D.tipos.filter(t => t.n !== n); D.faixas = D.faixas.filter(x => x.t !== n); D.cantos = D.cantos.filter(x => x.t !== n); lGrava(); });
   $('#lFechar').onclick = () => { $('#lEd').hidden = true; lForma = null; renderObra(); };
 }
+function aplicaTela() {
+  let t = 'escura'; try { t = localStorage.getItem('engenhar_tela') || 'escura'; } catch {}
+  for (const id of ['#oVerBox', '#lBox']) { const el = $(id); if (!el) continue; el.classList.toggle('tela-escura', t !== 'branca'); el.classList.toggle('tela-grade', t === 'grade'); }
+  $$('.selTela').forEach(s => { s.value = t; });
+}
+document.addEventListener('change', e => { if (!e.target.classList || !e.target.classList.contains('selTela')) return; try { localStorage.setItem('engenhar_tela', e.target.value); } catch {} aplicaTela(); });
 function verFolhaN(i) {
   const fs_ = folhasDaObra(); if (!fs_.length) return;
   i = Math.max(0, Math.min(fs_.length - 1, i));
