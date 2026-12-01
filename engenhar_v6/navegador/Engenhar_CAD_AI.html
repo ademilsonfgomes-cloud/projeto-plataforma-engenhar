@@ -109,6 +109,23 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
  <div id="oRows"></div>
  <div class="panel"><div class="bar"><button class="b pri" id="oPdfTudo">Gerar PDF com todas as pranchas</button><button class="b" id="oLista">Lista de pranchas (CSV)</button>
   <span class="mut">Cada folha sai no padrão Engenhar, numerada "FOLHA nn/NN", com o índice na primeira.</span></div><div id="oGen" class="mut" style="margin-top:8px"></div></div>
+ <div class="panel" id="lEd" hidden>
+  <div class="bar"><b id="lTit">Armação de lajes</b><span style="flex:1"></span><button class="b" id="lFechar">Fechar</button></div>
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:12px;margin-top:10px">
+   <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px" id="lBox"></div>
+   <div>
+    <div class="bar" style="flex-wrap:wrap;gap:6px">
+     <button class="b lm" data-m="faixa">Faixa de negativo</button><button class="b lm" data-m="canto">Negativo de canto</button>
+     <button class="b lm" data-m="laje">Nome / tipo da laje</button><button class="b lm" data-m="apagar">Apagar</button></div>
+    <p class="mut" id="lMsg" style="min-height:3em">Cadastre os negativos abaixo, escolha um e marque a faixa na laje (dois cliques).</p>
+    <b>Negativos</b>
+    <table class="lt" style="width:100%;font-size:13px"><thead><tr><th></th><th>Pos</th><th>Ø</th><th>c/</th><th>C (cm)</th><th>dobra</th><th></th></tr></thead><tbody id="lTipos"></tbody></table>
+    <div class="bar"><button class="b" id="lNovo">+ Negativo</button><button class="b" id="lNovoC">+ Negativo de canto</button></div>
+    <b style="display:block;margin-top:10px">Laje (para "Nome / tipo da laje")</b>
+    <div class="bar" style="flex-wrap:wrap"><label>Nome <input id="lNome" size="4" value="L1"></label>
+     <label>Tipo <select id="lTipo"><option>MACIÇA</option><option>PRÉ-FABRICADA TRELIÇADA</option><option>PRÉ-FABRICADA PROTENDIDA</option><option>NERVURADA</option></select></label>
+     <label>h (cm) <input id="lH" size="3" value="10"></label></div>
+   </div></div></div>
  <div class="panel" id="oVer" hidden><div class="bar"><button class="b" id="oVerAnt" title="Folha anterior">‹</button><b id="oVerTit"></b><button class="b" id="oVerProx" title="Próxima folha">›</button><span style="flex:1"></span><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
   <div class="bar" id="oEd" style="margin-top:8px"><span class="mut" id="oEdMsg">Clique num desenho para selecionar; arraste para mover na folha.</span><span style="flex:1"></span>
    <button class="b" id="oEdAnt" disabled>◀ Mandar para a folha anterior</button><button class="b" id="oEdProx" disabled>Mandar para a próxima folha ▶</button>
@@ -2010,7 +2027,7 @@ function areaDesenho(fmt, linhasIndice = 0) {
 }
 const _cacheConj = new Map();
 function empacotaConjunto(conj) {
-  const chave = conj.map(i => i.id + i.modo).join(',') + '|' + (ST.projeto.notas || '').length;
+  const chave = conj.map(i => i.id + i.modo).join(',') + '|' + (ST.projeto.notas || '').length + '|' + (conj.some(i => i.virtualLaje) ? JSON.stringify(ST.lajes).length + ':' + JSON.stringify(ST.lajes).slice(-40) : '');
   if (_cacheConj.has(chave)) return _cacheConj.get(chave);
   let grupos = null, fixo = null;
   if (conj[0].modo === 'redesenhar') {        // pilares redesenhados a partir dos dados do CYPECAD
@@ -2024,10 +2041,11 @@ function empacotaConjunto(conj) {
     for (const it of conj) { const k = it.tipo + '|' + ((it.nivel || {}).codigo || ''), p = partes[partes.length - 1]; if (p && p.k === k) p.its.push(it); else partes.push({k, its: [it]}); }
     const mistura = partes.length > 1;
     for (const p of partes) {
-      const gs = ordemNumerica(p.its.flatMap(it => gruposDaFolha(it).map(g => ({...g, _it: it,
+      const gs = p.its[0].virtualLaje ? p.its.map(grupoLaje).filter(Boolean) : ordemNumerica(p.its.flatMap(it => gruposDaFolha(it).map(g => ({...g, _it: it,
         _chave: `${it.arquivo}|${it.parte || ''}|${Math.round(g.box[0] * 100)}|${Math.round(g.box[3] * 100)}`}))), p.its[0].tipo);
       gs.forEach((g, i) => grupos.push(mistura && i === 0 ? comTitulo(g, g._it, tituloDe(g._it)) : g));
-      if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }     // relação de aço e concreto do pavimento
+      if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }
+      if (p.its[0].virtualLaje) { const q = painelAcoLajes(p.its); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }     // relação de aço e concreto do pavimento
     }
   }
   const pref = 'A1';      // todas as folhas no mesmo formato; só um desenho que não cabe em A1 vai para A0
@@ -2073,7 +2091,7 @@ function empacotaConjunto(conj) {
     const cabeCol = t => t.g.w <= STAMP_W + 1 && t.g.h + 4 <= colBase - colTopo;
     const parteDe = new Map();      // índice do grupo -> tabela do pavimento que ele fecha
     for (const t of tabelas) t.membros = new Set();
-    { let ini = 0; for (const t of tabelas) { for (let k = ini; k <= t.apos; k++) if (grupos[k]._it && t.g._it && grupos[k]._it.nivel === t.g._it.nivel && grupos[k]._it.tipo === 'VIGAS') t.membros.add(k); ini = t.apos + 1; } }
+    { let ini = 0; for (const t of tabelas) { for (let k = ini; k <= t.apos; k++) if (grupos[k]._it && t.g._it && grupos[k]._it.nivel === t.g._it.nivel && grupos[k]._it.tipo === t.g._it.tipo) t.membros.add(k); ini = t.apos + 1; } }
     const folhas = [], fmts = [], feito = new Set();
     let pend = [], ok = true, guarda = 0;
     const enche = A => {
@@ -2155,7 +2173,7 @@ function aplicaAjustes(res) {
   while (res.folhas.length > 1 && !res.folhas[res.folhas.length - 1].length) { res.folhas.pop(); res.fmts.pop(); }
   return res;
 }
-const TIT_CURTO = {FORMA: 'FORMA', VIGAS: 'ARMAÇÃO DE VIGAS', LAJE: 'ARMAÇÃO DE LAJE', BALDRAME: 'VIGAS BALDRAME'};
+const TIT_CURTO = {FORMA: 'FORMA', VIGAS: 'ARMAÇÃO DE VIGAS', LAJE: 'ARMAÇÃO DE LAJES', BALDRAME: 'VIGAS BALDRAME'};
 function tituloDaFolha(conj, idx) {
   const pk = empacotaConjunto(conj), it0 = conj[0];
   if (!pk || it0.modo === 'redesenhar') return tituloDe(it0);
@@ -2166,7 +2184,9 @@ function tituloDaFolha(conj, idx) {
   const tipos = [], nivs = [];
   for (const i of its) { const t = TIT_CURTO[i.tipo] || TITULOS[i.tipo] || i.tipo; if (!tipos.includes(t)) tipos.push(t); const n = i.nivel ? i.nivel.nome.toUpperCase() : ''; if (n && !nivs.includes(n)) nivs.push(n); }
   const ordemT = ['FORMA', 'ARMAÇÃO DE VIGAS', 'ARMAÇÃO DE LAJE']; tipos.sort((a, b) => (ordemT.indexOf(a) + 1 || 9) - (ordemT.indexOf(b) + 1 || 9));
-  return tipos.join(' E ') + (nivs.length ? ' - ' + nivs.join(' / ') : '');
+  let t = tipos.join(' E ');
+  if (tipos.includes('ARMAÇÃO DE VIGAS') && tipos.includes('ARMAÇÃO DE LAJES')) t = tipos.filter(x => x !== 'ARMAÇÃO DE LAJES').join(' E ').replace('ARMAÇÃO DE VIGAS', 'ARMAÇÃO DE VIGAS E LAJES');
+  return t + (nivs.length ? ' - ' + nivs.join(' / ') : '');
 }
 // um grupo com o título do desenho em cima (quando a folha mistura pavimentos ou tipos, cada parte se identifica)
 function comTitulo(g, it, texto) {
@@ -2637,6 +2657,96 @@ function painelAcoVigas(its) {
   tabela(0, y - 2, [['CONCRETO', 87], ['VOLUME (m³)', 87]], [[cls, vol != null ? fmtN(vol, 2) : '-']], RH);
   return {..._fecha(P, {num: 1e9}), _it: its[0], _chave: `tab|${(its[0].nivel || {}).codigo || its[0].arquivo}`};
 }
+// ======================================================================= LAJES: detalhamento lançado à mão sobre a forma
+// O engenheiro cadastra os negativos (N1, N2...: bitola, espaçamento, comprimento, dobra), marca as faixas onde cada um
+// vai (dois cliques), os negativos de canto e o nome/tipo de cada laje. O programa só desenha e conta as barras.
+ST.lajes ??= {};
+const chaveForma = it => `${it.arquivo}|${it.parte || ''}`;
+const dadosLaje = it => (ST.lajes[chaveForma(it)] ??= {tipos: [], faixas: [], cantos: [], lajes: []});
+const OBRA_LAJES = new Map();
+function itensLaje() {       // uma prancha de armação de lajes para cada forma que já tem detalhamento começado
+  const out = [];
+  for (const f of OBRA.itens) {
+    if (f.tipo !== 'FORMA' || !ST.lajes[chaveForma(f)]) continue;
+    const ch = chaveForma(f);
+    if (!OBRA_LAJES.has(ch)) OBRA_LAJES.set(ch, {id: 'laje|' + ch, virtualLaje: true, base: f, arquivo: f.arquivo, parte: 'armação de lajes', tipo: 'LAJE', conf: 1, incluir: true, modo: 'compactar', titulo_lido: ''});
+    const it = OBRA_LAJES.get(ch); it.base = f; it.nivel = f.nivel; it.unidade_mm = f.unidade_mm; it._info = f._info;
+    out.push(it);
+  }
+  return out;
+}
+function planoDaForma(f) {        // o maior desenho da prancha de forma (a planta), sem nomes e dimensões das vigas
+  const gs = gruposDaFolha(f); if (!gs.length) return null;
+  const g = [...gs].sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  return {...g, prims: g.prims.filter(p => !/^(VIG_REF_VIGAS|VIG_DIM_VIGAS)$/i.test(p.lay || ''))};
+}
+function qtdFaixa(fx, tp, umm) { const cm = Math.hypot(fx.b[0] - fx.a[0], fx.b[1] - fx.a[1]) * umm / 10; return Math.floor(cm / tp.s + 1e-6) + 1; }
+function primsLaje(D, k, umm) {      // tudo em unidades do desenho
+  const P = [], u = 10 / umm, hT = 2.5 * k, tipo = n => D.tipos.find(t => t.n === n);
+  const L = (a, b, lw = .3, Lay = 'ARMADURA') => P.push({k: 'line', a, b, L: Lay, lw});
+  const T = (s, p, hh, ang = 0, ha = 'c', va = 'b', bold = false, Lay = 'TEXTO') => P.push({k: 'text', p, s: String(s), h: hh, ha, va, ang, bold, L: Lay});
+  const leg = a => { a = ((a % 360) + 360) % 360; return a > 90 && a <= 270 ? a - 180 : a; };
+  for (const fx of D.faixas) {
+    const tp = tipo(fx.t); if (!tp) continue;
+    const dx = fx.b[0] - fx.a[0], dy = fx.b[1] - fx.a[1], ln = Math.hypot(dx, dy) || 1, d = [dx / ln, dy / ln], n = [-d[1], d[0]];
+    const m = [(fx.a[0] + fx.b[0]) / 2, (fx.a[1] + fx.b[1]) / 2], half = tp.L * u / 2, q = qtdFaixa(fx, tp, umm);
+    // linha de distribuição (a faixa) com marcas nas pontas
+    L(fx.a, fx.b, .18); for (const p of [fx.a, fx.b]) L([p[0] - n[0] * 1.2 * k, p[1] - n[1] * 1.2 * k], [p[0] + n[0] * 1.2 * k, p[1] + n[1] * 1.2 * k], .25);
+    // a barra, atravessando o apoio, com as dobras
+    const p1 = [m[0] - n[0] * half, m[1] - n[1] * half], p2 = [m[0] + n[0] * half, m[1] + n[1] * half];
+    L(p1, p2, .6);
+    if (tp.dobra > 0) { const g = Math.min(tp.dobra * u, 2.5 * k); L(p1, [p1[0] + d[0] * g, p1[1] + d[1] * g], .6); L(p2, [p2[0] + d[0] * g, p2[1] + d[1] * g], .6); }
+    // textos ao longo da barra: em cima a quantidade e o tipo, embaixo o comprimento (no meio da metade da barra, fora do apoio)
+    const ang = leg(Math.atan2(n[1], n[0]) * 180 / Math.PI), ar = ang * Math.PI / 180, up = [-Math.sin(ar), Math.cos(ar)], o = .8 * k;
+    const c0 = [m[0] + n[0] * half / 2, m[1] + n[1] * half / 2];
+    T(`${q} N${tp.n} Ø${fmtN(tp.d, tp.d % 1 ? 1 : 0)} c/${tp.s}`, [c0[0] + up[0] * o, c0[1] + up[1] * o], hT, ang, 'c', 'b', true);
+    T(`C=${tp.L + 2 * (tp.dobra || 0)}`, [c0[0] - up[0] * o, c0[1] - up[1] * o], hT * .9, ang, 'c', 't');
+  }
+  for (const c of D.cantos) {
+    const tp = tipo(c.t); if (!tp) continue;
+    const sx = Math.sign(c.q[0] - c.p[0]) || 1, sy = Math.sign(c.q[1] - c.p[1]) || 1, l = tp.L * u, p = c.p;
+    const r = [[p[0], p[1]], [p[0] + sx * l, p[1]], [p[0] + sx * l, p[1] + sy * l], [p[0], p[1] + sy * l]];
+    P.push({k: 'pl', pts: r, closed: true, L: 'FUND-OCULTO', lw: .15});
+    for (const f of [.25, .5, .75]) { L([p[0] + sx * l * f, p[1]], [p[0] + sx * l * f, p[1] + sy * l], .3); L([p[0], p[1] + sy * l * f], [p[0] + sx * l, p[1] + sy * l * f], .3); }
+    const nb = Math.floor(tp.L / tp.s + 1e-6) + 1;
+    T(`${2 * nb} N${tp.n} Ø${fmtN(tp.d, tp.d % 1 ? 1 : 0)} c/${tp.s} (malha)`, [p[0] + sx * l / 2, p[1] + sy * (l + 1.2 * k) + (sy < 0 ? -hT : 0)], hT * .9, 0, 'c', 'b', true);
+  }
+  for (const lj of D.lajes) {
+    T(lj.nome, lj.p, 3.4 * k, 0, 'c', 'b', true);
+    T(`${lj.tipo}${lj.h ? ' h=' + lj.h : ''}`, [lj.p[0], lj.p[1] - .9 * k], hT, 0, 'c', 't');
+  }
+  return P;
+}
+function grupoLaje(it) {
+  const f = it.base, pl = planoDaForma(f); if (!pl) return null;
+  const D = dadosLaje(f), extra = primsLaje(D, pl.k, f.unidade_mm || 1000);
+  const prims = [...pl.prims, ...extra];
+  let b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of prims) { const q = caixaPrim(p); if (!q) continue; b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; }
+  return {prims, box: b, k: pl.k, w: (b[2] - b[0]) / pl.k, h: (b[3] - b[1]) / pl.k, _it: it, _chave: 'laje|' + chaveForma(f)};
+}
+function painelAcoLajes(its) {
+  const nv = its[0].nivel ? its[0].nivel.nome.toUpperCase() : '', porT = new Map();
+  for (const it of its) {
+    const D = dadosLaje(it.base), umm = it.base.unidade_mm || 1000;
+    for (const fx of D.faixas) { const tp = D.tipos.find(t => t.n === fx.t); if (tp) porT.set(tp, (porT.get(tp) || 0) + qtdFaixa(fx, tp, umm)); }
+    for (const c of D.cantos) { const tp = D.tipos.find(t => t.n === c.t); if (tp) porT.set(tp, (porT.get(tp) || 0) + 2 * (Math.floor(tp.L / tp.s + 1e-6) + 1)); }
+  }
+  if (!porT.size) return null;
+  const porD = {}, linhas = [...porT].sort((a, b) => a[0].n - b[0].n).map(([tp, q]) => { const C = tp.L + 2 * (tp.dobra || 0), m = q * C / 100; porD[tp.d] = (porD[tp.d] || 0) + m;
+    return [`N${tp.n}`, fmtN(tp.d, tp.d % 1 ? 1 : 0), tp.s, q, C, fmtN(m)]; });
+  const {P, T, tabela} = _pena(), RH = 3.6;
+  T(`RELAÇÃO DE AÇO - LAJES - ${nv}`, 0, 0, 2.6, 'l', 'b', 0, true);
+  let r = tabela(0, -2, [['POS', 24], ['Ø (mm)', 26], ['c/ (cm)', 26], ['QUANT', 28], ['C (cm)', 30], ['TOTAL (m)', 40]], linhas, RH);
+  const ds = Object.keys(porD).map(Number).sort((a, b) => a - b); let tot = 0;
+  const rows = ds.map(d => { const kg = porD[d] * (KG_M[d] || d * d * .00617); tot += kg; return [d <= 5 ? 'CA-60' : 'CA-50', fmtN(d, d % 1 ? 1 : 0), fmtN(porD[d]), fmtN(kg, 1), fmtN(kg * 1.1, 1)]; });
+  rows.push(['TOTAL', '', '', fmtN(tot, 1), fmtN(tot * 1.1, 1)]);
+  const y = r.y - 7;
+  T(`RESUMO DE AÇO - LAJES - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
+  r = tabela(0, y - 2, [['AÇO', 26], ['Ø (mm)', 26], ['COMPR. (m)', 38], ['PESO (kg)', 38], ['PESO +10% (kg)', 46]], rows, RH);
+  T('Peso pela massa nominal (NBR 7480). +10% para perdas e emendas.', 0, r.y - 1.5, 1.7, 'l', 't');
+  return {..._fecha(P, {num: 1e9}), _it: its[0], _chave: `tab|laje|${(its[0].nivel || {}).codigo || its[0].arquivo}`};
+}
 function paineisAco(grupos) {
   // um quadro só, na vertical: relação de aço, resumo de aço e resumo de concreto (largura da coluna do carimbo)
   const linhas = [], porD = {};
@@ -2858,7 +2968,7 @@ let locacaoNaObra = true;
 function itensDaObra() {      // inclui a locação da aba 1 (se houver) como prancha
   const out = [];
   if (cur() && locacaoNaObra) out.push({id: 'locacao', virtual: true, arquivo: cur().nome, tipo: 'LOCACAO', nivel: null, incluir: true, modo: 'locacao', conf: 1});
-  return out.concat(OBRA.itens);
+  return out.concat(OBRA.itens, itensLaje());
 }
 let ordemManual = null;
 function ordemFinal() {
@@ -2962,7 +3072,7 @@ function renderObra() {
       <select data-f="nivel" ${it.virtual ? 'disabled' : ''}>${[opt('', '—', lv), ...opcoesNivel().map(([r, nm, cd]) => opt(cd, nm, lv)), ...(it.nivel && !opcoesNivel().some(x => x[2] === lv) ? [opt(lv, it.nivel.nome, lv)] : [])].join('')}</select>
       <select data-f="modo" ${it.virtual ? 'disabled' : ''}>${modos.map(([v, l]) => opt(v, l, it.modo)).join('')}</select>
       <select data-f="escala" ${fixa ? 'disabled' : ''}>${['auto', 20, 25, 50, 75, 100, 125, 150, 200].map(s => opt(s, s === 'auto' ? 'Escala auto' : '1:' + s, it.escala || 'auto')).join('')}</select>
-      <span class="acts"><button class="b" data-a="ver" title="Ver a prancha">👁</button><button class="b" data-a="pdf" title="PDF desta prancha">PDF</button>
+      <span class="acts">${it.tipo === 'FORMA' && !it.virtualLaje ? '<button class="b" data-a="laje" title="Detalhar as lajes sobre esta forma">Lajes</button>' : ''}${it.virtualLaje ? '<button class="b" data-a="laje" title="Editar o detalhamento das lajes">Editar</button>' : ''}<button class="b" data-a="ver" title="Ver a prancha">👁</button><button class="b" data-a="pdf" title="PDF desta prancha">PDF</button>
         <button class="b" data-a="up">↑</button><button class="b" data-a="down">↓</button>
         <button class="b" data-a="inc" title="${on ? 'Tirar da entrega' : 'Incluir'}">${on ? '◉' : '○'}</button>${it.virtual ? '' : '<button class="b" data-a="del">✕</button>'}</span>
     </div>`;
@@ -2988,6 +3098,77 @@ function verFolha(sh, titulo, idx = -1) {
   $('#oEd').hidden = !sh.itens;
   if (sh.itens) desenhaEditor(sh);
   $('#oVer').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+// ---------------------------------------------------------------- editor de lajes
+let lForma = null, lModo = 'faixa', lTipoSel = null, lClique = null;
+function abreEditorLaje(f) {
+  lForma = f; dadosLaje(f); save(); _cacheConj.clear(); renderObra();
+  $('#lEd').hidden = false; $('#lTit').textContent = 'Armação de lajes - ' + (f.nivel ? f.nivel.nome : f.arquivo);
+  const D = dadosLaje(f); lTipoSel = lTipoSel && D.tipos.some(t => t.n === lTipoSel) ? lTipoSel : (D.tipos[0] || {}).n || null;
+  desenhaLajes(); $('#lEd').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function lMsg(t) { $('#lMsg').textContent = t; }
+function lGrava() { save(); _cacheConj.clear(); desenhaLajes(); }
+function desenhaLajes() {
+  const f = lForma; if (!f) return;
+  const D = dadosLaje(f), pl = planoDaForma(f); if (!pl) { $('#lBox').textContent = 'Não achei a planta desta forma.'; return; }
+  $$('.lm').forEach(b => b.classList.toggle('pri', b.dataset.m === lModo));
+  $('#lTipos').innerHTML = D.tipos.map(t => `<tr data-n="${t.n}"><td><input type="radio" name="lsel" ${t.n === lTipoSel ? 'checked' : ''}></td><td>N${t.n}${t.canto ? ' <small>canto</small>' : ''}</td>
+    <td><select data-k="d">${[5, 6.3, 8, 10, 12.5, 16].map(d => `<option ${d === t.d ? 'selected' : ''}>${d}</option>`).join('')}</select></td>
+    <td><input data-k="s" size="2" value="${t.s}"></td><td><input data-k="L" size="3" value="${t.L}"></td><td><input data-k="dobra" size="2" value="${t.dobra || 0}" ${t.canto ? 'disabled' : ''}></td>
+    <td><button class="b" data-x="1" title="Apagar este negativo">×</button></td></tr>`).join('') || '<tr><td colspan="7" class="mut">Nenhum negativo cadastrado.</td></tr>';
+  const k = pl.k, umm = f.unidade_mm || 1000, extra = primsLaje(D, k, umm), prims = [...pl.prims, ...extra];
+  const M = 10, W = pl.w + 2 * M, Hh = pl.h + 2 * M, tr = {ox: M - pl.box[0] / k, oy: M + pl.box[3] / k, sc: 1 / k};
+  $('#lBox').innerHTML = sheetSVG({W, H: Hh, sheet: [], views: [{prims, tr}], model: null});
+  const svg = $('#lBox svg'); svg.style.cursor = 'crosshair';
+  // pontos para "grudar" o clique (cantos e pontas das linhas da forma)
+  const pts = []; for (const p of pl.prims) { if (p.k === 'line') pts.push(p.a, p.b); else if (p.k === 'pl') pts.push(...p.pts); }
+  const doDesenho = e => { const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; const s = q.matrixTransform(svg.getScreenCTM().inverse()); return [(s.x - tr.ox) / tr.sc, (tr.oy - s.y) / tr.sc]; };
+  const gruda = (p, ref) => {
+    let best = null, bd = 2.5 * k;
+    for (const q of pts) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = q; } }
+    let r = best ? [best[0], best[1]] : p;
+    if (ref) { const dx = r[0] - ref[0], dy = r[1] - ref[1]; if (Math.abs(dy) < Math.abs(dx) * .08) r = [r[0], ref[1]]; else if (Math.abs(dx) < Math.abs(dy) * .08) r = [ref[0], r[1]]; }
+    return r;
+  };
+  const NS = 'http://www.w3.org/2000/svg', marca = p => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', tr.ox + p[0] * tr.sc); c.setAttribute('cy', tr.oy - p[1] * tr.sc); c.setAttribute('r', 1.2); c.setAttribute('fill', '#dc2626'); svg.appendChild(c); };
+  if (lClique) marca(lClique);
+  svg.onclick = e => {
+    const tp = D.tipos.find(t => t.n === lTipoSel);
+    if (lModo === 'laje') {
+      const p = doDesenho(e), nome = $('#lNome').value.trim() || 'L' + (D.lajes.length + 1);
+      D.lajes = D.lajes.filter(l => l.nome !== nome); D.lajes.push({nome, tipo: $('#lTipo').value, h: $('#lH').value.trim(), p});
+      const m = nome.match(/^(\D*)(\d+)$/); if (m) $('#lNome').value = m[1] + (+m[2] + 1);
+      lGrava(); lMsg(`${nome} colocada. Clique na próxima laje.`); return;
+    }
+    if (lModo === 'apagar') {
+      const p = doDesenho(e), tol = 4 * k, dSeg = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); };
+      const cand = [...D.faixas.map(x => ['faixas', x, dSeg(x.a, x.b)]), ...D.cantos.map(x => ['cantos', x, Math.hypot(x.p[0] - p[0], x.p[1] - p[1])]), ...D.lajes.map(x => ['lajes', x, Math.hypot(x.p[0] - p[0], x.p[1] - p[1])])].sort((a, b) => a[2] - b[2])[0];
+      if (cand && cand[2] < tol) { D[cand[0]] = D[cand[0]].filter(x => x !== cand[1]); lGrava(); lMsg('Apagado.'); } else lMsg('Nada perto do clique.');
+      return;
+    }
+    if (!tp) { lMsg('Cadastre e escolha um negativo na lista primeiro.'); return; }
+    if (lModo === 'canto' && !tp.canto) { lMsg(`N${tp.n} é negativo de faixa. Escolha um negativo de canto (ou crie com "+ Negativo de canto").`); return; }
+    if (lModo === 'faixa' && tp.canto) { lMsg(`N${tp.n} é negativo de canto. Escolha um negativo de faixa.`); return; }
+    const p = gruda(doDesenho(e), lModo === 'faixa' ? lClique : null);
+    if (!lClique) { lClique = p; desenhaLajes(); lMsg(lModo === 'faixa' ? 'Agora clique no fim da faixa.' : 'Agora clique dentro da laje, para o lado do canto.'); return; }
+    if (lModo === 'faixa') { if (Math.hypot(p[0] - lClique[0], p[1] - lClique[1]) < 2 * k) { lMsg('Faixa muito curta.'); return; } D.faixas.push({t: tp.n, a: lClique, b: p}); }
+    else D.cantos.push({t: tp.n, p: lClique, q: doDesenho(e)});
+    lClique = null; lGrava(); lMsg(`N${tp.n} lançado. Marque outra faixa ou escolha outro negativo.`);
+  };
+}
+function initEditorLaje() {
+  $$('.lm').forEach(b => b.onclick = () => { lModo = b.dataset.m; lClique = null; desenhaLajes();
+    lMsg({faixa: 'Escolha o negativo e clique no início e no fim da faixa (ao longo do apoio).', canto: 'Escolha um negativo de canto, clique no canto da laje e depois dentro dela.', laje: 'Preencha nome, tipo e h e clique dentro da laje.', apagar: 'Clique perto do que quer apagar.'}[lModo]); });
+  const novo = canto => { const D = dadosLaje(lForma), n = (Math.max(0, ...D.tipos.map(t => t.n)) + 1);
+    D.tipos.push(canto ? {n, d: 6.3, s: 15, L: 100, dobra: 0, canto: true} : {n, d: 8, s: 15, L: 180, dobra: 0}); lTipoSel = n; lModo = canto ? 'canto' : 'faixa'; lGrava(); };
+  $('#lNovo').onclick = () => novo(false); $('#lNovoC').onclick = () => novo(true);
+  $('#lTipos').addEventListener('change', e => { const tr = e.target.closest('tr'); if (!tr || !lForma) return; const D = dadosLaje(lForma), t = D.tipos.find(x => x.n === +tr.dataset.n); if (!t) return;
+    if (e.target.type === 'radio') { lTipoSel = t.n; lClique = null; desenhaLajes(); return; }
+    const kk = e.target.dataset.k, v = parseFloat(String(e.target.value).replace(',', '.')); if (kk && isFinite(v)) { t[kk] = v; lGrava(); } });
+  $('#lTipos').addEventListener('click', e => { if (!e.target.dataset.x) return; const tr = e.target.closest('tr'), D = dadosLaje(lForma), n = +tr.dataset.n;
+    if (!confirm(`Apagar N${n} e todas as faixas dele?`)) return; D.tipos = D.tipos.filter(t => t.n !== n); D.faixas = D.faixas.filter(x => x.t !== n); D.cantos = D.cantos.filter(x => x.t !== n); lGrava(); });
+  $('#lFechar').onclick = () => { $('#lEd').hidden = true; lForma = null; renderObra(); };
 }
 function verFolhaN(i) {
   const fs_ = folhasDaObra(); if (!fs_.length) return;
@@ -3079,6 +3260,7 @@ function iniciaAbaObra() {
     if (a === 'down') { moverItem(it.id, i + 1); renderObra(); }
     if (a === 'inc') { if (it.virtual) locacaoNaObra = !locacaoNaObra; else it.incluir = !(it.incluir !== false); renderObra(); }
     if (a === 'del' && confirm('Tirar este desenho da lista?')) { OBRA.itens = OBRA.itens.filter(x => x.id !== it.id); renderObra(); }
+    if (a === 'laje') { abreEditorLaje(it.virtualLaje ? it.base : it); return; }
     if (a === 'ver' || a === 'pdf') {
       const f = folhasDaObra().find(x => x.it.id === it.id) || {it, ctx: {folha: '--/--', arquivo: '', indice: null}};
       try {
@@ -3117,6 +3299,7 @@ function iniciaAbaObra() {
     download('LISTA_DE_PRANCHAS.csv', '﻿' + linhas.join('\r\n'), 'text/csv;charset=utf-8');
   };
   $('#oVerFechar').onclick = () => { $('#oVer').hidden = true; };
+  initEditorLaje();
   $('#oVerAnt').onclick = () => { edSel = null; verFolhaN(verIdx - 1); };
   $('#oVerProx').onclick = () => { edSel = null; verFolhaN(verIdx + 1); };
   $('#oEdAnt').onclick = () => mandaParaFolha(-1);
