@@ -466,6 +466,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 </script>
 </head>
 <body>
+<div id="erroGlobal" hidden style="background:#5b1d1d;color:#fde2e2;padding:8px 14px;font-size:13px"></div>
+<script>/* qualquer erro do programa aparece no topo da tela (para mandar a foto) */
+window.addEventListener('error', e => { const d = document.getElementById('erroGlobal'); if (!d) return; d.hidden = false; d.textContent = 'Erro no programa: ' + (e.message || e.error) + (e.lineno ? ' (linha ' + e.lineno + ')' : ''); });
+window.addEventListener('unhandledrejection', e => { const d = document.getElementById('erroGlobal'); if (!d) return; d.hidden = false; d.textContent = 'Erro no programa: ' + ((e.reason && e.reason.message) || e.reason); });
+</script>
 <header>
  <b>▱ ENGENHAR <span class="tag">CAD AI</span></b>
  <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo">versão para navegador · tudo fica no seu computador</span>
