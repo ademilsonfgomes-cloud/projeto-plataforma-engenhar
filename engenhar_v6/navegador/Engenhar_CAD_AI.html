@@ -563,6 +563,8 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
   <div class="bar" id="oEd" style="margin-top:8px"><span class="mut" id="oEdMsg">Clique num desenho para selecionar; arraste para mover na folha.</span><span style="flex:1"></span>
    <button class="b" id="oEdAnt" disabled>◀ Mandar para a folha anterior</button><button class="b" id="oEdProx" disabled>Mandar para a próxima folha ▶</button>
    <button class="b" id="oEdSolta" disabled title="O desenho selecionado volta para a posição automática">Soltar desenho</button>
+   <button class="b" id="oEdDel" disabled title="Tirar o desenho selecionado das pranchas e dos quadros de aço (tecla Delete)" style="color:var(--err)">Excluir desenho</button>
+   <button class="b" id="oEdRest" title="Trazer de volta os desenhos excluídos">Restaurar excluídos</button>
    <button class="b" id="oEdDesf">Desfazer</button><button class="b" id="oEdAutoF" title="Tira os ajustes desta folha">Automático nesta folha</button><button class="b" id="oEdAutoT" title="Tira todos os ajustes da obra">Automático em tudo</button></div>
   <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px;margin-top:10px" id="oVerBox"></div></div>
 </section>
@@ -2492,7 +2494,8 @@ function empacotaConjunto(conj) {
   let grupos = null, fixo = null;
   if (conj[0].modo === 'redesenhar') {        // pilares redesenhados a partir dos dados do CYPECAD
     const pans = conj.map(it => paineisDaFolha(it));
-    if (pans.every(Boolean)) { grupos = pans.flat().sort((a, b) => a.num - b.num); fixo = paineisAco(conj.flatMap(it => it._gruposPil))[0] || null; if (fixo) fixo._chave = 'tab|pilares'; }
+    if (pans.every(Boolean)) { grupos = pans.flat().filter(g => !excluido(g._chave)).sort((a, b) => a.num - b.num);
+      fixo = paineisAco(conj.flatMap(it => it._gruposPil).filter(g => !excluido('pil|' + g.nomes.join('='))))[0] || null; if (fixo) fixo._chave = 'tab|pilares'; }
   }
   const tabelas = [];
   if (!grupos) {
@@ -2503,8 +2506,9 @@ function empacotaConjunto(conj) {
     for (const p of partes) {
       const gs = p.its[0].virtualLaje ? p.its.map(grupoLaje).filter(Boolean) : ordemNumerica(p.its.flatMap(it => gruposDaFolha(it).map(g => ({...g, _it: it,
         _chave: `${it.arquivo}|${it.parte || ''}|${Math.round(g.box[0] * 100)}|${Math.round(g.box[3] * 100)}`}))), p.its[0].tipo);
-      gs.forEach((g, i) => grupos.push(mistura && i === 0 ? comTitulo(g, g._it, tituloDe(g._it)) : g));
-      if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }
+      const fora = new Set(gs.filter(g => excluido(g._chave)).flatMap(vigasDoGrupo));
+      gs.filter(g => !excluido(g._chave)).forEach((g, i) => grupos.push(mistura && i === 0 ? comTitulo(g, g._it, tituloDe(g._it)) : g));
+      if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its, fora); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }
       if (p.its[0].virtualLaje) { const q = painelAcoLajes(p.its); if (q) tabelas.push({g: q, apos: grupos.length - 1}); }     // relação de aço e concreto do pavimento
     }
   }
@@ -2625,7 +2629,7 @@ function aplicaAjustes(res) {
   const aj = ST.ajustes || {};
   const todos = res.folhas.flatMap((f, i) => f.map(o => ({o, i})));
   for (const {o, i} of todos) {
-    const a = o.g._chave && aj[o.g._chave]; if (!a) continue;
+    const a = o.g._chave && aj[o.g._chave]; if (!a || a.excluido) continue;
     res.folhas[i] = res.folhas[i].filter(p => p !== o);
     while (res.folhas.length <= a.f) { res.folhas.push([]); res.fmts.push(res.fmt); }
     res.folhas[a.f].push({...o, x: a.x, y: a.y, manual: true});
@@ -3092,9 +3096,12 @@ function volumeVigas(it) {        // quadro da forma: linha "Vigas | Formas | Su
   const ns = T.filter(t => Math.abs(t.y - v.y) < 0.08 && t.x > v.x && /^\d+([.,]\d+)?$/.test(t.t)).sort((a, b) => a.x - b.x).map(t => parseFloat(t.t.replace(',', '.')));
   return ns.length >= 3 ? ns[2] : null;
 }
-function painelAcoVigas(its) {
+const excluido = ch => !!(ch && ST.ajustes && ST.ajustes[ch] && ST.ajustes[ch].excluido);
+// nomes das vigas de um desenho (o nome do pórtico do CYPECAD: "V 13" e "V 19" empilhados = V13=V19)
+const vigasDoGrupo = g => g.prims.filter(p => p.k === 'text' && /^ELE_REF_NOME_PORTICO$/i.test(p.lay || '')).map(p => p.s.replace(/\s+/g, '').toUpperCase());
+function painelAcoVigas(its, fora = new Set()) {
   const nv = its[0].nivel ? its[0].nivel.nome.toUpperCase() : '';
-  const L = its.flatMap(it => leAcoVigas(it).linhas);
+  const L = its.flatMap(it => leAcoVigas(it).linhas).filter(l => !l.viga.toUpperCase().split('=').some(v => fora.has(v)));
   if (!L.length) return null;
   const nV = s => +(s.match(/\d+/) || [1e9])[0];
   L.sort((a, b) => nV(a.viga) - nV(b.viga) || a.pos - b.pos);
@@ -3114,7 +3121,8 @@ function painelAcoVigas(its) {
   const vol = its.map(volumeVigas).find(v => v != null), cls = its.map(it => leAcoVigas(it).concreto).find(Boolean) || '-';
   y = r.y - 9;
   T(`RESUMO DE CONCRETO - VIGAS - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
-  tabela(0, y - 2, [['CONCRETO', 87], ['VOLUME (m³)', 87]], [[cls, vol != null ? fmtN(vol, 2) : '-']], RH);
+  const r2 = tabela(0, y - 2, [['CONCRETO', 87], ['VOLUME (m³)', 87]], [[cls, vol != null ? fmtN(vol, 2) : '-']], RH);
+  if (fora.size) T(`Vigas excluídas: ${[...fora].join(', ')}. Volume conforme o CYPECAD (inclui as excluídas).`, 0, r2.y - 1.5, 1.7, 'l', 't');
   return {..._fecha(P, {num: 1e9}), _it: its[0], _chave: `tab|${(its[0].nivel || {}).codigo || its[0].arquivo}`};
 }
 // ======================================================================= LAJES: detalhamento lançado à mão sobre a forma
@@ -3960,7 +3968,8 @@ function desenhaEditor(sh) {
     const o = sh.itens.find(q => q !== it && cruza(c, [q.x, q.y, q.x + q.w, q.y + q.h], 0)); return o ? 'encostando em outro desenho' : ''; };
   const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
   const msg = t => { $('#oEdMsg').textContent = t; };
-  const botoes = () => { const s = !!edSel; $('#oEdAnt').disabled = !s || f.idx === 0 && !s; $('#oEdProx').disabled = !s; $('#oEdSolta').disabled = !s || !ST.ajustes[edSel]; };
+  const botoes = () => { const s = !!edSel; $('#oEdAnt').disabled = !s || f.idx === 0 && !s; $('#oEdProx').disabled = !s; $('#oEdSolta').disabled = !s || !ST.ajustes[edSel]; $('#oEdDel').disabled = !s || /^tab\|/.test(edSel || '');
+    const ne = Object.values(ST.ajustes || {}).filter(a => a.excluido).length; $('#oEdRest').textContent = `Restaurar excluídos${ne ? ' (' + ne + ')' : ''}`; $('#oEdRest').disabled = !ne; };
   for (const it of sh.itens) {
     if (!it.chave) continue;
     const r = document.createElementNS(NS, 'rect');
@@ -4032,7 +4041,8 @@ function iniciaAbaObra() {
     if (a === 'del' && confirm('Tirar este desenho da lista?')) { OBRA.itens = OBRA.itens.filter(x => x.id !== it.id); renderObra(); }
     if (a === 'laje') { abreEditorLaje(it.virtualLaje ? it.base : it); return; }
     if (a === 'ver' || a === 'pdf') {
-      const f = folhasDaObra().find(x => x.it.id === it.id) || {it, ctx: {folha: '--/--', arquivo: '', indice: null}};
+      const fsT = folhasDaObra(), ehDele = x => x.it.id === it.id || (x.conj && (() => { const pk = empacotaConjunto(x.conj); return pk ? pk.folhas[x.idx].some(o => o.g._it === it) : x.conj.includes(it); })());
+      const f = fsT.find(ehDele) || {it, ctx: {folha: '--/--', arquivo: '', indice: null}};
       try {
         const sh = montaFolha(f);
         if (a === 'ver') { edSel = null; verFolha(sh, `${f.ctx.arquivo} · ${sh.fmt}${sh.esc ? ' · 1:' + sh.esc : ''}${sh.aviso ? ' · ' + sh.aviso : ''}`, folhasDaObra().indexOf(f) >= 0 ? folhasDaObra().indexOf(f) : folhasDaObra().findIndex(x => x.ctx.arquivo === f.ctx.arquivo)); }
@@ -4074,6 +4084,20 @@ function iniciaAbaObra() {
   $('#oVerProx').onclick = () => { edSel = null; verFolhaN(verIdx + 1); };
   $('#oEdAnt').onclick = () => mandaParaFolha(-1);
   $('#oEdProx').onclick = () => mandaParaFolha(+1);
+  const excluiSel = () => {
+    if (!edSel || /^tab\|/.test(edSel)) return;
+    if (!confirm('Excluir este desenho das pranchas? Os quadros de aço são refeitos sem ele. (Dá para desfazer.)')) return;
+    const ch = edSel; edSel = null; guardaAjuste(ch, {excluido: true}); renderObra(); verFolhaN(Math.min(verIdx, folhasDaObra().length - 1));
+    $('#oEdMsg').textContent = 'Desenho excluído. As folhas e os quadros foram refeitos.';
+  };
+  $('#oEdDel').onclick = excluiSel;
+  document.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Del') && !$('#oVer').hidden && edSel && !/input|select|textarea/i.test(e.target.tagName)) excluiSel(); });
+  $('#oEdRest').onclick = () => {
+    const ks = Object.keys(ST.ajustes || {}).filter(k => ST.ajustes[k].excluido); if (!ks.length) return;
+    if (!confirm(`Trazer de volta ${ks.length} desenho(s) excluído(s)?`)) return;
+    edHist.push(JSON.stringify(ST.ajustes)); for (const k of ks) delete ST.ajustes[k]; save(); _cacheConj.clear(); renderObra(); verFolhaN(verIdx);
+    $('#oEdMsg').textContent = 'Desenhos excluídos restaurados.';
+  };
   $('#oEdSolta').onclick = () => { if (!edSel) return; guardaAjuste(edSel, null); renderObra(); verFolhaN(verIdx); $('#oEdMsg').textContent = 'O desenho voltou para a posição automática.'; };
   $('#oEdDesf').onclick = () => { if (!edHist.length) { $('#oEdMsg').textContent = 'Nada para desfazer.'; return; } ST.ajustes = JSON.parse(edHist.pop()); save(); _cacheConj.clear(); renderObra(); verFolhaN(verIdx); $('#oEdMsg').textContent = 'Desfeito.'; };
   $('#oEdAutoF').onclick = () => { const sh = montaFolha(folhasDaObra()[verIdx]); if (!sh.itens) return;
