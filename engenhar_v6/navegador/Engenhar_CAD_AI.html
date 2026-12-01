@@ -2444,8 +2444,10 @@ function painelPilar(g, cob = 2.5) {
     secs.push(s);
   }
   secs.forEach((s, i) => s.rot = secs.length > 1 ? `SEÇÃO ${i + 1}` : 'SEÇÃO');
-  for (const s of secs) blocos.push({w: s.b * S + 10, h: s.h * S + 10, des: (x0, yTop) => {
-    x0 += 4; yTop -= 4;
+  const ehGrampo = e => e.C < 2 * (e.a + e.b) * .7;
+  const nomeE = e => { const q = qtd(e.pos); return `${q != null ? q + ' ' : ''}N${e.pos} Ø${fd(e.diam)} C=${e.C}`; };
+  const fechados = g.estribos.filter(e => e.a && e.b && !ehGrampo(e));
+  const desSecao = (s, x0, yTop) => {
     const w = s.b * S, h = s.h * S, yBot = yTop - h, c = cob * S;
     PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35, CINZA);
     PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .3);
@@ -2454,32 +2456,50 @@ function painelPilar(g, cob = 2.5) {
     cota([x0, yTop], [x0 + w, yTop], 2, fmtN(s.b, 0));
     cota([x0, yBot], [x0, yTop], -2, fmtN(s.h, 0));
     T(s.rot, x0 + w / 2, yBot - 1.8, 1.8, 'c', 't', 0, true);
-  }});
-  for (const e of g.estribos) {
-    if (!e.a || !e.b) continue;
-    const gch = e.gancho || 5, grampo = e.C < 2 * (e.a + e.b) * .7, q = qtd(e.pos);
-    const nome = `${q != null ? q + ' ' : ''}N${e.pos} Ø${fd(e.diam)} C=${e.C}`;
-    if (grampo) {
-      const lg = g.secao ? Math.min(...g.secao) - 2 * cob : Math.max(4, e.C - 2 * gch);
-      blocos.push({w: Math.max(lg * S + 8, 24), h: 12, des: (x0, yTop) => {
-        x0 += 3; const y = yTop - 3.5, w = lg * S, gk = Math.min(gch * S * .707, .2 * w), r = .8;
-        const gancho = s => { const cx = s > 0 ? x0 : x0 + w, cy = y - r, pts = [];
-          for (let i = 0; i <= 6; i++) { const t = Math.PI / 2 + i / 6 * 3 * Math.PI / 4; pts.push([cx + s * Math.cos(t) * r, cy + Math.sin(t) * r]); }
-          const u = pts[pts.length - 1]; pts.push([u[0] + s * gk * .707, u[1] - gk * .707]); return pts; };
-        PL([...gancho(1).reverse(), ...gancho(-1)], false, 'ESTRIBO', .35);
-        T(fmtN(lg, 0), x0 + w / 2, y + .7, 1.7, 'c', 'b');
-        T(nome, x0, y - gk - 1.6, 1.8, 'l', 't');
-      }});
-      continue;
+  };
+  // estribo fechado desenhado paralelo ao lado maior da seção (em pé ao lado de uma seção alta; deitado embaixo de uma larga)
+  const desEstribo = (e, x0, yTop, emPe) => {
+    const gch = e.gancho || 5, lw = (emPe ? e.b : e.a) * S, lh = (emPe ? e.a : e.b) * S, yBot = yTop - lh, gk = Math.min(gch * S, .45 * Math.min(lw, lh)) * .707, r = .9;
+    PL([[x0, yBot], [x0 + lw, yBot], [x0 + lw, yTop], [x0, yTop]], true, 'ESTRIBO', .35);
+    L([x0, yTop - r], [x0 + gk, yTop - r - gk], 'ESTRIBO', .35); L([x0 + r, yTop], [x0 + r + gk, yTop - gk], 'ESTRIBO', .35);
+    if (emPe) {
+      T(fmtN(e.a, 0), x0 - .9, (yTop + yBot) / 2, 1.8, 'c', 'b', 90);
+      T(fmtN(e.b, 0), x0 + lw / 2, yBot - 1, 1.8, 'c', 't');
+      T(nomeE(e), x0 + lw + 1, (yTop + yBot) / 2, 1.8, 'c', 't', 90);
+    } else {
+      T(fmtN(e.b, 0), x0 + lw + 1.2, (yTop + yBot) / 2, 1.8, 'l', 'm');
+      T(fmtN(e.a, 0), x0 + lw / 2, yBot - 1, 1.8, 'c', 't');
+      T(nomeE(e), x0 + lw / 2, yBot - 3.8, 1.8, 'c', 't');
     }
-    blocos.push({w: Math.max(e.a * S + 10, 24), h: e.b * S + 9, des: (x0, yTop) => {
-      x0 += 1; yTop -= 1;
-      const w = e.a * S, h = e.b * S, yBot = yTop - h, gk = Math.min(gch * S, .45 * Math.min(w, h)) * .707, r = .9;
-      PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'ESTRIBO', .35);
-      L([x0, yTop - r], [x0 + gk, yTop - r - gk], 'ESTRIBO', .35); L([x0 + r, yTop], [x0 + r + gk, yTop - gk], 'ESTRIBO', .35);
-      T(fmtN(e.b, 0), x0 + w + 1.2, (yTop + yBot) / 2, 1.8, 'l', 'm');
-      T(fmtN(e.a, 0), x0 + w / 2, yBot - 1, 1.8, 'c', 't');
-      T(nome, x0 + w / 2, yBot - 3.8, 1.8, 'c', 't');
+  };
+  secs.forEach((s, i) => {
+    const ests = i === 0 ? fechados : [], secW = s.b * S, secH = s.h * S, emPe = s.h > s.b;
+    if (emPe) {      // seção alta: estribos em pé, à direita
+      const lar = ests.map(e => e.b * S + 9);
+      blocos.push({w: secW + 10 + lar.reduce((a, b) => a + b, 0), h: Math.max(secH + 10, ...ests.map(e => e.a * S + 8)), des: (x0, yTop) => {
+        x0 += 4; yTop -= 4; desSecao(s, x0, yTop);
+        let x = x0 + secW + 5; ests.forEach((e, k) => { desEstribo(e, x, yTop, true); x += lar[k]; });
+      }});
+    } else {         // seção larga: estribos deitados, embaixo
+      const alt = ests.map(e => e.b * S + 9);
+      blocos.push({w: Math.max(secW + 10, ...ests.map(e => e.a * S + 12)), h: secH + 10 + alt.reduce((a, b) => a + b, 0), des: (x0, yTop) => {
+        x0 += 4; yTop -= 4; desSecao(s, x0, yTop);
+        let y = yTop - secH - 6; ests.forEach((e, k) => { desEstribo(e, x0, y, false); y -= alt[k]; });
+      }});
+    }
+  });
+  for (const e of g.estribos) {
+    if (!e.a || !e.b || !ehGrampo(e)) continue;
+    const gch = e.gancho || 5, nome = nomeE(e);
+    const lg = g.secao ? Math.min(...g.secao) - 2 * cob : Math.max(4, e.C - 2 * gch);
+    blocos.push({w: Math.max(lg * S + 8, 24), h: 12, des: (x0, yTop) => {
+      x0 += 3; const y = yTop - 3.5, w = lg * S, gk = Math.min(gch * S * .707, .2 * w), r = .8;
+      const gancho = s => { const cx = s > 0 ? x0 : x0 + w, cy = y - r, pts = [];
+        for (let i = 0; i <= 6; i++) { const t = Math.PI / 2 + i / 6 * 3 * Math.PI / 4; pts.push([cx + s * Math.cos(t) * r, cy + Math.sin(t) * r]); }
+        const u = pts[pts.length - 1]; pts.push([u[0] + s * gk * .707, u[1] - gk * .707]); return pts; };
+      PL([...gancho(1).reverse(), ...gancho(-1)], false, 'ESTRIBO', .35);
+      T(fmtN(lg, 0), x0 + w / 2, y + .7, 1.7, 'c', 'b');
+      T(nome, x0, y - gk - 1.6, 1.8, 'l', 't');
     }});
   }
   // ---------------------------------------------------------------- direita: vista 1:50
@@ -2495,7 +2515,7 @@ function painelPilar(g, cob = 2.5) {
   blocos.forEach((b, i) => { const c = yy[0] <= yy[1] ? 0 : 1; lado[i] = c; yy[c] += b.h + 3; larg[c] = Math.max(larg[c], b.w); });
   colX[1] = xG + larg[0] + 3;
   blocos.forEach((b, i) => { const c = lado[i]; b.des(colX[c], yc[c]); yc[c] -= b.h + 3; });
-  const xE = colX[1] + larg[1] + 4;                       // início da vista
+  const xE = Math.max(colX[1] + larg[1] + 4, 40);         // início da vista (depois do título das seções)
   const dimB = g.secao ? Math.max(...g.secao) : 30, bw = Math.max(4, dimB / 100 * E);
   const xC = xE + 27, xR = xC + bw, base = g.pisos[0], topo = g.pisos[g.pisos.length - 1];
   const xZ = xR + 6, xB0 = xR + 17, xFim = xB0 + g.longs.length * 12;
