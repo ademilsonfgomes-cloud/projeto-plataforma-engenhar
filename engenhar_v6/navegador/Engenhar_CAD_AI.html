@@ -2149,14 +2149,14 @@ function painelPilar(g, cob = 2.5) {
   const fd = d => fmtN(d, d % 1 ? 1 : 0);
   const qtd = pos => { const p = g.posicoes.find(p_ => p_.pos === pos); return p ? p.q : null; };
   // ---------------------------------------------------------------- esquerda: seções 1:10, estribos e quadro
-  const S = 1, blocos = [];
+  const S = .4, blocos = [];            // seções e estribos em 1:25 (0,4 mm por cm) em todos os pilares
   for (const s of g.secoes) if (s.b && s.h) blocos.push({w: s.b * S + 10, h: s.h * S + 13, des: (x0, yTop) => {
     x0 += 4; yTop -= 4;
     const w = s.b * S, h = s.h * S, yBot = yTop - h, c = cob * S;
     PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35, CINZA);
     PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .3);
     { const gk = Math.min(1.8, .3 * Math.min(w, h)), r = .6; L([x0 + c, yTop - c - r], [x0 + c + gk, yTop - c - r - gk], 'ESTRIBO', .3); L([x0 + c + r, yTop - c], [x0 + c + r + gk, yTop - c - gk], 'ESTRIBO', .3); }
-    for (const br of s.barras) C([x0 + br.x * S, yBot + br.y * S], Math.max(.45, br.d * S / 2), true);
+    for (const br of s.barras) C([x0 + br.x * S, yBot + br.y * S], Math.max(.32, br.d * S / 2), true);
     cota([x0, yTop], [x0 + w, yTop], 2, fmtN(s.b, 0));
     cota([x0, yBot], [x0, yTop], -2, fmtN(s.h, 0));
     T(`CORTE ${s.corte}-${s.corte}`, x0 + w / 2, yBot - 1.8, 1.8, 'c', 't', 0, true);
@@ -2168,7 +2168,7 @@ function painelPilar(g, cob = 2.5) {
     const nome = `${q != null ? q + ' ' : ''}N${e.pos} Ø${fd(e.diam)} C=${e.C}`;
     if (grampo) {
       const lg = g.secao ? Math.min(...g.secao) - 2 * cob : Math.max(4, e.C - 2 * gch);
-      blocos.push({w: Math.max(lg * S + 8, 30), h: 12, des: (x0, yTop) => {
+      blocos.push({w: Math.max(lg * S + 8, 24), h: 12, des: (x0, yTop) => {
         x0 += 3; const y = yTop - 3.5, w = lg * S, gk = Math.min(gch * S * .707, .2 * w), r = .8;
         const gancho = s => { const cx = s > 0 ? x0 : x0 + w, cy = y - r, pts = [];
           for (let i = 0; i <= 6; i++) { const t = Math.PI / 2 + i / 6 * 3 * Math.PI / 4; pts.push([cx + s * Math.cos(t) * r, cy + Math.sin(t) * r]); }
@@ -2179,7 +2179,7 @@ function painelPilar(g, cob = 2.5) {
       }});
       continue;
     }
-    blocos.push({w: Math.max(e.a * S + 10, 30), h: e.b * S + 9, des: (x0, yTop) => {
+    blocos.push({w: Math.max(e.a * S + 10, 24), h: e.b * S + 9, des: (x0, yTop) => {
       x0 += 1; yTop -= 1;
       const w = e.a * S, h = e.b * S, yBot = yTop - h, gk = Math.min(gch * S, .45 * Math.min(w, h)) * .707, r = .9;
       PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'ESTRIBO', .35);
@@ -2202,7 +2202,7 @@ function painelPilar(g, cob = 2.5) {
   const zmin = Math.min(...niveis) - .1, zmax = Math.max(...niveis) + .1, Y = z => (z - zmin) * E, hE = Y(zmax);
   const xG = 0;
   const yc = [hE - 8, hE - 8];
-  T('SEÇÕES E ESTRIBOS  1:10', xG, hE - 1, 2, 'l', 't', 0, true);
+  T('SEÇÕES E ESTRIBOS  1:25', xG, hE - 1, 2, 'l', 't', 0, true);
   const larg = [0, 0], colX = [xG, xG];
   // duas colunas: a 2ª começa logo depois da mais larga peça da 1ª
   const lado = blocos.map(() => 0), yy = [0, 0];
