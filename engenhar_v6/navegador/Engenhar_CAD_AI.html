@@ -488,6 +488,9 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
 <div class="wrap">
 <aside><nav><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e fundação</span></button><button class="tool" data-tab="prancha" title="Prancha de locação dos pilares"><svg viewBox="0 0 24 24"><path d="M6 2v20 M18 2v20 M2 6h20 M2 18h20 M4 4h4v4H4z M16 16h4v4h-4z"/></svg><span>Planta de locação</span></button><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav></aside>
 <main>
+<div id="fluxoBar" class="panel" hidden style="margin:0 0 12px;border-color:#397a7c;background:#16333a;position:sticky;top:48px;z-index:4">
+ <div class="bar" style="margin:0"><span>Organizando <b id="fxNome"></b> <span class="mut" id="fxRec"></span></span><span style="flex:1"></span>
+  <button class="b pri" id="fxOk">✓ Marcar como conferido</button><button class="b" id="fxProx">Próximo arquivo ›</button><button class="b" id="fxVolta">Voltar aos arquivos</button></div></div>
 
 <section id="cargas" class="on">
  <div id="drop">
@@ -556,9 +559,10 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
 
 <section id="arquivos">
  <div class="panel"><div class="bar"><b style="font-size:16px">Arquivos em trabalho</b><span class="mut" id="aqInfo"></span><span style="flex:1"></span>
-  <button class="b pri" id="aqUsar">Abrir todos na obra</button><button class="b" id="aqLimpar">Remover todos</button></div>
+  <button class="b pri" id="aqUsar">Organizar o próximo ›</button><button class="b" id="aqLimpar">Remover todos</button></div>
   <p class="mut" style="margin:6px 0 0">Todo DWG/DXF que você manda fica guardado aqui, neste computador, com o que o programa reconheceu nele.
-   Dá para baixar o original, abrir de novo na obra ou remover. Ao abrir um projeto salvo, os arquivos guardados entram sozinhos.</p></div>
+   Trabalhe um de cada vez: <b>Organizar</b> monta as pranchas daquele arquivo com o carimbo; confira, edite e marque <b>✓ Conferido</b>.
+   Os outros não mudam. No fim, "PDF da obra" na barra de cima junta tudo, na ordem do projeto.</p></div>
  <div class="panel" id="aqLista"></div>
 </section>
 <section id="projeto">
@@ -3253,7 +3257,7 @@ function estadoProjeto() {
   for (const it of OBRA.itens) itens[chaveItem(it)] = {tipo: it.tipo, manualTipo: !!it.manualTipo, nivel: it._nivelManual ? it.nivel : null, modo: it._modoManual ? it.modo : null,
     titulo: it.titulo || '', incluir: it.incluir !== false, escala: it.escala ?? null};
   const ordem = OBRA.manual && ordemManual ? ordemManual.map(id => { const it = itensDaObra().find(x => x.id === id); return it ? (it.virtual ? 'locacao' : chaveItem(it)) : null; }).filter(Boolean) : null;
-  return {projeto: ST.projeto, arquivos: ST.arquivos, atual: ST.atual, ajustes: ST.ajustes || {}, lajes: ST.lajes || {},
+  return {projeto: ST.projeto, arquivos: ST.arquivos, atual: ST.atual, ajustes: ST.ajustes || {}, lajes: ST.lajes || {}, status: ST.status || {},
     obra: {itens: PEND && !OBRA.itens.length ? PEND.itens : itens, ordem: PEND && !OBRA.itens.length ? PEND.ordem : ordem, locacao: locacaoNaObra, dwgs: Object.keys(OBRA.dwgs).length ? OBRA.dwgs : (PEND ? PEND.dwgs : {})}};
 }
 function idProjeto(p) { return `${(p.cliente || '').trim().toUpperCase()}|${(p.obra || '').trim().toUpperCase()}`; }
@@ -3276,7 +3280,7 @@ function salvarProjeto(baixar = true) {
 }
 function aplicaProjeto(dados) {
   aplicando = true;
-  ST.projeto = {...dados.projeto}; ST.arquivos = dados.arquivos || {}; ST.atual = dados.atual || null; ST.ajustes = dados.ajustes || {}; ST.lajes = dados.lajes || {};
+  ST.projeto = {...dados.projeto}; ST.arquivos = dados.arquivos || {}; ST.atual = dados.atual || null; ST.ajustes = dados.ajustes || {}; ST.lajes = dados.lajes || {}; ST.status = dados.status || {};
   save();
   OBRA.itens = []; OBRA.manual = false; ordemManual = null; OBRA.dwgs = {}; OBRA_LAJES.clear(); _cacheConj.clear();
   PISOS.votos = {}; PISOS.nomes = {}; PISOS.lista = [];
@@ -3644,23 +3648,65 @@ async function renderArquivos() {
   try { L = await IDB.todos(); } catch (e) { $('#aqLista').innerHTML = `<p style="color:var(--err)">Não foi possível acessar os arquivos guardados: ${esc(e.message || e)}</p>`; return; }
   L.sort((a, b) => b.recebido - a.recebido);
   const total = L.reduce((s, a) => s + (a.size || 0), 0);
-  $('#aqInfo').textContent = L.length ? `${L.length} arquivo(s) · ${tamanho(total)}` : '';
+  const ord = ordemDosArquivos(L.map(a => a.nome)); L.sort((a, b) => ord.indexOf(a.nome) - ord.indexOf(b.nome));
+  const nOk = L.filter(a => (ST.status || {})[a.nome] === 'conferido').length;
+  $('#aqInfo').textContent = L.length ? `${L.length} arquivo(s) · ${tamanho(total)} · ${nOk} de ${L.length} conferidos` : '';
   $('#aqLista').innerHTML = L.length ? `<table class="lt" style="width:100%"><thead><tr><th>Arquivo</th><th>Reconhecido como</th><th>Tamanho</th><th>Recebido em</th><th></th></tr></thead><tbody>` +
-    L.map(a => `<tr data-n="${esc(a.nome)}"><td><b>${esc(a.nome)}</b>${OBRA.dwgs[a.nome] || (cur() && cur().nome === a.nome) ? ' <span class="conf c-hi">na obra</span>' : ''}</td><td>${esc(a.recon || '')}</td>
+    L.map(a => { const s = situacao(a.nome); return `<tr data-n="${esc(a.nome)}"><td><b>${esc(a.nome)}</b> <span class="conf ${s[1]}">${s[0]}</span></td><td>${esc(a.recon || '')}</td>
       <td>${tamanho(a.size || 0)}</td><td>${new Date(a.recebido).toLocaleString('pt-BR')}</td>
-      <td style="white-space:nowrap"><button class="b" data-aq="usar">Abrir na obra</button><button class="b" data-aq="baixar">Baixar</button><button class="b" data-aq="del">Remover</button></td></tr>`).join('') + '</tbody></table>'
+      <td style="white-space:nowrap"><button class="b pri" data-aq="org">${(ST.vistos || {})[a.nome] ? 'Ver e editar' : 'Organizar'}</button><button class="b" data-aq="ok">${s[0] === 'conferido' ? 'Desmarcar' : '✓ Conferido'}</button><button class="b" data-aq="baixar">Baixar</button><button class="b" data-aq="del">Remover</button></td></tr>`; }).join('') + '</tbody></table>'
     : '<p class="mut">Nenhum arquivo ainda. Arraste os DWG/DXF da obra para qualquer lugar da janela.</p>';
 }
 const arquivoDe = a => new File([a.blob], a.nome, {lastModified: a.mod || a.recebido});
+// ---------------------------------------------------------------- fluxo de trabalho: um arquivo de cada vez
+let arqAtual = null;
+function situacao(nome) {
+  if ((ST.status || {})[nome] === 'conferido') return ['conferido', 'c-hi'];
+  if ((ST.vistos || {})[nome]) return ['organizado', 'c-md'];
+  return ['novo', 'c-lo'];
+}
+function ordemDosArquivos(nomes) {      // planta de cargas primeiro, depois na ordem das pranchas da obra
+  const lista = ordemFinal(), pos = n => { if (ST.arquivos[n]) return -1; const i = lista.findIndex(it => it.arquivo === n || (it.base && it.base.arquivo === n)); return i < 0 ? 1e6 : i; };
+  return [...nomes].sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
+}
+function fluxoBar() {
+  $('#fluxoBar').hidden = !arqAtual; if (!arqAtual) return;
+  $('#fxNome').textContent = arqAtual;
+  const ok = (ST.status || {})[arqAtual] === 'conferido';
+  $('#fxRec').textContent = ok ? '· conferido' : '';
+  $('#fxOk').textContent = ok ? '✓ Conferido' : '✓ Marcar como conferido';
+}
+async function organizaArquivo(nome) {
+  arqAtual = nome; ST.vistos ??= {}; ST.vistos[nome] = true; save(); fluxoBar();
+  if (ST.arquivos[nome]) { ST.atual = nome; save(); renderCargas(); vaiPara('prancha'); return; }     // mapa de cargas: locação na prancha
+  if (!OBRA.itens.some(it => it.arquivo === nome)) { const a = await IDB.get(nome); if (a) await carregaObra([arquivoDe(a)], {guardar: false}); }
+  vaiPara('obra');
+  const fs_ = folhasDaObra();
+  const i = fs_.findIndex(f => {
+    if (f.it && f.it.arquivo === nome && !f.conj) return true;
+    if (!f.conj) return false;
+    const pk = empacotaConjunto(f.conj); if (!pk) return f.conj.some(it => it.arquivo === nome);
+    return pk.folhas[f.idx].some(o => (o.g._it && o.g._it.arquivo === nome)) || (f.conj[0].modo === 'redesenhar' && f.conj.some(it => it.arquivo === nome));
+  });
+  if (i >= 0) { edSel = null; verFolhaN(i); }
+  $('#wsLabel').textContent = `Organizando ${nome}: confira, ajuste e marque como conferido.`;
+}
 function iniciaArquivos() {
   $('#aqLista').addEventListener('click', async e => {
     const b = e.target.closest('[data-aq]'); if (!b) return;
     const n = b.closest('tr').dataset.n, a = await IDB.get(n); if (!a) return;
     if (b.dataset.aq === 'baixar') download(a.nome, a.blob);
-    if (b.dataset.aq === 'usar') { await carregaObra([arquivoDe(a)], {guardar: false}); renderArquivos(); }
+    if (b.dataset.aq === 'org') await organizaArquivo(n);
+    if (b.dataset.aq === 'ok') { ST.status ??= {}; ST.status[n] = ST.status[n] === 'conferido' ? '' : 'conferido'; save(); renderArquivos(); }
     if (b.dataset.aq === 'del' && confirm(`Remover ${a.nome} dos arquivos em trabalho?`)) { await IDB.del(n); renderArquivos(); }
   });
-  $('#aqUsar').onclick = async () => { const L = await IDB.todos(); if (!L.length) return; await carregaObra(L.map(arquivoDe), {guardar: false}); };
+  $('#aqUsar').onclick = async () => { const L = await IDB.todos(); if (!L.length) return; const ord = ordemDosArquivos(L.map(a => a.nome));
+    const prox = ord.find(n => (ST.status || {})[n] !== 'conferido') || ord[0]; await organizaArquivo(prox); };
+  $('#fxOk').onclick = () => { if (!arqAtual) return; ST.status ??= {}; ST.status[arqAtual] = 'conferido'; save(); fluxoBar(); $('#wsLabel').textContent = `${arqAtual}: conferido.`; };
+  $('#fxProx').onclick = async () => { const L = await IDB.todos(), ord = ordemDosArquivos(L.map(a => a.nome)), i = ord.indexOf(arqAtual);
+    const prox = [...ord.slice(i + 1), ...ord.slice(0, i)].find(n => (ST.status || {})[n] !== 'conferido');
+    if (prox) await organizaArquivo(prox); else { arqAtual = null; fluxoBar(); vaiPara('arquivos'); $('#wsLabel').textContent = 'Todos os arquivos conferidos. Gere o PDF da obra.'; } };
+  $('#fxVolta').onclick = () => { arqAtual = null; fluxoBar(); vaiPara('arquivos'); };
   $('#aqLimpar').onclick = async () => { if (!confirm('Remover todos os arquivos guardados neste computador? (os projetos salvos continuam)')) return; for (const a of await IDB.todos()) await IDB.del(a.nome); renderArquivos(); };
 }
 async function carregaGuardados(nomes) {     // ao abrir um projeto: pega os DWG que já estão guardados
@@ -3707,9 +3753,9 @@ async function carregaObra(files, opc = {}) {
     else try { const a = await IDB.get(l.nome); if (a && a.recon !== l.recon) { a.recon = l.recon; await IDB.put(a); } } catch {}
   }
   const resumo = `${files.length - erros.length} de ${files.length} desenhos lidos` + (lidosCargas.length ? ` · planta de cargas: ${lidosCargas.join(', ')}` : '') + ` · ${lidosObra} prancha(s) da obra`;
-  $('#upl').innerHTML = `<b>${esc(resumo)}</b>` + listaLidos(lidos, erros) + (opc.guardar !== false ? '<div class="mut" style="margin-top:6px">Os arquivos ficaram guardados em "Arquivos em trabalho" (coluna da esquerda).</div>' : '');
+  $('#upl').innerHTML = `<b>${esc(resumo)}</b>` + listaLidos(lidos, erros) + (opc.guardar !== false ? '<div class="mut" style="margin-top:6px">Os arquivos ficaram guardados em "Arquivos em trabalho": abra lá e organize um de cada vez.</div>' : '');
+  if (opc.guardar !== false && lidosObra && !opc.ficar) { vaiPara('arquivos'); $('#wsLabel').textContent = `${lidos.length} arquivo(s) recebido(s): clique em "Organizar" em cada um.`; renderArquivos(); }
   if (lidosCargas.length) renderCargas();
-  if (lidosObra && !lidosCargas.length) vaiPara('obra');
   $('#oMsg').innerHTML = avisosPj.map(e => `<div style="color:var(--warn)">${esc(e)}</div>`).join('') + `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
   $('#oMsg').innerHTML += listaLidos(lidos, []);
   renderObra();
@@ -3987,8 +4033,8 @@ function iniciaAbaObra() {
     const f = folhasDaObra()[verIdx] || folhasDaObra().find(x => x.ctx.arquivo === tit); if (!f) return;
     download(`${f.ctx.arquivo}.dxf`, dxfDaFolha(montaFolha(f)));
   };
-  $('#oFiles').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
-  $('#oDir').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
+  $('#oFiles').onchange = e => { carregaObra([...e.target.files], {ficar: true}); e.target.value = ''; };
+  $('#oDir').onchange = e => { carregaObra([...e.target.files], {ficar: true}); e.target.value = ''; };
   const dz = $('#oDrop');
   ['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, () => dz.classList.remove('over')));
