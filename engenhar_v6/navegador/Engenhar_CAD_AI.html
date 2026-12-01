@@ -693,7 +693,7 @@ function sheetSVG(sh) {
     const sw = p.lw || LW[p.L] || .2, dash = DASH[p.L] ? ` stroke-dasharray="${DASH[p.L].join(' ')}"` : '';
     if (p.k === 'img') { out.push(`<image href="${p.src}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"/>`); continue; }
     if (p.k === 'line') out.push(`<line x1="${p.a[0].toFixed(2)}" y1="${p.a[1].toFixed(2)}" x2="${p.b[0].toFixed(2)}" y2="${p.b[1].toFixed(2)}" stroke="#000" stroke-width="${sw}"${dash}/>`);
-    else if (p.k === 'pl') out.push(`<polygon points="${p.pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ')}" fill="${p.fill ? (p.fill === true ? '#000' : p.fill) : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
+    else if (p.k === 'pl') out.push(`<polygon points="${p.pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ')}" fill="${p.fill ? (p.fill === true ? '#000' : p.fill) : 'none'}" stroke="${p.semBorda ? 'none' : '#000'}" stroke-width="${sw}"${dash}/>`);
     else if (p.k === 'circ') out.push(`<circle cx="${p.c[0].toFixed(2)}" cy="${p.c[1].toFixed(2)}" r="${p.r.toFixed(2)}" fill="${p.fill ? '#000' : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
     else {
       const [bx, by] = textBase({...p, ha: 'l'}, 0), anchor = {l: 'start', c: 'middle', r: 'end'}[p.ha || 'l'];
@@ -1032,6 +1032,11 @@ function hatchLines(loops, dl, out, mk) {
 const MT_ATTACH = {1: ['l', 't'], 2: ['c', 't'], 3: ['r', 't'], 4: ['l', 'm'], 5: ['c', 'm'], 6: ['r', 'm'], 7: ['l', 'b'], 8: ['c', 'b'], 9: ['r', 'b']};
 const TX_H = {0: 'l', 1: 'c', 2: 'r', 3: 'l', 4: 'c', 5: 'l'}, TX_V = {0: 'b', 1: 'b', 2: 'm', 3: 't'};
 
+const CINZAS = {8: '#808080', 9: '#c0c0c0', 250: '#333333', 251: '#505050', 252: '#696969', 253: '#828282', 254: '#bebebe', 255: '#ffffff'};
+function corPreench(e, c) {      // hachura cheia: cor verdadeira (RGB) quando houver; cinzas ficam cinza; demais cores em preto
+  if (typeof e.color === 'number' && e.color >= 0 && e.color < 16777215 && e.colorIndex !== 256 && e.colorIndex !== 0) return '#' + e.color.toString(16).padStart(6, '0');
+  return CINZAS[c] || true;
+}
 function renderEnts(info, ents, M0 = I, opts = {}) {
   const P = [], maxN = opts.max || 400000;
   const layerOf = n => info.layers[n] || {};
@@ -1049,7 +1054,7 @@ function renderEnts(info, ents, M0 = I, opts = {}) {
       if (!e || !visivel(e)) continue;
       const c = corDe(e, herd), lw = PENAS[c] || .18;
       const line = (a, b) => P.push({k: 'line', a: apM(M, ...a), b: apM(M, ...b), L: 'DES', c, lw});
-      const pl = (pts, closed, fill) => { if (pts.length > 1) P.push({k: 'pl', pts: pts.map(q => apM(M, ...q)), closed, fill: fill ? true : false, L: 'DES', c, lw}); };
+      const pl = (pts, closed, fill) => { if (pts.length > 1) P.push({k: 'pl', pts: pts.map(q => apM(M, ...q)), closed, fill: fill ? corPreench(e, c) : false, semBorda: !!fill, L: 'DES', c, lw}); };
       switch (e.type) {
         case 'LINE': line([e.startPoint.x, e.startPoint.y], [e.endPoint.x, e.endPoint.y]); break;
         case 'ARC': pl(arcPts(e.center.x, e.center.y, e.radius, e.startAngle, e.endAngle), false); break;
@@ -1170,17 +1175,19 @@ const KEYWORDS = {
   BALDRAME: [K('\\bbaldrames?\\b', 12), K('\\bvigas? de fundacao\\b', 12), K('\\bcintas?\\b', 5), K('\\bvb ?\\d+', 2)],
   ARRIMO: [K('\\barrimo\\b', 14), K('\\bcortina\\b', 10), K('\\bmuro\\b', 5), K('\\bcontencao\\b', 8)],
   LAJE_PISO: [K('\\bradier\\b', 14), K('\\blaje de piso\\b', 12), K('\\bcontrapiso\\b', 4), K('\\bpiso\\b', 2)],
-  PILARES: [K('\\bpilares\\b', 9), K('\\bpilar\\b', 4), K('\\blances?\\b', 5), K('\\barranque\\b', 4), K('(armacao|detalhamento) (dos |de )?pilares', 14), K('\\bpilar(es)? - ', 4)],
-  FORMA: [K('\\bformas?\\b', 10), K('\\bplanta de formas?\\b', 14), K('\\bformas? do\\b', 8), K('\\bcorte [a-z]-[a-z]\\b', 2)],
-  VIGAS: [K('\\bvigas\\b', 7), K('(armacao|detalhamento) (das |de )?vigas', 14), K('\\bestribos?\\b', 2)],
-  LAJE: [K('\\blajes?\\b', 6), K('(armacao|detalhamento) (das |de )?lajes?', 14), K('\\b(armadura|armacao) (positiva|negativa)\\b', 10), K('\\bpositiva\\b', 3), K('\\bnegativa\\b', 3)],
+  PILARES: [K('\\bpilares que nascem\\b', 14), K('\\bquadro de pilares\\b', 10), K('\\bpilares\\b', 9), K('\\bpilar\\b', 4), K('\\blances?\\b', 5), K('\\barranque\\b', 4), K('(armacao|detalhamento) (dos |de )?pilares', 14), K('\\bpilar(es)? - ', 4)],
+  FORMA: [K('\\bsuperficie total\\b', 8), K('^formas$', 6), K('\\bformas?\\b', 10), K('\\bplanta de formas?\\b', 14), K('\\bformas? do\\b', 8), K('\\bcorte [a-z]-[a-z]\\b', 2)],
+  VIGAS: [K('\\bdesenho de vigas\\b', 14), K('\\bescala vigas\\b', 6), K('\\bvigas\\b', 7), K('(armacao|detalhamento) (das |de )?vigas', 14), K('\\bestribos?\\b', 2)],
+  LAJE: [K('\\bdesenho de lajes\\b', 14), K('\\blajes?\\b', 6), K('(armacao|detalhamento) (das |de )?lajes?', 14), K('\\b(armadura|armacao) (positiva|negativa)\\b', 10), K('\\bpositiva\\b', 3), K('\\bnegativa\\b', 3)],
   ESCADA: [K('\\bescadas?\\b', 12), K('\\bdegraus?\\b', 4), K('\\bpatamar\\b', 4), K('\\brampa\\b', 4)],
   DETALHES: [K('\\bdetalhes?\\b', 5), K('\\bnotas gerais\\b', 10), K('\\bresumo (de|do) aco\\b', 8), K('\\bquadro de\\b', 3), K('\\bespecificac', 4), K('\\bcaixa de passagem\\b', 4)],
 };
 const SIGNALS = {VIGAS: [[/^v ?\d+[a-z]?\b.*\d+ ?x ?\d+/, .6, 12], [/^\d+ ?n ?\d+/, .25, 6]], LAJE: [[/c ?\/ ?\d+/, .25, 8]],
   FORMA: [[/^l ?\d+[a-z]?\b.*h ?= ?\d+/, .8, 10], [/^p ?\d+[a-z]?\b ?\(?\d+ ?x ?\d+/, .4, 8]], PILARES: [[/\blance\b/, 1, 6]], ESTACAS: [[/\bestaca\b/, .5, 5]], BLOCOS: [[/^b ?\d+\b/, .4, 6]]};
-const LAYER_HINTS = {LOCACAO: [/loca/, /eixo/], ESTACAS: [/estaca/, /tubul/], BLOCOS: [/bloco/, /sapata/], BALDRAME: [/baldrame/], PILARES: [/pilar/],
-  FORMA: [/forma/], VIGAS: [/viga/, /ferro/, /arma/], LAJE: [/laje/], ESCADA: [/escada/]};
+const LAYER_HINTS = {LOCACAO: [/loca/, /eixo/], ESTACAS: [/estaca/, /tubul/], BLOCOS: [/bloco/, /sapata/], BALDRAME: [/baldrame/],
+  PILARES: [/^pilares?$/, /^corte /, /dados dos pilares/, /quadro de pilares/],
+  FORMA: [/forma/, /^vig faces/, /^vig int/, /^vig dim/, /^pilar hach/, /^lj (nerv|simb|cont|hach|ref)/],
+  VIGAS: [/^vigas?$/, /ferro/, /^ele /, /^sec cont vig/, /armacao de vigas/], LAJE: [/^lajes?$/, /^lj arm/, /armacao de lajes?/], ESCADA: [/escada/]};
 const OVERRIDES = [[/\bescadas?\b/, 'ESCADA', ['LAJE', 'FORMA', 'VIGAS', 'DETALHES']], [/\b(baldrames?|vigas? de fundacao|cintas?)\b/, 'BALDRAME', ['VIGAS', 'FORMA', 'BLOCOS']],
   [/\b(arrimo|cortina|contencao)\b/, 'ARRIMO', ['VIGAS', 'FORMA', 'DETALHES', 'LAJE']], [/\b(radier|laje de piso)\b/, 'LAJE_PISO', ['LAJE', 'FORMA']],
   [/\bloca(cao|coes)\b.*\b(pilares|estacas|eixos)\b/, 'LOCACAO', ['PILARES', 'ESTACAS', 'BLOCOS']]];
@@ -1203,18 +1210,18 @@ function normTxt(s) {
 }
 function coletaTextos(info, ents) {
   const out = [], vistos = new Set();
-  const push = (t, h, src, layer) => { const n = normTxt(t); if (n) out.push({t: fixTxt(t), n, h: h || 0, src, layer: layer || ''}); };
+  const push = (t, h, src, layer, p) => { const n = normTxt(t); if (n) out.push({t: fixTxt(t), n, h: h || 0, src, layer: layer || '', x: p ? p.x : 0, y: p ? p.y : 0}); };
   for (const e of ents) {
-    if (out.length > 30000) break;
-    if (e.type === 'TEXT') push(e.text, e.textHeight, 'ent', e.layer);
-    else if (e.type === 'MTEXT') push(mtextPlain(String(e.text || '').replace(/\\P/g, ' ')), e.textHeight, 'ent', e.layer);
+    if (out.length > 40000) break;
+    if (e.type === 'TEXT') push(e.text, e.textHeight, 'ent', e.layer, e.startPoint);
+    else if (e.type === 'MTEXT') push(mtextPlain(String(e.text || '').replace(/\\P/g, ' ')), e.textHeight, 'ent', e.layer, e.insertionPoint);
     else if (e.type === 'INSERT') {
       const sy = Math.abs(e.yScale || 1);
-      for (const a of e.attribs || []) push((a.text || {}).text, (a.text || {}).textHeight, 'attrib', a.layer);
+      for (const a of e.attribs || []) push((a.text || {}).text, (a.text || {}).textHeight, 'attrib', a.layer, (a.text || {}).startPoint || e.insertionPoint);
       if (vistos.has(e.name)) continue; vistos.add(e.name);
       for (const be of (info.blocks[e.name] || {}).entities || []) {
-        if (be.type === 'TEXT') push(be.text, (be.textHeight || 0) * sy, 'block', be.layer);
-        else if (be.type === 'MTEXT') push(mtextPlain(String(be.text || '').replace(/\\P/g, ' ')), (be.textHeight || 0) * sy, 'block', be.layer);
+        if (be.type === 'TEXT') push(be.text, (be.textHeight || 0) * sy, 'block', be.layer, e.insertionPoint);
+        else if (be.type === 'MTEXT') push(mtextPlain(String(be.text || '').replace(/\\P/g, ' ')), (be.textHeight || 0) * sy, 'block', be.layer, e.insertionPoint);
       }
     }
   }
@@ -1222,10 +1229,21 @@ function coletaTextos(info, ents) {
 }
 function titulosDe(T) {
   const hs = T.map(o => o.h).filter(h => h > 0).sort((a, b) => a - b), med = hs.length ? hs[Math.floor(hs.length / 2)] : 0;
-  const st = /^(planta|armacao|armadura|detalhamento|detalhe|forma|locacao|corte|estacas?|blocos?|sapatas?|pilares|vigas|lajes?|escada|baldrame|arrimo|cortina|radier|notas)\b/;
+  const st = /^(desenho|planta|armacao|armadura|detalhamento|detalhe|forma|locacao|corte|estacas?|blocos?|sapatas?|pilares|vigas|lajes?|escada|baldrame|arrimo|cortina|radier|notas)\b/;
   return T.filter(o => o.src === 'attrib' || (med > 0 && o.h >= 1.8 * med) || (st.test(o.n) && o.n.length <= 90));
 }
+// Assinaturas de programas (CYPECAD): combinação de camadas e textos que só aquele tipo de prancha tem
+function assinatura(T, layersN) {
+  const tem = rx => layersN.some(l => rx.test(l)), conta = rx => layersN.filter(l => rx.test(l)).length, txt = rx => T.some(o => rx.test(o.n));
+  if (tem(/^corte pilar/) || tem(/^corte pisos/)) return 'PILARES';
+  if (conta(/^ele /) >= 3 && txt(/\bdesenho de vigas\b/)) return 'VIGAS';
+  if (tem(/^vig faces/) && tem(/^pilar hach/) && (txt(/^formas$/) || txt(/\bsuperficie total\b/))) return 'FORMA';
+  if (tem(/^lj arm/) && txt(/\bdesenho de lajes\b|\barmadura (positiva|negativa)\b/)) return 'LAJE';
+  return null;
+}
 function classificar(T, nomeArq, layersN) {
+  const sig = assinatura(T, layersN);
+  if (sig) { classificar.ultimo = 'assinatura ' + sig; return {tipo: sig, conf: .95}; }
   const tit = [...new Set(titulosDe(T).map(o => o.n))], outros = [...new Set(T.map(o => o.n))].slice(0, 5000);
   const fn = normTxt(nomeArq.replace(/\.\w+$/, '').replace(/-/g, ' '));
   const sc = {};
@@ -1239,26 +1257,97 @@ function classificar(T, nomeArq, layersN) {
   for (const [k, sigs] of Object.entries(SIGNALS)) for (const [rx, w, cap] of sigs) sc[k] += Math.min(T.filter(o => rx.test(o.n)).length * w, cap);
   for (const [k, rxs] of Object.entries(LAYER_HINTS)) for (const l of layersN) if (rxs.some(rx => rx.test(l))) sc[k] += 2;
   const rank = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+  classificar.ultimo = rank.slice(0, 4).map(([k, v]) => k + ':' + Math.round(v)).join(' ');
   let [topK, topV] = rank[0]; const second = rank[1] ? rank[1][1] : 0;
   const tstr = [...tit, fn];
   for (const [rx, alvo, sobre] of OVERRIDES) if (sobre.includes(topK) && topV >= 12 && tstr.some(s => rx.test(s))) return {tipo: alvo, conf: .9};
   if (topV < 12 || (second > 0 && topV < 1.25 * second)) return {tipo: 'A_CLASSIFICAR', conf: topV < 12 ? 0 : Math.min(.49, topV / (topV + second))};
   return {tipo: topK, conf: Math.min(.99, topV / (topV + second || 1))};
 }
+function nivelRx(s) {
+  const mc = s.match(/\bcobertura (?:d[aeo]s? )?(.+)$/);
+  if (mc) { const base = nivelRx(mc[1]); if (base && base[0] < 900) return [base[0] + 0.5, 'Cobertura ' + base[1], 'COB' + base[2]]; }
+  for (const [rx, f] of LEVEL_RX) { const m = s.match(rx); if (m) return f(m); }
+  return null;
+}
 function nivelDe(T, nomeArq) {
   const find = strs => { const cnt = {}, found = {};
-    for (const s of strs) for (const [rx, f] of LEVEL_RX) { const m = s.match(rx); if (m) { const lv = f(m); cnt[lv[2]] = (cnt[lv[2]] || 0) + 1; found[lv[2]] = lv; break; } }
+    for (const s of strs) { const lv = nivelRx(s); if (lv) { cnt[lv[2]] = (cnt[lv[2]] || 0) + 1; found[lv[2]] = lv; } }
     const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; return best ? found[best] : null; };
   const lv = find([normTxt(nomeArq.replace(/\.\w+$/, '').replace(/-/g, ' '))]) || find(titulosDe(T).map(o => o.n)) || find(T.slice(0, 3000).map(o => o.n));
   return lv ? {rank: lv[0], nome: lv[1], codigo: lv[2]} : null;
 }
+// Lista de pisos da obra, na ordem de baixo para cima, lida do corte dos pilares do CYPECAD
+// (nomes empilhados em cada pilar). Votos de vários desenhos se somam.
+const PISOS = {votos: {}, nomes: {}, lista: []};
+function lePisos(T) {
+  const N = T.filter(o => /corte nomes das plantas/.test(normTxt(o.layer)) && o.n.length < 60);
+  if (N.length < 2) return false;
+  const h = Math.max(...N.map(o => o.h)), tolX = h * 15, tolY = h * 30;
+  const cols = [];
+  for (const o of [...N].sort((a, b) => b.y - a.y)) {      // pilhas de nomes: perto na horizontal e na vertical
+    let c = cols.find(c => Math.abs(c.x - o.x) < tolX && c.itens.some(q => Math.abs(q.y - o.y) < tolY) && c.itens.every(q => q.n !== o.n));
+    if (!c) cols.push(c = {x: o.x, itens: []});
+    c.itens.push(o); c.x = c.itens.reduce((s_, q) => s_ + q.x, 0) / c.itens.length;
+  }
+  let mudou = false;
+  for (const c of cols) {
+    const seq = c.itens.sort((a, b) => a.y - b.y);
+    seq.forEach(o => { if (!PISOS.nomes[o.n]) { PISOS.nomes[o.n] = o.t.trim(); mudou = true; } });
+    for (let i = 0; i < seq.length; i++) for (let j = i + 1; j < seq.length; j++) {
+      const k = seq[i].n + '\u0001' + seq[j].n; PISOS.votos[k] = (PISOS.votos[k] || 0) + 1; mudou = true;
+    }
+  }
+  if (mudou) {
+    const nomes = Object.keys(PISOS.nomes), v = (a, b) => PISOS.votos[a + '\u0001' + b] || 0;
+    const abaixo = n => nomes.filter(m => m !== n && v(m, n) > v(n, m)).length;
+    PISOS.lista = nomes.sort((a, b) => abaixo(a) - abaixo(b) || /caixa|cx/.test(a) - /caixa|cx/.test(b));
+  }
+  return mudou;
+}
+function codigoPiso(nome) {
+  const w = normTxt(nome).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(x => x && !/^(de|da|do|das|dos|d)$/.test(x));
+  if (!w.length) return 'NIVEL';
+  if (/^f\d+$/.test(w[0])) return w[0].toUpperCase();
+  const pre = w[0] === 'cobertura' ? 'COB' : w[0] === 'piso' ? 'PISO' : '';
+  const r = pre ? w.slice(1) : w;
+  if (r.some(x => x === 'caixa') && r.some(x => x === 'agua')) return pre + 'CXAGUA';
+  const meio = r.length === 1 ? r[0].slice(0, 8) : r.map(x => /^\d+$/.test(x) ? x : x[0]).join('');
+  return (pre + meio).toUpperCase().slice(0, 14) || 'NIVEL';
+}
+// pavimento do desenho: primeiro pela lista de pisos da obra (se houver), senão pelas regras gerais
+function nivelDoItem(it) {
+  if (it.manualTipo && it.nivel !== undefined && it._nivelManual) return it.nivel;
+  const strs = it._lvStrs || [];
+  if (PISOS.lista.length) {
+    const nomes = [...PISOS.lista].sort((a, b) => b.length - a.length), cont = {};
+    for (const [i, s] of strs.entries()) for (const n of nomes) {
+      if (new RegExp('(^|\\b)' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\b|$)').test(s)) { cont[n] = (cont[n] || 0) + (i === 0 ? 1000 : 1); break; }
+    }
+    const best = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0];
+    if (best) { const idx = PISOS.lista.indexOf(best); return {rank: 10 + idx * 10, nome: PISOS.nomes[best], codigo: codigoPiso(PISOS.nomes[best])}; }
+  }
+  return it._nivelAuto || null;
+}
 const FOLHAS = {A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297]};
 const ESCALAS = [1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 500, 1000];
-function detectaMoldura(info, ents, box, unitMm) {
-  if (!box) return null;
-  const area = (box[2] - box[0]) * (box[3] - box[1]), cands = [];
+function encaixaFolha(r, unitMm, hTxt = 0) {   // o retângulo é uma folha A0-A3 numa escala padrão?
+  const w = r[2] - r[0], h = r[3] - r[1]; if (w <= 0 || h <= 0) return null;
+  let best = null;
+  for (const [nm, [sw, sh]] of Object.entries(FOLHAS)) for (const [fw, fh] of [[sw, sh], [sh, sw]]) {
+    const k1 = w / fw, k2 = h / fh; if (Math.abs(k1 - k2) / Math.max(k1, k2) >= 0.02) continue;
+    const k = (k1 + k2) / 2, den = k * unitMm, std = ESCALAS.reduce((b, s) => Math.abs(s - den) < Math.abs(b - den) ? s : b, ESCALAS[0]);
+    const err = Math.abs(std - den) / std;
+    const o = {rect: r, folha: nm, k, retrato: fh > fw, escala: err < 0.03 ? std : null, err};
+    o.nota = (err > 0.01 ? 10 : 0) + (hTxt > 0 ? Math.abs(Math.log(hTxt * unitMm / den / 2.4)) : err);
+    if (!best || o.nota < best.nota) best = o;
+  }
+  return best;
+}
+function retangulos(info, ents) {
+  const cands = [];
   for (const e of ents) {
-    if ((e.type === 'LWPOLYLINE' || e.type === 'POLYLINE2D') && (e.vertices || []).length >= 4 && (e.vertices.length <= 5)) {
+    if ((e.type === 'LWPOLYLINE' || e.type === 'POLYLINE2D') && (e.vertices || []).length >= 4 && e.vertices.length <= 5) {
       const cl = !!(e.flag & 1) || !!(e.flag & 512) || (e.vertices.length === 5 && Math.hypot(e.vertices[0].x - e.vertices[4].x, e.vertices[0].y - e.vertices[4].y) < 1e-6);
       if (!cl) continue;
       const xs = e.vertices.map(v => v.x), ys = e.vertices.map(v => v.y);
@@ -1267,42 +1356,84 @@ function detectaMoldura(info, ents, box, unitMm) {
       const b = primsBox(renderEnts(info, [e], I, {max: 20000})); if (b) cands.push(b);
     }
   }
-  const opts = [];
-  for (const r of cands) {
-    const w = r[2] - r[0], h = r[3] - r[1]; if (w <= 0 || h <= 0 || w * h < 0.7 * area) continue;
-    for (const [nm, [sw, sh]] of Object.entries(FOLHAS)) for (const [fw, fh] of [[sw, sh], [sh, sw]]) {
-      const k1 = w / fw, k2 = h / fh; if (Math.abs(k1 - k2) / Math.max(k1, k2) >= 0.02) continue;
-      const k = (k1 + k2) / 2, den = k * unitMm, std = ESCALAS.reduce((b, s) => Math.abs(s - den) < Math.abs(b - den) ? s : b, ESCALAS[0]);
-      opts.push([Math.abs(std - den) / std > 0.01 ? 1 : 0, -(w * h), {rect: r, folha: nm, k, retrato: fh > fw, escala: Math.abs(std - den) / std < 0.03 ? std : null}]);
-    }
+  return cands;
+}
+function detectaMoldura(info, ents, box, unitMm, hTxt = 0) {        // uma prancha só (moldura ≥ 70% do desenho)
+  if (!box) return null;
+  const area = (box[2] - box[0]) * (box[3] - box[1]), opts = [];
+  for (const r of retangulos(info, ents)) {
+    if ((r[2] - r[0]) * (r[3] - r[1]) < 0.7 * area) continue;
+    const o = encaixaFolha(r, unitMm, hTxt); if (o) opts.push([o.err > 0.01 ? 1 : 0, -(r[2] - r[0]) * (r[3] - r[1]), o]);
   }
   opts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return opts.length ? opts[0][2] : null;
 }
+function detectaMolduras(info, ents, box, unitMm, hTxt = 0) {       // várias pranchas lado a lado no mesmo arquivo (comum no CYPECAD)
+  if (!box) return [];
+  const area = (box[2] - box[0]) * (box[3] - box[1]), todos = retangulos(info, ents);
+  let fs_ = todos.map(r => encaixaFolha(r, unitMm, hTxt)).filter(o => o && o.err <= 0.01 && (o.rect[2] - o.rect[0]) * (o.rect[3] - o.rect[1]) >= 0.1 * area);
+  const dentro = (a, b) => a.rect[0] >= b.rect[0] - 1e-6 && a.rect[1] >= b.rect[1] - 1e-6 && a.rect[2] <= b.rect[2] + 1e-6 && a.rect[3] <= b.rect[3] + 1e-6;
+  fs_ = fs_.filter((f, i) => !fs_.some((g, j) => j !== i && dentro(f, g) && !(dentro(g, f) && j > i)));
+  const soma = fs_.reduce((s_, f) => s_ + (f.rect[2] - f.rect[0]) * (f.rect[3] - f.rect[1]), 0);
+  if (fs_.length < 2 || soma < 0.5 * area) return [];
+  for (const f of fs_) {      // borda interna: o maior retângulo dentro da folha
+    const r = f.rect, dentroR = todos.filter(q => q[0] > r[0] && q[1] > r[1] && q[2] < r[2] && q[3] < r[3] && (q[2] - q[0]) > 0.8 * (r[2] - r[0]));
+    f.inner = dentroR.sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0] || null;
+  }
+  const hMed = fs_[0].rect[3] - fs_[0].rect[1];
+  return fs_.sort((a, b) => Math.round((b.rect[3] - a.rect[3]) / (hMed / 2)) || a.rect[0] - b.rect[0]);   // de cima para baixo, da esquerda para a direita
+}
 let uid = 0;
+function camadasUsadas(ents, rect) {
+  const cnt = {};
+  for (const e of ents) {
+    if (rect) { const p = e.startPoint || e.insertionPoint || e.center || (e.vertices && e.vertices[0]) || e.definitionPoint;
+      if (!p || p.x < rect[0] || p.x > rect[2] || p.y < rect[1] || p.y > rect[3]) continue; }
+    cnt[e.layer] = (cnt[e.layer] || 0) + 1;
+  }
+  return Object.keys(cnt).filter(k => cnt[k] >= 2).map(normTxt);
+}
 function analisaDesenho(info, nomeArq) {
-  const layersN = Object.keys(info.layers).map(normTxt);
+  let layersN = camadasUsadas(info.model);
   const T = coletaTextos(info, info.model);
   const [unitMm, unitSrc] = guessUnit(T, info.insunits);
+  lePisos(T);
   const itens = [];
   const mk = (T_, nome, extra) => {
     const c = classificar(T_, nome, layersN), lv = nivelDe(T_, nome);
     const tit = titulosDe(T_).sort((a, b) => b.h - a.h).find(o => o.n.length > 6 && Object.values(KEYWORDS).some(r => r.some(([rx]) => rx.test(o.n))));
     const pil = [...new Set(T_.map(o => (o.n.match(/^p ?(\d{1,3})[a-z]?\b/) || [])[1]).filter(Boolean).map(Number))].sort((a, b) => a - b);
-    return {id: 'd' + (++uid), arquivo: nomeArq, tipo: c.tipo, conf: c.conf, nivel: lv, auto: {tipo: c.tipo, nivel: lv}, titulo_lido: tit ? tit.t.slice(0, 120) : '',
-      pilares: pil, unidade_mm: unitMm, unidade_txt: unitSrc, incluir: true, ...extra};
+    const lvStrs = [normTxt(nome.replace(/\.\w+$/, '').replace(/-/g, ' ')), ...titulosDe(T_).map(o => o.n), ...T_.slice(0, 3000).map(o => o.n)];
+    const it = {id: 'd' + (++uid), _rank: classificar.ultimo, _layers: layersN.slice(0, 40), arquivo: nomeArq, tipo: c.tipo, conf: c.conf, nivel: lv, _nivelAuto: lv, _lvStrs: lvStrs, auto: {tipo: c.tipo, nivel: lv},
+      titulo_lido: tit ? tit.t.slice(0, 120) : '', pilares: pil, unidade_mm: unitMm, unidade_txt: unitSrc, incluir: true, ...extra};
+    it.nivel = nivelDoItem(it);
+    return it;
   };
-  const modelPrims = renderEnts(info, info.model);
+  const modelPrims = info._prims || (info._prims = renderEnts(info, info.model));
   const box = primsBox(modelPrims);
-  const mold = detectaMoldura(info, info.model, box, unitMm);
+  const hs_ = T.map(o => o.h).filter(h => h > 0).sort((a, b) => a - b), hTxt = hs_.length ? hs_[Math.floor(hs_.length / 2)] : 0;
+  const varias = detectaMolduras(info, info.model, box, unitMm, hTxt);
+  const deCypecad = Object.keys(info.layers).some(l => /^QUAD_(BORDA|LIMITES)$/i.test(l));
+  if (varias.length) {
+    varias.forEach((m, i) => {
+      const [x0, y0, x1, y1] = m.rect, Ti = T.filter(o => o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1);
+      layersN = camadasUsadas(info.model, m.rect);
+      itens.push(mk(Ti, nomeArq, {layout: 'Model', parte: `folha ${i + 1} de ${varias.length}`, ordemArq: i, modo: deCypecad ? 'carimbo' : 'original', moldura: m, box: m.rect}));
+    });
+    return itens;
+  }
+  const mold = detectaMoldura(info, info.model, box, unitMm, hTxt);
+  if (mold) { const r = mold.rect, inn = retangulos(info, info.model).filter(q => q[0] > r[0] && q[1] > r[1] && q[2] < r[2] && q[3] < r[3] && (q[2] - q[0]) > 0.8 * (r[2] - r[0]));
+    mold.inner = inn.sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0] || null; }
   if (info.layouts.length && (info.layouts.length > 1 || !mold)) {
     for (const L of info.layouts) {
       const Tl = coletaTextos(info, L.ents);
       itens.push(mk(info.layouts.length === 1 ? [...Tl, ...T] : (Tl.length ? Tl : T), nomeArq + (info.layouts.length > 1 ? ' ' + L.name : ''), {layout: L.name, modo: 'layout'}));
     }
-  } else itens.push(mk(T, nomeArq, {layout: 'Model', modo: mold ? 'original' : 'encaixar', moldura: mold, box}));
+  } else itens.push(mk(T, nomeArq, {layout: 'Model', modo: mold ? (deCypecad ? 'carimbo' : 'original') : 'encaixar', moldura: mold, box}));
   return itens;
 }
+function atualizaNiveis() { for (const it of OBRA.itens) if (!it._nivelManual) it.nivel = nivelDoItem(it); }
 
 // ----------------------------------------------------------------------- ordem, nomes, títulos
 function sortKey(it, regras) {
@@ -1318,7 +1449,7 @@ const natural = s => String(s || '').split(/(\d+)/).map(t => /^\d+$/.test(t) ? t
 function ordenaItens(itens, regras = {}) {
   return [...itens].sort((a, b) => { const ka = sortKey(a, regras), kb = sortKey(b, regras);
     for (let i = 0; i < 3; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
-    return natural(a.arquivo + ' ' + (a.layout || '')).localeCompare(natural(b.arquivo + ' ' + (b.layout || ''))); });
+    return natural(a.arquivo + ' ' + (a.layout || '') + ' ' + String(a.ordemArq || 0).padStart(3, '0')).localeCompare(natural(b.arquivo + ' ' + (b.layout || '') + ' ' + String(b.ordemArq || 0).padStart(3, '0'))); });
 }
 function tituloDe(it) {
   if (it.titulo) return it.titulo;
@@ -1405,10 +1536,48 @@ function composeDesenho(it, ctx) {
   const prims = it._prims || (it._prims = renderEnts(info, info.model));
   const box = primsBox(prims);
   if (!box) throw new Error('Desenho vazio.');
-  if (it.modo === 'original' && it.moldura) {      // já é prancha: plota a moldura no tamanho real
+  if ((it.modo === 'original' || it.modo === 'carimbo') && it.moldura) {      // já é prancha: plota a moldura no tamanho real
     const r = it.moldura.rect, sc = 1 / it.moldura.k, W = (r[2] - r[0]) * sc, H = (r[3] - r[1]) * sc;
     const P = [{k: 'clip', rect: r}, ...prims, {k: 'clipEnd'}];
-    return {W, H, fmt: it.moldura.folha, esc: it.moldura.escala || 0, sheet: [], model: {prims: P}, tr: {ox: -r[0] * sc, oy: r[3] * sc, sc}, aviso: ''};
+    const tr = {ox: -r[0] * sc, oy: r[3] * sc, sc};
+    let sheet = [], aviso = '';
+    if (it.modo === 'carimbo') {
+      const inn = it.moldura.inner, bx0 = inn ? tr.ox + inn[0] * sc : 10, bx1 = inn ? tr.ox + inn[2] * sc : W - 10;
+      const by0 = inn ? tr.oy - inn[3] * sc : 10, by1 = inn ? tr.oy - inn[1] * sc : H - 10;
+      // segmentos e caixas de texto do desenho, no papel, para ver se o carimbo cobre alguma coisa
+      const segs = [], P_ = ([x, y]) => [tr.ox + x * sc, tr.oy - y * sc];
+      for (const p of prims) {
+        if (p.k === 'line') segs.push([P_(p.a), P_(p.b)]);
+        else if (p.k === 'pl') for (let i = 0; i + 1 < p.pts.length + (p.closed ? 1 : 0); i++) segs.push([P_(p.pts[i]), P_(p.pts[(i + 1) % p.pts.length])]);
+        else if (p.k === 'circ') { const c = P_(p.c), r = p.r * sc; segs.push([[c[0] - r, c[1]], [c[0] + r, c[1]]], [[c[0], c[1] - r], [c[0], c[1] + r]]); }
+        else if (p.k === 'text') { const a_ = P_(p.p), w = (p.fitW || p.h * 0.6 * p.s.length) * sc; segs.push([a_, [a_[0] + w, a_[1]]], [[a_[0], a_[1] - p.h * sc], [a_[0] + w, a_[1] - p.h * sc]]); }
+      }
+      const cortaRet = ([[x1, y1], [x2, y2]], X0, Y0, X1, Y1) => {      // o segmento passa dentro do retângulo? (Liang-Barsky)
+        let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
+        for (const [pp, qq] of [[-dx, x1 - X0], [dx, X1 - x1], [-dy, y1 - Y0], [dy, Y1 - y1]]) {
+          if (pp === 0) { if (qq < 0) return false; continue; }
+          const r = qq / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+        }
+        return true;
+      };
+      const cobre = (x0, y0) => segs.filter(sg => cortaRet(sg, x0 + 1, y0 + 1, x0 + STAMP_W - 1, y0 + STAMP_H - 1)).length;
+      const cantos = [[bx1 - STAMP_W, by1 - STAMP_H, 'inferior direito'], [bx0, by1 - STAMP_H, 'inferior esquerdo'], [bx1 - STAMP_W, by0, 'superior direito'], [bx0, by0, 'superior esquerdo']]
+        .map(([x, y, n]) => ({x, y, n, c: cobre(x, y)}));
+      const livre = cantos.find(k => k.c === 0) || cantos.reduce((a_, b_) => b_.c < a_.c ? b_ : a_);
+      const cx0 = livre.x, cy0 = livre.y, xR = cx0 + STAMP_W, yB = cy0 + STAMP_H;
+      if (livre.c && !it._modoManual) {     // sem canto livre: sai como o programa de cálculo desenhou
+        return {W, H, fmt: it.moldura.folha, esc: it.moldura.escala || 0, sheet: [], model: {prims: P}, tr,
+          aviso: 'Sem canto livre para o carimbo Engenhar: a prancha saiu como está. Para forçar o carimbo, escolha de novo "Prancha pronta + carimbo Engenhar".'};
+      }
+      if (livre.c) aviso = `Nenhum canto livre: o carimbo (canto ${livre.n}) cobre ${livre.c} traço(s) do desenho — confira ou use "manter como está".`;
+      else if (livre.n !== 'inferior direito') aviso = `Carimbo no canto ${livre.n} (o inferior direito estava ocupado).`;
+      const F = ferramentasFolha();
+      F.S.push({k: 'pl', pts: [[cx0, cy0], [xR, cy0], [xR, yB], [cx0, yB]], closed: true, fill: '#ffffff', L: 'CARIMBO', semBorda: true});
+      desenhaCarimbo(F, xR, yB, {titulo: tituloDe(it), pavimento: it.nivel ? it.nivel.nome : '', escala: it.moldura.escala ? `1:${it.moldura.escala}` : 'Indicada',
+        folha: ctx.folha, arquivo: ctx.arquivo});
+      sheet = F.S;
+    }
+    return {W, H, fmt: it.moldura.folha, esc: it.moldura.escala || 0, sheet, model: {prims: P}, tr, aviso};
   }
   const um = it.unidade_mm || 1, dw = (box[2] - box[0]) * um, dh = (box[3] - box[1]) * um;
   const notas = notasProjeto(), GAP = 6, titH = 16;
@@ -1478,7 +1647,7 @@ function desenhaNoPDF(doc, sh) {
     else if (p.k === 'pl') {
       const d = []; for (let i = 1; i < p.pts.length; i++) d.push([p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]]);
       if (p.fill && p.fill !== true) doc.setFillColor(p.fill); else doc.setFillColor(0, 0, 0);
-      doc.lines(d, p.pts[0][0], p.pts[0][1], [1, 1], p.fill ? 'FD' : 'S', !!p.closed);
+      doc.lines(d, p.pts[0][0], p.pts[0][1], [1, 1], p.fill ? (p.semBorda ? 'F' : 'FD') : 'S', !!p.closed);
     } else if (p.k === 'circ') { doc.setFillColor(0, 0, 0); doc.circle(p.c[0], p.c[1], p.r, p.fill ? 'FD' : 'S'); }
     else if (p.k === 'text') {
       if (p.h < 0.15) continue;
@@ -1538,10 +1707,11 @@ function dxfDaFolha(sh) {       // a folha montada, em mm (1:1), como uma plotag
   for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); bytes[i] = c < 256 ? c : 63; }
   return new Blob([bytes], {type: 'application/dxf'});
 }
-function miniatura(prims, w = 240, h = 160) {
+function miniatura(prims, w = 240, h = 160, recorte = null) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
-  const b = primsBox(prims.filter(p => p.k !== 'clip')); if (!b) return cv.toDataURL();
+  const b = recorte || primsBox(prims.filter(p => p.k !== 'clip')); if (!b) return cv.toDataURL();
+  if (recorte) { g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); }
   const s = Math.min((w - 10) / ((b[2] - b[0]) || 1), (h - 10) / ((b[3] - b[1]) || 1));
   const X = x => 5 + (x - b[0]) * s + ((w - 10) - (b[2] - b[0]) * s) / 2, Y = y => h - 5 - (y - b[1]) * s - ((h - 10) - (b[3] - b[1]) * s) / 2;
   g.strokeStyle = '#111'; g.lineWidth = .6; g.fillStyle = '#111';
@@ -1749,6 +1919,7 @@ function folhasDaObra() {
 }
 function montaFolha(f) {
   const sh = f.it.virtual ? composeSheet(cur(), f.ctx) : composeDesenho(f.it, f.ctx);
+  if (!f.it.virtual) f.it._aviso = sh.aviso || '';
   return sh;
 }
 
@@ -1764,12 +1935,14 @@ async function carregaObra(files) {
       const info = drawingInfo(await readDrawing(f), f.name);
       for (const it of analisaDesenho(info, f.name)) {
         it._info = info;
-        it.thumb = miniatura(it.modo === 'layout' ? (composeLayout(it, {}), it._prims) : (it._prims || (it._prims = renderEnts(info, info.model))));
+        if (it.modo !== 'layout') it._prims = info._prims || (info._prims = renderEnts(info, info.model));
+        it.thumb = miniatura(it.modo === 'layout' ? (composeLayout(it, {}), it._prims) : it._prims, 240, 160, it.moldura && it.parte ? it.moldura.rect : null);
         OBRA.itens.push(it);
       }
     } catch (e) { console.error(e); erros.push(`${f.name}: ${e.message || e}`); }
   }
-  $('#oMsg').innerHTML = `${files.length - erros.length} de ${files.length} desenhos lidos.` + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+  atualizaNiveis();
+  $('#oMsg').innerHTML = `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
   renderObra();
 }
 
@@ -1784,20 +1957,21 @@ function renderObra() {
   let n = 0;
   $('#oRows').innerHTML = lista.map((it, i) => {
     const on = it.incluir !== false; if (on) n++;
-    const nome = it.virtual ? 'Locação (aba 1 · Cargas e fundação)' : it.arquivo + (it.layout && it.layout !== 'Model' ? ' · layout ' + it.layout : '');
+    const nome = it.virtual ? 'Locação (aba 1 · Cargas e fundação)' : it.arquivo + (it.layout && it.layout !== 'Model' ? ' · layout ' + it.layout : '') + (it.parte ? ' · ' + it.parte : '');
     const badge = it.virtual ? ['c-hi', 'automática'] : it.tipo === 'A_CLASSIFICAR' ? ['c-lo', 'a classificar'] : it.manualTipo ? ['c-hi', 'conferido'] : it.conf >= .8 ? ['c-hi', Math.round(it.conf * 100) + '%'] : ['c-md', Math.round(it.conf * 100) + '%'];
     const lv = it.nivel ? it.nivel.codigo : '';
     const modos = it.virtual ? [['locacao', 'Gerada pelo programa']] : it.modo === 'layout' ? [['layout', 'Layout original']] :
-      [['encaixar', 'Montar na folha Engenhar'], ...(it.moldura ? [['original', 'Já é prancha (manter)']] : [])];
+      [['encaixar', 'Montar na folha Engenhar'], ...(it.moldura ? [['carimbo', 'Prancha pronta + carimbo Engenhar'], ['original', 'Prancha pronta (manter como está)']] : [])];
     const fixa = it.virtual || it.modo !== 'encaixar';
+    const avisoF = it._aviso ? `<small style="color:var(--warn);display:block">${esc(it._aviso)}</small>` : '';
     return `<div class="orow ${it.tipo === 'A_CLASSIFICAR' ? 'pend' : ''} ${on ? '' : 'off'}" draggable="true" data-id="${it.id}" data-i="${i}">
       <span class="handle">⋮⋮</span><span class="num">${on ? String(n).padStart(2, '0') : '—'}</span>
       <span>${it.thumb ? `<img class="thumb" src="${it.thumb}" alt="">` : '<span class="thumb"></span>'}</span>
       <div class="file"><b>${esc(nome)}</b><small>${it.virtual ? 'gerada a partir da planta de cargas' : (it.titulo_lido ? 'Título lido: ' + esc(it.titulo_lido) : 'sem título legível')}${it.unidade_txt ? ' · unidade ' + esc(it.unidade_txt) : ''}</small>
-        ${it.virtual ? '' : `<input data-f="titulo" value="${esc(it.titulo || '')}" placeholder="${esc(tituloDe(it))}" title="Título que vai no carimbo">`}</div>
+        ${it.virtual ? '' : `<input data-f="titulo" value="${esc(it.titulo || '')}" placeholder="${esc(tituloDe(it))}" title="Título que vai no carimbo">`}${avisoF}</div>
       <div><select data-f="tipo" ${it.virtual ? 'disabled' : ''}>${Object.entries(TIPOS).map(([k, v]) => opt(k, v[0], it.tipo)).join('')}</select>
         <span class="conf ${badge[0]}">${badge[1]}</span></div>
-      <select data-f="nivel" ${it.virtual ? 'disabled' : ''}>${[opt('', '—', lv), ...NIVEIS.map(([r, nm, cd]) => opt(cd, nm, lv)), ...(it.nivel && !NIVEIS.some(x => x[2] === lv) ? [opt(lv, it.nivel.nome, lv)] : [])].join('')}</select>
+      <select data-f="nivel" ${it.virtual ? 'disabled' : ''}>${[opt('', '—', lv), ...opcoesNivel().map(([r, nm, cd]) => opt(cd, nm, lv)), ...(it.nivel && !opcoesNivel().some(x => x[2] === lv) ? [opt(lv, it.nivel.nome, lv)] : [])].join('')}</select>
       <select data-f="modo" ${it.virtual ? 'disabled' : ''}>${modos.map(([v, l]) => opt(v, l, it.modo)).join('')}</select>
       <select data-f="escala" ${fixa ? 'disabled' : ''}>${['auto', 20, 25, 50, 75, 100, 125, 150, 200].map(s => opt(s, s === 'auto' ? 'Escala auto' : '1:' + s, it.escala || 'auto')).join('')}</select>
       <span class="acts"><button class="b" data-a="ver" title="Ver a prancha">👁</button><button class="b" data-a="pdf" title="PDF desta prancha">PDF</button>
@@ -1805,6 +1979,9 @@ function renderObra() {
         <button class="b" data-a="inc" title="${on ? 'Tirar da entrega' : 'Incluir'}">${on ? '◉' : '○'}</button>${it.virtual ? '' : '<button class="b" data-a="del">✕</button>'}</span>
     </div>`;
   }).join('');
+}
+function opcoesNivel() {     // pisos da obra (CYPECAD) ou a lista padrão
+  return PISOS.lista.length ? PISOS.lista.map((n, i) => [10 + i * 10, PISOS.nomes[n], codigoPiso(PISOS.nomes[n])]) : NIVEIS;
 }
 const itemPorId = id => itensDaObra().find(i => i.id === id);
 function moverItem(id, pos) {
@@ -1824,11 +2001,11 @@ function iniciaAbaObra() {
     const row = e.target.closest('.orow'); if (!row) return;
     const it = itemPorId(row.dataset.id), f = e.target.dataset.f; if (!it || it.virtual || !f) return;
     let v = e.target.value;
-    if (f === 'nivel') { const n = NIVEIS.find(x => x[2] === v); it.nivel = n ? {rank: n[0], nome: n[1], codigo: n[2]} : (v ? it.nivel : null); it.manualTipo = true; }
+    if (f === 'nivel') { const n = opcoesNivel().find(x => x[2] === v); it.nivel = n ? {rank: n[0], nome: n[1], codigo: n[2]} : (v ? it.nivel : null); it.manualTipo = true; it._nivelManual = true; }
     else if (f === 'tipo') { it.tipo = v; it.manualTipo = true; }
     else if (f === 'escala') it.escala = v === 'auto' ? null : +v;
     else if (f === 'titulo') it.titulo = v.trim();
-    else if (f === 'modo') { it.modo = v; it._prims = null; }
+    else if (f === 'modo') { it.modo = v; it._modoManual = true; if (v === 'layout' || v === 'encaixar') it._prims = it._prims; }
     renderObra();
   });
   $('#oRows').addEventListener('click', e => {
@@ -1852,7 +2029,7 @@ function iniciaAbaObra() {
   $('#oRows').addEventListener('dragover', e => { if (dragId) e.preventDefault(); });
   $('#oRows').addEventListener('drop', e => { if (!dragId) return; e.preventDefault(); const r = e.target.closest('.orow'); if (r && r.dataset.id !== dragId) { moverItem(dragId, +r.dataset.i); renderObra(); } dragId = null; });
   $('#oAuto').onclick = () => { OBRA.manual = false; ordemManual = null; renderObra(); };
-  $('#oLimpar').onclick = () => { if (confirm('Tirar todos os desenhos da lista?')) { OBRA.itens = []; OBRA.manual = false; ordemManual = null; renderObra(); } };
+  $('#oLimpar').onclick = () => { if (confirm('Tirar todos os desenhos da lista?')) { OBRA.itens = []; OBRA.manual = false; ordemManual = null; PISOS.votos = {}; PISOS.nomes = {}; PISOS.lista = []; renderObra(); } };
   $('#oPdfTudo').onclick = async () => {
     const fs_ = folhasDaObra(); if (!fs_.length) return;
     const sheets = [], erros = [];
@@ -1905,7 +2082,7 @@ $('#regEscada').value = (ST.projeto.regras || {}).escada || 'fim';
 $('#regEscada').onchange = e => { ST.projeto.regras = {...(ST.projeto.regras || {}), escada: e.target.value}; save(); renderObra(); };
 if (!window.jspdf) $('#upl').innerHTML = '<span style="color:var(--warn)">Sem internet para carregar o gerador de PDF. Conecte e recarregue a página.</span>';
 renderCargas();
-window.__engenhar = {fixTxt, extract, parseCargas, buildModel, composeSheet, dxfOut, quadroPDF, quadroCSV, escolherLinhas, ST};
+window.__engenhar = {OBRA, PISOS, fixTxt, extract, parseCargas, buildModel, composeSheet, dxfOut, quadroPDF, quadroCSV, escolherLinhas, ST};
 </script>
 </body>
 </html>
