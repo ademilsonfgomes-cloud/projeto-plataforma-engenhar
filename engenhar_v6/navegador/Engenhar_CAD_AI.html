@@ -526,6 +526,7 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlAAAACOCAIAAABxK6Fk
 const LOGO_AR = 592 / 142;
 const LW = {REFERENCIA: .18, PILARES: .35, TEXTO: .25, COTAS: .18, FUNDACAO: .35, 'FUND-OCULTO': .25, ESTACAS: .25, CARGAS: .2,
             QUADRO: .2, MOLDURA: .5, CORTE: .13, CARIMBO: .35, 'CARIMBO-TXT': .18, ARMADURA: .45, ESTRIBO: .25};
+const COR_L = {ARMADURA: '#1f3fd1', ESTRIBO: '#1f3fd1'};
 const DASH = {REFERENCIA: [6, 1.5, 1, 1.5], 'FUND-OCULTO': [2, 1.2]};
 
 function quadroCols(com) {
@@ -696,9 +697,9 @@ function sheetSVG(sh) {
     if (p.k === 'text' && p.h * 1 < 0.15) continue;
     const sw = p.lw || LW[p.L] || .2, dash = DASH[p.L] ? ` stroke-dasharray="${DASH[p.L].join(' ')}"` : '';
     if (p.k === 'img') { out.push(`<image href="${p.src}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"/>`); continue; }
-    if (p.k === 'line') out.push(`<line x1="${p.a[0].toFixed(2)}" y1="${p.a[1].toFixed(2)}" x2="${p.b[0].toFixed(2)}" y2="${p.b[1].toFixed(2)}" stroke="#000" stroke-width="${sw}"${dash}/>`);
-    else if (p.k === 'pl') out.push(`<polygon points="${p.pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ')}" fill="${p.fill ? (p.fill === true ? '#000' : p.fill) : 'none'}" stroke="${p.semBorda ? 'none' : '#000'}" stroke-width="${sw}"${dash}/>`);
-    else if (p.k === 'circ') out.push(`<circle cx="${p.c[0].toFixed(2)}" cy="${p.c[1].toFixed(2)}" r="${p.r.toFixed(2)}" fill="${p.fill ? '#000' : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
+    if (p.k === 'line') out.push(`<line x1="${p.a[0].toFixed(2)}" y1="${p.a[1].toFixed(2)}" x2="${p.b[0].toFixed(2)}" y2="${p.b[1].toFixed(2)}" stroke="${COR_L[p.L] || '#000'}" stroke-width="${sw}"${dash}/>`);
+    else if (p.k === 'pl') out.push(`<polygon points="${p.pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ')}" fill="${p.fill ? (p.fill === true ? '#000' : p.fill) : 'none'}" stroke="${p.semBorda ? 'none' : COR_L[p.L] || '#000'}" stroke-width="${sw}"${dash}/>`);
+    else if (p.k === 'circ') out.push(`<circle cx="${p.c[0].toFixed(2)}" cy="${p.c[1].toFixed(2)}" r="${p.r.toFixed(2)}" fill="${p.fill ? COR_L[p.L] || '#000' : 'none'}" stroke="${COR_L[p.L] || '#000'}" stroke-width="${sw}"${dash}/>`);
     else {
       const [bx, by] = textBase({...p, ha: 'l'}, 0), anchor = {l: 'start', c: 'middle', r: 'end'}[p.ha || 'l'];
       const fit = p.L === 'DES' && p.fitW ? ` textLength="${p.fitW.toFixed(2)}" lengthAdjust="spacingAndGlyphs"` : '';
@@ -1650,12 +1651,13 @@ function desenhaNoPDF(doc, sh) {
     if (p.k === 'img') { try { doc.addImage(p.src, 'PNG', p.x, p.y, p.w, p.h); } catch (e) {} continue; }
     doc.setLineWidth(p.lw || LW[p.L] || .2);
     doc.setLineDashPattern(DASH[p.L] || [], 0);
+    doc.setDrawColor(COR_L[p.L] || '#000000');
     if (p.k === 'line') doc.line(p.a[0], p.a[1], p.b[0], p.b[1]);
     else if (p.k === 'pl') {
       const d = []; for (let i = 1; i < p.pts.length; i++) d.push([p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]]);
       if (p.fill && p.fill !== true) doc.setFillColor(p.fill); else doc.setFillColor(0, 0, 0);
       doc.lines(d, p.pts[0][0], p.pts[0][1], [1, 1], p.fill ? (p.semBorda ? 'F' : 'FD') : 'S', !!p.closed);
-    } else if (p.k === 'circ') { doc.setFillColor(0, 0, 0); doc.circle(p.c[0], p.c[1], p.r, p.fill ? 'FD' : 'S'); }
+    } else if (p.k === 'circ') { doc.setFillColor(COR_L[p.L] || '#000000'); doc.circle(p.c[0], p.c[1], p.r, p.fill ? 'FD' : 'S'); }
     else if (p.k === 'text') {
       if (p.h < 0.15) continue;
       doc.setFont('helvetica', p.bold ? 'bold' : 'normal'); doc.setFontSize(p.h / 0.72 / 0.3528);
@@ -2143,35 +2145,109 @@ function _fecha(P, extra) {
 }
 function painelPilar(g, cob = 2.5) {
   const {P, L, PL, C, T, cota, tabela} = _pena();
-  const E = 20;                                     // elevação 1:50 → 20 mm por metro
-  const niveis = [...g.pisos.map(p => p.nivel), ...g.longs.flatMap(l => [l.de, l.ate]).filter(v => v != null)];
-  const zmin = Math.min(...niveis) - .15, zmax = Math.max(...niveis) + .15;
-  const Y = z => (z - zmin) * E;
-  const dimB = g.secao ? Math.max(...g.secao) : 30, bw = Math.max(3, dimB / 100 * E);
-  const nz = g.faixas.length;
-  const xZ = 30, xC = xZ + 4 + 6, xR = xC + bw;
-  const pisoBase = g.pisos[0], pisoTopo = g.pisos[g.pisos.length - 1];
-  // pilar: faces e lajes/vigas em cada pavimento
-  L([xC, Y(pisoBase.nivel)], [xC, Y(pisoTopo.nivel)], 'PILARES', .35); L([xR, Y(pisoBase.nivel)], [xR, Y(pisoTopo.nivel)], 'PILARES', .35);
-  const xB0 = xR + 9, nB = g.longs.length, xFim = xB0 + nB * 12;
-  for (const p of g.pisos) {
-    const y = Y(p.nivel);
-    L([0, y], [xFim - 4, y], 'REFERENCIA', .13);
-    T(p.nome, 0, y + .8, 1.9, 'l', 'b', 0, true);
-    T(fmtNiv(p.nivel), 0, y - .8, 1.8, 'l', 't');
-    if (p !== pisoBase) PL([[xC - 4, y], [xR + 4, y], [xR + 4, y - 2], [xC - 4, y - 2]], true, 'PILARES', .25);
+  const CINZA = '#cfcfcf';
+  const fd = d => fmtN(d, d % 1 ? 1 : 0);
+  const qtd = pos => { const p = g.posicoes.find(p_ => p_.pos === pos); return p ? p.q : null; };
+  // ---------------------------------------------------------------- esquerda: seções 1:10, estribos e quadro
+  const S = 1, blocos = [];
+  for (const s of g.secoes) if (s.b && s.h) blocos.push({w: s.b * S + 10, h: s.h * S + 13, des: (x0, yTop) => {
+    x0 += 4; yTop -= 4;
+    const w = s.b * S, h = s.h * S, yBot = yTop - h, c = cob * S;
+    PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35, CINZA);
+    PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .3);
+    { const gk = Math.min(1.8, .3 * Math.min(w, h)), r = .6; L([x0 + c, yTop - c - r], [x0 + c + gk, yTop - c - r - gk], 'ESTRIBO', .3); L([x0 + c + r, yTop - c], [x0 + c + r + gk, yTop - c - gk], 'ESTRIBO', .3); }
+    for (const br of s.barras) C([x0 + br.x * S, yBot + br.y * S], Math.max(.45, br.d * S / 2), true);
+    cota([x0, yTop], [x0 + w, yTop], 2, fmtN(s.b, 0));
+    cota([x0, yBot], [x0, yTop], -2, fmtN(s.h, 0));
+    T(`CORTE ${s.corte}-${s.corte}`, x0 + w / 2, yBot - 1.8, 1.8, 'c', 't', 0, true);
+    if (s.nivel != null) T(fmtNiv(Math.round(s.nivel * 100) / 100), x0 + w / 2, yBot - 4.4, 1.6, 'c', 't');
+  }});
+  for (const e of g.estribos) {
+    if (!e.a || !e.b) continue;
+    const gch = e.gancho || 5, grampo = e.C < 2 * (e.a + e.b) * .7, q = qtd(e.pos);
+    const nome = `${q != null ? q + ' ' : ''}N${e.pos} Ø${fd(e.diam)} C=${e.C}`;
+    if (grampo) {
+      const lg = g.secao ? Math.min(...g.secao) - 2 * cob : Math.max(4, e.C - 2 * gch);
+      blocos.push({w: Math.max(lg * S + 8, 30), h: 12, des: (x0, yTop) => {
+        x0 += 3; const y = yTop - 3.5, w = lg * S, gk = Math.min(gch * S * .707, .2 * w), r = .8;
+        const gancho = s => { const cx = s > 0 ? x0 : x0 + w, cy = y - r, pts = [];
+          for (let i = 0; i <= 6; i++) { const t = Math.PI / 2 + i / 6 * 3 * Math.PI / 4; pts.push([cx + s * Math.cos(t) * r, cy + Math.sin(t) * r]); }
+          const u = pts[pts.length - 1]; pts.push([u[0] + s * gk * .707, u[1] - gk * .707]); return pts; };
+        PL([...gancho(1).reverse(), ...gancho(-1)], false, 'ESTRIBO', .35);
+        T(fmtN(lg, 0), x0 + w / 2, y + .7, 1.7, 'c', 'b');
+        T(nome, x0, y - gk - 1.6, 1.8, 'l', 't');
+      }});
+      continue;
+    }
+    blocos.push({w: Math.max(e.a * S + 10, 30), h: e.b * S + 9, des: (x0, yTop) => {
+      x0 += 1; yTop -= 1;
+      const w = e.a * S, h = e.b * S, yBot = yTop - h, gk = Math.min(gch * S, .45 * Math.min(w, h)) * .707, r = .9;
+      PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'ESTRIBO', .35);
+      L([x0, yTop - r], [x0 + gk, yTop - r - gk], 'ESTRIBO', .35); L([x0 + r, yTop], [x0 + r + gk, yTop - gk], 'ESTRIBO', .35);
+      T(fmtN(e.b, 0), x0 + w + 1.2, (yTop + yBot) / 2, 1.8, 'l', 'm');
+      T(fmtN(e.a, 0), x0 + w / 2, yBot - 1, 1.8, 'c', 't');
+      T(nome, x0 + w / 2, yBot - 3.8, 1.8, 'c', 't');
+    }});
   }
-  // fundação: topo do elemento de fundação no primeiro nível
-  PL([[xC - 7, Y(pisoBase.nivel)], [xR + 7, Y(pisoBase.nivel)], [xR + 7, Y(zmin)], [xC - 7, Y(zmin)]], false, 'FUND-OCULTO', .18);
-  // estribos e faixas
+  if (g.posicoes.length) {
+    const linhas = g.posicoes.map(p => [`N${p.pos}`, fd(p.diam), p.q * g.vezes, p.comp, fmtN(p.q * g.vezes * p.comp / 100)]);
+    blocos.push({w: 51, h: 3.2 + (linhas.length + 1) * 4.2 + 2, des: (x0, yTop) => {
+      T(`QUADRO DE FERROS${g.vezes > 1 ? ` (x${g.vezes})` : ''}`, x0, yTop, 2, 'l', 't', 0, true);
+      tabela(x0, yTop - 3.2, [['POS', 8], ['Ø (mm)', 9], ['QUANT', 10], ['C (cm)', 10], ['TOTAL (m)', 14]], linhas);
+    }});
+  }
+  // ---------------------------------------------------------------- direita: vista 1:50
+  const E = 20;
+  const niveis = [...g.pisos.map(p => p.nivel), ...g.longs.flatMap(l => [l.de, l.ate]).filter(v => v != null)];
+  const zmin = Math.min(...niveis) - .1, zmax = Math.max(...niveis) + .1, Y = z => (z - zmin) * E, hE = Y(zmax);
+  const xG = 0;
+  const yc = [hE - 8, hE - 8];
+  T('SEÇÕES E ESTRIBOS  1:10', xG, hE - 1, 2, 'l', 't', 0, true);
+  const larg = [0, 0], colX = [xG, xG];
+  // duas colunas: a 2ª começa logo depois da mais larga peça da 1ª
+  const lado = blocos.map(() => 0), yy = [0, 0];
+  blocos.forEach((b, i) => { const c = yy[0] <= yy[1] ? 0 : 1; lado[i] = c; yy[c] += b.h + 3; larg[c] = Math.max(larg[c], b.w); });
+  colX[1] = xG + larg[0] + 3;
+  blocos.forEach((b, i) => { const c = lado[i]; b.des(colX[c], yc[c]); yc[c] -= b.h + 3; });
+  const xE = colX[1] + larg[1] + 4;                       // início da vista
+  const dimB = g.secao ? Math.max(...g.secao) : 30, bw = Math.max(4, dimB / 100 * E);
+  const xC = xE + 27, xR = xC + bw, base = g.pisos[0], topo = g.pisos[g.pisos.length - 1];
+  const xZ = xR + 6, xB0 = xR + 17, xFim = xB0 + g.longs.length * 12;
+  T('VISTA  1:50', (xC + xR) / 2, hE + 1, 2, 'c', 'b', 0, true);
+  // concreto
+  PL([[xC, Y(base.nivel)], [xR, Y(base.nivel)], [xR, Y(topo.nivel)], [xC, Y(topo.nivel)]], true, 'PILARES', .35, CINZA);
+  // níveis: linha tracejada, nome embaixo, cota com triângulo em cima
+  for (const p of g.pisos) {
+    const y = Y(p.nivel), xt = xC - 7;
+    L([xE, y], [xFim - 2, y], 'REFERENCIA', .13);
+    T(p.nome.toUpperCase(), xE, y - .8, 1.7, 'l', 't');
+    PL([[xt - 1, y + 1.7], [xt + 1, y + 1.7], [xt, y]], true, 'COTAS', .15);
+    T(fmtNiv(p.nivel), xt - 1.6, y + .7, 1.8, 'r', 'b');
+  }
+  // barras longitudinais dentro do pilar (as que nascem juntas ficam na face; a espera um pouco para dentro)
+  g.longs.forEach(b => {
+    if (b.de == null) return;
+    const off = b.espera ? 1.6 : .9, y0 = Y(b.de), y1 = Y(b.ate);
+    const dt = b.dobras.filter(d => d.onde === 'topo')[0], db = b.dobras.filter(d => d.onde === 'base')[0];
+    for (const [x, s] of [[xC + off, 1], [xR - off, -1]]) {
+      const pts = [];
+      if (db) pts.push([x - s * Math.min(db.v / 100 * E, 2.5), y0]);
+      pts.push([x, y0], [x, y1]);
+      if (dt) pts.push([x + s * Math.min(dt.v / 100 * E, bw / 2 - off - .3), y1]);
+      PL(pts, false, 'ARMADURA', .3);
+    }
+  });
+  // estribos e faixas (cota à direita: comprimento de um lado, quantidade e espaçamento do outro)
   for (const f of g.faixas) {
     if (f.de == null || f.ate == null) continue;
     const y0 = Y(f.de), y1 = Y(f.ate), n = Math.max(2, f.n || 2);
-    for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * i / (n - 1); L([xC + .4, y], [xR - .4, y], 'ESTRIBO', .13); }
-    cota([xC, y0], [xC, y1], -(xC - xZ), '');
-    T(`${f.n} Ø${fmtN(f.diam, f.diam % 1 ? 1 : 0)} ${f.ref ? f.ref.replace(/c\//i, ' c/') : `N${f.pos} c/${f.esp}`}`, xZ - 1.6, (y0 + y1) / 2, 1.8, 'c', 'b', 90);
+    for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * i / (n - 1); L([xC + .4, y], [xR - .4, y], 'ESTRIBO', .18); }
+    L([xZ, y0], [xZ, y1], 'COTAS', .13);
+    for (const y of [y0, y1]) { L([xZ - .6, y - .6], [xZ + .6, y + .6], 'COTAS', .25); L([xZ - 1, y], [xZ + 1, y], 'COTAS', .13); }
+    T(fmtN(Math.round((f.ate - f.de) * 100), 0), xZ - .7, (y0 + y1) / 2, 1.7, 'c', 'b', 90);
+    T(`${f.n} ${(f.ref || `N${f.pos} c/${f.esp}`).replace(/c\//i, ' c/')}`, xZ + .7, (y0 + y1) / 2, 1.7, 'c', 't', 90);
   }
-  // barras longitudinais, cada uma ao lado com sua forma, dobras e chamada
+  // cada barra desenhada ao lado, com trechos e chamada
   g.longs.forEach((b, i) => {
     if (b.de == null) return;
     const x = xB0 + i * 12, y0 = Y(b.de), y1 = Y(b.ate), pts = [];
@@ -2180,93 +2256,16 @@ function painelPilar(g, cob = 2.5) {
     pts.push([x, y0], [x, y1]);
     if (dt.length) pts.push([x + dt[0].v / 100 * E, y1]);
     if (dt.length > 1) pts.push([x + dt[0].v / 100 * E, y1 - dt[1].v / 100 * E]);
-    PL(pts, false, 'ARMADURA', .45);
-    // trecho correspondente dentro do pilar (linha fina de chamada)
-    L([xR - .8, y0], [x - 1, y0], 'COTAS', .1); L([xR - .8, y1], [x - 1, y1], 'COTAS', .1);
-    T(String(b.reto), x - .8, (y0 + y1) / 2, 1.6, 'c', 'b', 90);
-    if (dt.length) T(String(dt[0].v), x + dt[0].v / 200 * E, y1 + .6, 1.5, 'c', 'b');
-    if (dt.length > 1) T(String(dt[1].v), x + dt[0].v / 100 * E + .6, y1 - dt[1].v / 200 * E, 1.5, 'l', 'm');
-    if (db.length) T(String(db[0].v), x + db[0].v / 200 * E, y0 - .6, 1.5, 'c', 't');
-    T(`${b.q} N${b.pos} Ø${fmtN(b.diam, b.diam % 1 ? 1 : 0)} C=${b.C}`, x + 2.2, (y0 + y1) / 2, 1.9, 'c', 't', 90, true);
+    PL(pts, false, 'ARMADURA', .4);
+    T(String(b.reto), x - .8, (y0 + y1) / 2, 1.7, 'c', 'b', 90);
+    if (dt.length) T(String(dt[0].v), x + dt[0].v / 200 * E, y1 + .6, 1.6, 'c', 'b');
+    if (dt.length > 1) T(String(dt[1].v), x + dt[0].v / 100 * E + .6, y1 - dt[1].v / 200 * E, 1.6, 'l', 'm');
+    if (db.length) T(String(db[0].v), x + db[0].v / 200 * E, y0 - .6, 1.6, 'c', 't');
+    T(`${b.q} N${b.pos} Ø${fd(b.diam)} C=${b.C}`, x + .8, (y0 + y1) / 2, 1.8, 'c', 't', 90);
   });
-  const hE = Y(zmax);
-  T('ELEVAÇÃO  1:50', (xC + xR) / 2, -3.5, 2, 'c', 't', 0, true);
-  // seções 1:20 (0,5 mm por cm), da mais alta para a mais baixa, em grade de duas colunas
-  const S = 1, x2 = xFim + 4;         // seções e estribos na mesma escala (1:10) em todos os pilares
-  const blocos = [];
-  for (const s of g.secoes) if (s.b && s.h) blocos.push({w: s.b * S + 26, h: s.h * S + 11, des: (x0, yTop) => {
-    const w = s.b * S, h = s.h * S, yBot = yTop - h, c = cob * S;
-    PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35);
-    PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .3);
-    { const gk = Math.min(1.6, .3 * Math.min(w, h)), r = .5; L([x0 + c, yTop - c - r], [x0 + c + gk, yTop - c - r - gk], 'ESTRIBO', .3); L([x0 + c + r, yTop - c], [x0 + c + r + gk, yTop - c - gk], 'ESTRIBO', .3); }
-    for (const br of s.barras) C([x0 + br.x * S, yBot + br.y * S], Math.max(.45, br.d * S / 2), true);
-    cota([x0, yBot], [x0 + w, yBot], -2.2, fmtN(s.b, 0));
-    cota([x0, yBot], [x0, yTop], -2.2, fmtN(s.h, 0));
-    let yr = yTop - .5;
-    for (const r of s.refs) { T(r.replace(/N(\d+)Ø/i, ' N$1 Ø').trim(), x0 + w + 2, yr, 1.7, 'l', 't'); yr -= 2.6; }
-    if (s.estribo) T(`Estribo N${s.estribo}`, x0 + w + 2, yr, 1.7, 'l', 't');
-    T(`CORTE ${s.corte}-${s.corte}${s.nivel != null ? `  (${fmtNiv(Math.round(s.nivel * 100) / 100)})` : ''}`, x0 + w / 2, yBot - 5, 1.8, 'c', 't', 0, true);
-  }});
-  // estribos e grampos em 1:10 (1 mm por cm): forma fechada com os dois ganchos a 135° no canto
-  const SE = S;
-  for (const e of g.estribos) {
-    if (!e.a || !e.b) continue;
-    const gch = e.gancho || 5, grampo = e.C < 2 * (e.a + e.b) * .7;      // um ramo só com ganchos (grampo)
-    const nome = `N${e.pos} Ø${fmtN(e.diam, e.diam % 1 ? 1 : 0)} c/${e.esp}`;
-    if (grampo) {
-      const lg = g.secao ? Math.min(...g.secao) - 2 * cob : Math.max(4, e.C - 2 * gch);   // atravessa a menor dimensão da seção
-      blocos.push({w: Math.max(lg * SE + 8, 30), h: 17, des: (x0, yTop) => {
-        x0 += 3; const y = yTop - 5, w = lg * SE, gk = Math.min(gch * SE * .707, .2 * w), r = .8;
-        // ganchos a 135°: curva em volta da barra longitudinal e ponta voltando para dentro
-        const gancho = s => {    // s = 1 lado esquerdo, -1 lado direito
-          const cx = s > 0 ? x0 : x0 + w, cy = y - r, pts = [];
-          for (let i = 0; i <= 6; i++) { const t = Math.PI / 2 + i / 6 * 3 * Math.PI / 4; pts.push([cx + s * Math.cos(t) * r, cy + Math.sin(t) * r]); }
-          const u = pts[pts.length - 1]; pts.push([u[0] + s * gk * .707, u[1] - gk * .707]);
-          return pts;
-        };
-        PL([...gancho(1).reverse(), ...gancho(-1)], false, 'ESTRIBO', .35);
-        cota([x0, y], [x0 + w, y], 2.2, fmtN(lg, 0));
-        T(String(gch), x0 + w + r + 1.8, y - r - gk / 2, 1.5, 'l', 'm');
-        T(nome + '  (grampo)', x0, y - gk - 1.8, 1.8, 'l', 't', 0, true);
-        T(`C = ${e.C} cm`, x0, y - gk - 4.6, 1.7, 'l', 't');
-      }});
-      continue;
-    }
-    blocos.push({w: Math.max(e.a * SE + 10, 30), h: e.b * SE + 18, des: (x0, yTop) => {
-      x0 += 4; yTop -= 4.5;
-      const w = e.a * SE, h = e.b * SE, yBot = yTop - h, gk = Math.min(gch * SE, .45 * Math.min(w, h)) * .707, r = .9;
-      PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'ESTRIBO', .35);
-      L([x0, yTop - r], [x0 + gk, yTop - r - gk], 'ESTRIBO', .35);
-      L([x0 + r, yTop], [x0 + r + gk, yTop - gk], 'ESTRIBO', .35);
-      cota([x0, yTop], [x0 + w, yTop], 2.2, fmtN(e.a, 0));
-      cota([x0, yBot], [x0, yTop], -2.2, fmtN(e.b, 0));
-      T(String(gch), x0 + r + gk + .6, yTop - gk - .4, 1.5, 'l', 't');
-      T(nome, x0, yBot - 1.6, 1.8, 'l', 't', 0, true);
-      T(`C = ${e.C} cm`, x0, yBot - 4.4, 1.7, 'l', 't');
-    }});
-  }
-  if (g.posicoes.length) {
-    const linhas = g.posicoes.map(p => [`N${p.pos}`, fmtN(p.diam, p.diam % 1 ? 1 : 0), p.q * g.vezes, p.comp, fmtN(p.q * g.vezes * p.comp / 100)]);
-    blocos.push({w: 51, h: 3.2 + (linhas.length + 1) * 4.2 + 2, des: (x0, yTop) => {
-      T(`QUADRO DE FERROS${g.vezes > 1 ? ` (x${g.vezes})` : ''}`, x0, yTop, 2, 'l', 't', 0, true);
-      tabela(x0, yTop - 3.2, [['POS', 8], ['Ø (mm)', 9], ['QUANT', 10], ['C (cm)', 10], ['TOTAL (m)', 14]], linhas);
-    }});
-  }
-  T('SEÇÕES E ESTRIBOS  1:10', x2, hE, 2, 'l', 't', 0, true);
-  const colW = Math.max(...blocos.map(b => b.w), 30);
-  const yc = [hE - 6, hE - 6];
-  for (const b of blocos) {
-    const c = yc[0] >= yc[1] ? 0 : 1;
-    b.des(x2 + 3 + c * (colW + 4), yc[c]); yc[c] -= b.h + 3;
-  }
-  // título do painel
-  const tit = g.nomes.join('=');
-  T(tit, 0, hE + 9, 3.6, 'l', 'b', 0, true);
-  T(`Seção ${g.secao ? g.secao.join('x') : ''} cm${g.vezes > 1 ? `  ·  ${g.vezes} pilares iguais` : ''}`, 0, hE + 4.5, 2, 'l', 'b');
-  if (g.ajustadas && g.ajustadas.length) {
-    T(`Comprimentos de ${g.ajustadas.map(n => 'N' + n).join(', ')} ajustados pela regra Engenhar:`, 0, -6.8, 1.6, 'l', 't');
-    T(`arranque no ${g.pisos[1] ? g.pisos[1].nome : ''} (base da viga baldrame); espera com traspasse de 60Ø.`, 0, -9.2, 1.6, 'l', 't');
-  }
+  // título
+  T(g.nomes.join('='), 0, hE + 9, 3.6, 'l', 'b', 0, true);
+  T(`${g.secao ? g.secao.join(' x ') + ' cm' : ''}${g.vezes > 1 ? `  ·  ${g.vezes} pilares iguais` : ''}`, 0, hE + 4.8, 2, 'l', 'b');
   const num = Math.min(...g.nomes.map(n => +(n.match(/\d+/) || [1e9])[0]));
   return _fecha(P, {num, pilar: true});
 }
