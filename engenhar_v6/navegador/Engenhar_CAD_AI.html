@@ -486,9 +486,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
 <section id="cargas" class="on">
  <div id="drop">
-  <strong style="font-size:16px">Arraste aqui a planta de cargas (DWG ou DXF do CYPECAD)</strong>
+  <strong style="font-size:16px">Arraste aqui os DWG/DXF (a planta de cargas e as pranchas da obra, ou a pasta inteira)</strong>
   <p class="mut">O programa soma as hipóteses de cada pilar, monta o quadro de cargas e a locação com linhas de referência.</p>
-  <label class="b pri">Escolher arquivo<input type="file" id="fCargas" accept=".dwg,.dxf" hidden></label>
+  <div class="bar" style="justify-content:center"><label class="b pri">Escolher arquivos<input type="file" id="fCargas" accept=".dwg,.dxf" multiple hidden></label>
+   <label class="b">Escolher pasta<input type="file" id="fCargasDir" webkitdirectory multiple hidden></label></div>
+  <p class="mut" style="font-size:12px;margin:6px 0 0">Pode mandar a pasta da obra inteira: o programa reconhece a planta de cargas e organiza as outras pranchas sozinho.</p>
   <div id="upl" class="mut" style="margin-top:8px"></div>
  </div>
  <div id="res"></div>
@@ -3400,11 +3402,21 @@ async function loadFile(f) {
     $('#upl').innerHTML = `<span style="color:var(--err)">Não foi possível ler ${esc(f.name)}: ${esc(e.message || e)}</span>`;
   }
 }
-$('#fCargas').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+$('#fCargas').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
+$('#fCargasDir').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
 const drop = $('#drop');
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
-drop.addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+// soltar arquivos (ou a pasta) em qualquer lugar da janela: tudo passa pelo reconhecimento
+async function arquivosSoltos(e) {
+  const ents = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), files = [];
+  const walk = async en => { if (en.isFile) await new Promise(r => en.file(f => { files.push(f); r(); }, r));
+    else if (en.isDirectory) { const rd = en.createReader(); let b; do { b = await new Promise(r => rd.readEntries(r, () => r([]))); for (const x of b) await walk(x); } while (b.length); } };
+  if (ents.length) for (const en of ents) await walk(en); else files.push(...e.dataTransfer.files);
+  return files;
+}
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', async e => { e.preventDefault(); const fs_ = await arquivosSoltos(e); if (fs_.length) carregaObra(fs_); });
 
 let selFund = new Set(), fundTipoEd = null, model = null;
 function renderCargas() {
@@ -3590,15 +3602,25 @@ function montaFolha(f) {
 
 async function carregaObra(files) {
   files = files.filter(f => /\.(dwg|dxf)$/i.test(f.name));
-  if (!files.length) { $('#oMsg').innerHTML = '<span style="color:var(--warn)">Nenhum DWG/DXF encontrado.</span>'; return; }
-  const erros = [];
+  if (!files.length) { $('#oMsg').innerHTML = $('#upl').innerHTML = '<span style="color:var(--warn)">Nenhum DWG/DXF encontrado.</span>'; return; }
+  const erros = [], lidosCargas = []; let lidosObra = 0;
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     $('#oMsg').innerHTML = `<span class="spin"></span> Lendo ${i + 1} de ${files.length}: ${esc(f.name)}…`;
     await new Promise(r => setTimeout(r, 10));
-    OBRA.dwgs[f.name] = {size: f.size};
     try {
-      const info = drawingInfo(await readDrawing(f), f.name);
+      const db = await readDrawing(f);
+      let cargas = null; try { cargas = parseCargas(extract(db)); } catch {}
+      if (cargas && cargas.pilares && cargas.pilares.length) {          // é o mapa de cargas do CYPECAD
+        const prev = ST.arquivos[f.name] || {};
+        ST.arquivos[f.name] = {nome: f.name, data: cargas, fund: prev.fund || {}, padrao: prev.padrao || '', ref_min: prev.ref_min || 1, fmt: prev.fmt || 'auto', esc: prev.esc || 'auto'};
+        ST.atual = f.name; save(); lidosCargas.push(`${f.name} (${cargas.pilares.length} pilares)`);
+        continue;
+      }
+      OBRA.dwgs[f.name] = {size: f.size};
+      if (OBRA.itens.some(x => x.arquivo === f.name)) OBRA.itens = OBRA.itens.filter(x => x.arquivo !== f.name);   // mesmo arquivo de novo: substitui
+      const info = drawingInfo(db, f.name);
+      lidosObra++;
       for (const it of analisaDesenho(info, f.name)) {
         it._info = info;
         if (it.modo !== 'layout') it._prims = info._prims || (info._prims = renderEnts(info, info.model));
@@ -3609,6 +3631,10 @@ async function carregaObra(files) {
   }
   atualizaNiveis();
   const avisosPj = aplicaPendentes();
+  const resumo = `${files.length - erros.length} de ${files.length} desenhos lidos` + (lidosCargas.length ? ` · planta de cargas: ${lidosCargas.join(', ')}` : '') + ` · ${lidosObra} prancha(s) da obra`;
+  $('#upl').innerHTML = esc(resumo) + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+  if (lidosCargas.length) renderCargas();
+  if (lidosObra && !lidosCargas.length) vaiPara('obra');
   $('#oMsg').innerHTML = avisosPj.map(e => `<div style="color:var(--warn)">${esc(e)}</div>`).join('') + `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
   renderObra();
 }
@@ -3889,15 +3915,7 @@ function iniciaAbaObra() {
   const dz = $('#oDrop');
   ['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, () => dz.classList.remove('over')));
-  dz.addEventListener('drop', async e => {
-    e.preventDefault();
-    const ents = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
-    const files = [];
-    const walk = async en => { if (en.isFile) await new Promise(r => en.file(f => { files.push(f); r(); }, r));
-      else if (en.isDirectory) { const rd = en.createReader(); let b; do { b = await new Promise(r => rd.readEntries(r, () => r([]))); for (const x of b) await walk(x); } while (b.length); } };
-    if (ents.length) for (const en of ents) await walk(en); else files.push(...e.dataTransfer.files);
-    carregaObra(files);
-  });
+  // o soltar é tratado na janela inteira (arquivosSoltos)
   renderObra();
 }
 
