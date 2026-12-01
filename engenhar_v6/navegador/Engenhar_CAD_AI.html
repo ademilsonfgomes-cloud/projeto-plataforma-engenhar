@@ -2076,7 +2076,14 @@ function lePilaresCypecad(E, rect) {
     // regra Engenhar: sem estribo próprio da espera. O estribo da espera (só no corte dentro da fundação, fora das
     // faixas da vista) sai do desenho e do quadro; o pilar usa o mesmo estribo do começo ao fim.
     const usados = new Set(faixas.flatMap(f => [f.pos, ...((f.ref || '').match(/N\d+/gi) || []).map(s => +s.slice(1))]).filter(v => v != null));
+    // As peças dele somam no estribo do pilar do mesmo tipo (estribo fechado com estribo, grampo com grampo).
     if (usados.size) for (const p of Object.keys(estribos).map(Number)) if (!usados.has(p)) {
+      const e = estribos[p], grampo = o => o.C < 2 * ((o.a || 0) + (o.b || 0)) * .7;
+      const alvo = Object.values(estribos).filter(o => usados.has(o.pos) && grampo(o) === grampo(e))
+        .sort((a, b) => Math.abs(a.C - e.C) - Math.abs(b.C - e.C))[0];
+      const qd = posicoes.filter(q => q.pos === p).reduce((s, q) => s + q.q, 0);
+      const pa = alvo && posicoes.find(q => q.pos === alvo.pos);
+      if (pa && qd) { pa.q += qd; pa.total = pa.q * pa.comp; }
       delete estribos[p];
       for (let i = posicoes.length - 1; i >= 0; i--) if (posicoes[i].pos === p) posicoes.splice(i, 1);
     }
