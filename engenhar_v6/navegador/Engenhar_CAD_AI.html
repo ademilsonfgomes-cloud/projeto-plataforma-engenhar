@@ -2150,7 +2150,22 @@ function painelPilar(g, cob = 2.5) {
   const qtd = pos => { const p = g.posicoes.find(p_ => p_.pos === pos); return p ? p.q : null; };
   // ---------------------------------------------------------------- esquerda: seções 1:10, estribos e quadro
   const S = .4, blocos = [];            // seções e estribos em 1:25 (0,4 mm por cm) em todos os pilares
-  for (const s of g.secoes) if (s.b && s.h) blocos.push({w: s.b * S + 10, h: s.h * S + 13, des: (x0, yTop) => {
+  // só as seções necessárias: sai a do traspasse (espera + barra do pilar) e as repetidas (mesma seção e mesmas barras)
+  const posEsp = new Set(g.longs.filter(b => b.espera).map(b => b.pos));
+  const posDe = r => +((r.match(/N(\d+)Ø/i) || [])[1]);
+  // mesma seção e mesma disposição de barras (tolerância de 1,5 cm) = repetida
+  const igual = (s, t) => s.b === t.b && s.h === t.h && s.barras.length === t.barras.length &&
+    s.barras.every(p => t.barras.some(q => Math.hypot(p.x - q.x, p.y - q.y) < 1.5));
+  const secs = [];
+  for (const s of g.secoes) {
+    if (!s.b || !s.h) continue;
+    const ps = s.refs.map(posDe);
+    if (ps.some(p => posEsp.has(p)) && ps.some(p => !posEsp.has(p))) continue;
+    if (secs.some(t => igual(s, t))) continue;
+    secs.push(s);
+  }
+  secs.forEach((s, i) => s.rot = secs.length > 1 ? `SEÇÃO ${i + 1}` : 'SEÇÃO');
+  for (const s of secs) blocos.push({w: s.b * S + 10, h: s.h * S + 10, des: (x0, yTop) => {
     x0 += 4; yTop -= 4;
     const w = s.b * S, h = s.h * S, yBot = yTop - h, c = cob * S;
     PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35, CINZA);
@@ -2159,8 +2174,7 @@ function painelPilar(g, cob = 2.5) {
     for (const br of s.barras) C([x0 + br.x * S, yBot + br.y * S], Math.max(.32, br.d * S / 2), true);
     cota([x0, yTop], [x0 + w, yTop], 2, fmtN(s.b, 0));
     cota([x0, yBot], [x0, yTop], -2, fmtN(s.h, 0));
-    T(`CORTE ${s.corte}-${s.corte}`, x0 + w / 2, yBot - 1.8, 1.8, 'c', 't', 0, true);
-    if (s.nivel != null) T(fmtNiv(Math.round(s.nivel * 100) / 100), x0 + w / 2, yBot - 4.4, 1.6, 'c', 't');
+    T(s.rot, x0 + w / 2, yBot - 1.8, 1.8, 'c', 't', 0, true);
   }});
   for (const e of g.estribos) {
     if (!e.a || !e.b) continue;
