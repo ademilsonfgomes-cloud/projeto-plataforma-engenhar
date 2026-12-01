@@ -24,6 +24,7 @@ aside{position:sticky;top:46px;align-self:start;max-height:calc(100vh - 46px);ov
 .sbi{display:flex;align-items:center;gap:7px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;color:#c5d7e8;font:inherit;font-size:12px;padding:5px 6px;cursor:pointer}
 .sbi:hover{background:#22384c}.sbi.on{background:#27545f;border-color:#397a7c;color:#fff}
 #oVer,#lEd{scroll-margin-top:128px}
+#lTipos input{width:46px;padding:5px}#lTipos select{width:62px;padding:5px}#lTipos td{padding:3px 2px}
 #sbArq details{border:1px solid var(--bd);border-radius:7px;margin:5px 2px;background:#1b2c3f}#sbArq summary{cursor:pointer;padding:6px 7px;font-size:12px;list-style:none}
 #sbArq summary::before{content:'📁 ';}#sbArq details[open] summary::before{content:'📂 ';}#sbArq details>div{padding:0 3px 5px}
 .sbi .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.sbi .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -546,8 +547,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
   <span class="mut">Cada folha sai no padrão Engenhar, numerada "FOLHA nn/NN", com o índice na primeira.</span></div><div id="oGen" class="mut" style="margin-top:8px"></div></div>
  <div class="panel" id="lEd" hidden>
   <div class="bar"><b id="lTit">Armação de lajes</b><span style="flex:1"></span><button class="b" id="lFechar">Fechar</button></div>
-  <div style="display:grid;grid-template-columns:1fr 340px;gap:12px;margin-top:10px">
-   <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px" id="lBox"></div>
+  <div style="display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px;margin-top:10px">
    <div>
     <div class="bar" style="flex-wrap:wrap;gap:6px">
      <button class="b lm" data-m="faixa">Faixa de negativo</button><button class="b lm" data-m="canto">Negativo de canto</button>
@@ -561,7 +561,9 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
      <label>Tipo <select id="lTipo"><option>MACIÇA</option><option>PRÉ-FABRICADA TRELIÇADA</option><option>PRÉ-FABRICADA PROTENDIDA</option><option>NERVURADA</option></select></label>
      <label>h (cm) <input id="lH" size="3" value="10"></label>
      <label>Vigotas <select id="lSent"><option value="">sem seta</option><option value="H">horizontal ↔</option><option value="V">vertical ↕</option></select></label></div>
-   </div></div></div>
+   </div>
+   <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px" id="lBox"></div>
+  </div></div>
  <div class="panel" id="oVer" hidden><div class="bar"><button class="b" id="oVerAnt" title="Folha anterior">‹</button><b id="oVerTit"></b><button class="b" id="oVerProx" title="Próxima folha">›</button><span style="flex:1"></span><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
   <div class="bar" id="oEd" style="margin-top:8px"><span class="mut" id="oEdMsg">Clique num desenho para selecionar; arraste para mover na folha.</span><span style="flex:1"></span>
    <button class="b" id="oEdAnt" disabled>◀ Mandar para a folha anterior</button><button class="b" id="oEdProx" disabled>Mandar para a próxima folha ▶</button>
