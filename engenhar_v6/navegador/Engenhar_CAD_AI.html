@@ -2010,10 +2010,10 @@ function lePilaresCypecad(E, rect) {
       longs.push({q: +m[1], pos: +m[2], diam: num(m[3]), C: +m[4], de: cand ? nivelY(cand.y0) : null, ate: cand ? nivelY(cand.y1) : null, reto, dobras});
     }
     // regra Engenhar: a barra do pilar sempre nasce no piso de um pavimento (a leitura do desenho vem com
-    // alguns cm de diferença). Mantém o comprimento e desloca o topo junto. Esperas (abaixo do 1º piso) ficam na fundação.
+    // alguns cm de diferença). Mantém o comprimento e desloca o topo junto. As esperas também partem do 1º piso.
     for (const b of longs) {
-      if (b.de == null || !pisos.length || b.de < pisos[0].nivel - 0.05) continue;
-      const p = pisos.filter(q => q.nivel <= b.de + 0.12).pop();
+      if (b.de == null || !pisos.length) continue;
+      const p = pisos.filter(q => q.nivel <= b.de + 0.12).pop() || pisos[0];
       if (!p) continue;
       const d = p.nivel - b.de; b.de = p.nivel; b.ate += d; b.piso = p.nome;
     }
