@@ -2203,13 +2203,6 @@ function painelPilar(g, cob = 2.5) {
       T(nome, x0 + w / 2, yBot - 3.8, 1.8, 'c', 't');
     }});
   }
-  if (g.posicoes.length) {
-    const linhas = g.posicoes.map(p => [`N${p.pos}`, fd(p.diam), p.q * g.vezes, p.comp, fmtN(p.q * g.vezes * p.comp / 100)]);
-    blocos.push({w: 51, h: 3.2 + (linhas.length + 1) * 4.2 + 2, des: (x0, yTop) => {
-      T(`QUADRO DE FERROS${g.vezes > 1 ? ` (x${g.vezes})` : ''}`, x0, yTop, 2, 'l', 't', 0, true);
-      tabela(x0, yTop - 3.2, [['POS', 8], ['Ø (mm)', 9], ['QUANT', 10], ['C (cm)', 10], ['TOTAL (m)', 14]], linhas);
-    }});
-  }
   // ---------------------------------------------------------------- direita: vista 1:50
   const E = 20;
   const niveis = [...g.pisos.map(p => p.nivel), ...g.longs.flatMap(l => [l.de, l.ate]).filter(v => v != null)];
@@ -2291,25 +2284,42 @@ function paineisAco(grupos) {
     linhas.push([g.nomes.join('='), `N${p.pos}`, fmtN(p.diam, p.diam % 1 ? 1 : 0), p.q * g.vezes, p.comp, fmtN(m)]);
     porD[p.diam] = (porD[p.diam] || 0) + m;
   }
-  const out = [];
-  if (linhas.length) {
-    const {P, T, tabela} = _pena();
-    T('RELAÇÃO DE AÇO - PILARES', 0, 0, 2.6, 'l', 'b', 0, true);
-    tabela(0, -2, [['PILARES', 34], ['POS', 9], ['Ø (mm)', 10], ['QUANT', 11], ['C (cm)', 11], ['TOTAL (m)', 15]], linhas);
-    out.push(_fecha(P, {num: 1e9}));
+  if (!linhas.length) return [];
+  const {P, T, tabela} = _pena();
+  T('RELAÇÃO DE AÇO - PILARES', 0, 0, 2.6, 'l', 'b', 0, true);
+  // lista longa vai em colunas lado a lado (sem quebrar um pilar entre colunas quando der)
+  const colsR = [['PILARES', 34], ['POS', 9], ['Ø (mm)', 10], ['QUANT', 11], ['C (cm)', 11], ['TOTAL (m)', 15]];
+  const nC = Math.max(1, Math.ceil(linhas.length / 24)), porC = Math.ceil(linhas.length / nC), wR = 90 + 4;
+  let r = {y: 0}, i0 = 0;
+  for (let c = 0; c < nC && i0 < linhas.length; c++) {
+    let i1 = Math.min(linhas.length, i0 + porC);
+    while (i1 < linhas.length && i1 - i0 > porC - 6 && linhas[i1][0] === linhas[i1 - 1][0]) i1--;   // não corta um grupo no meio
+    if (i1 - i0 <= porC - 6) i1 = Math.min(linhas.length, i0 + porC);
+    if (c === nC - 1) i1 = linhas.length;
+    const rr = tabela(c * wR, -2, colsR, linhas.slice(i0, i1));
+    if (rr.y < r.y) r = rr; i0 = i1;
   }
+  // resumo de aço
   const ds = Object.keys(porD).map(Number).sort((a, b) => a - b);
-  if (ds.length) {
-    const {P, T, tabela} = _pena();
-    let tot = 0;
-    const rows = ds.map(d => { const kg = porD[d] * (KG_M[d] || d * d * .00617); tot += kg; return [d <= 5 ? 'CA-60' : 'CA-50', fmtN(d, d % 1 ? 1 : 0), fmtN(porD[d]), fmtN(kg, 1), fmtN(kg * 1.1, 1)]; });
-    rows.push(['TOTAL', '', '', fmtN(tot, 1), fmtN(tot * 1.1, 1)]);
-    T('RESUMO DE AÇO - PILARES', 0, 0, 2.6, 'l', 'b', 0, true);
-    const r = tabela(0, -2, [['AÇO', 12], ['Ø (mm)', 11], ['COMPR. (m)', 16], ['PESO (kg)', 15], ['PESO +10% (kg)', 20]], rows);
-    T('Peso pela massa nominal (NBR 7480). +10% para perdas e emendas.', 0, r.y - 3, 1.7, 'l', 't');
-    out.push(_fecha(P, {num: 1e9 + 1}));
-  }
-  return out;
+  let tot = 0;
+  const rows = ds.map(d => { const kg = porD[d] * (KG_M[d] || d * d * .00617); tot += kg; return [d <= 5 ? 'CA-60' : 'CA-50', fmtN(d, d % 1 ? 1 : 0), fmtN(porD[d]), fmtN(kg, 1), fmtN(kg * 1.1, 1)]; });
+  rows.push(['TOTAL', '', '', fmtN(tot, 1), fmtN(tot * 1.1, 1)]);
+  let y = r.y - 8;
+  T('RESUMO DE AÇO - PILARES', 0, y, 2.6, 'l', 'b', 0, true);
+  r = tabela(0, y - 2, [['AÇO', 14], ['Ø (mm)', 12], ['COMPR. (m)', 20], ['PESO (kg)', 18], ['PESO +10% (kg)', 26]], rows);
+  T('Peso pela massa nominal (NBR 7480). +10% para perdas e emendas.', 0, r.y - 2, 1.7, 'l', 't');
+  // volume de concreto: seção x altura (do 1º ao último nível) x quantidade de pilares iguais
+  y = r.y - 10;
+  let vt = 0;
+  const vols = [...grupos].sort((a, b) => nPil(a) - nPil(b)).map(g => {
+    const alt = g.pisos.length ? g.pisos[g.pisos.length - 1].nivel - g.pisos[0].nivel : 0;
+    const v = g.secao ? g.secao[0] / 100 * g.secao[1] / 100 * alt * g.vezes : 0; vt += v;
+    return [g.nomes.join('='), g.secao ? g.secao.join(' x ') : '', g.vezes, fmtN(alt), fmtN(v, 3)];
+  });
+  vols.push(['TOTAL', '', '', '', fmtN(vt, 2)]);
+  T('VOLUME DE CONCRETO - PILARES', 0, y, 2.6, 'l', 'b', 0, true);
+  tabela(0, y - 2, [['PILARES', 34], ['SEÇÃO (cm)', 18], ['QUANT', 12], ['ALTURA (m)', 18], ['VOLUME (m³)', 18]], vols);
+  return [_fecha(P, {num: 1e9})];
 }
 // painéis de uma prancha de pilares do CYPECAD (null = não deu para ler; fica a remontagem do desenho original)
 function paineisDaFolha(it) {
