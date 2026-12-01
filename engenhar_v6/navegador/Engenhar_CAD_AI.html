@@ -470,7 +470,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
  <b>▱ ENGENHAR <span class="tag">CAD AI</span></b>
  <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo">versão para navegador · tudo fica no seu computador</span>
 </header>
-<div class="toolbar" role="toolbar" aria-label="Ferramentas"><button class="tool" data-acao="impCargas" title="Abrir a planta de cargas do CYPECAD (DWG/DXF)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar cargas</span></button><button class="tool" data-acao="impObra" title="Abrir os DWG/DXF da obra (ou a pasta)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar pranchas</span></button><button class="tool" data-acao="salvar" title="Salvar os dados neste navegador"><svg viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>Salvar</span></button><span class="sep"></span><button class="tool" data-acao="quadro" title="Quadro de cargas em PDF"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Quadro de cargas</span></button><button class="tool" data-acao="pdfLoc" title="Prancha de locação em PDF"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF locação</span></button><button class="tool" data-acao="dxfLoc" title="Desenho da locação em DXF"><svg viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>DXF locação</span></button><span class="sep"></span><button class="tool" data-acao="pdfObra" title="Gerar o PDF com todas as pranchas"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF da obra</span></button><button class="tool" data-acao="lista" title="Lista de pranchas (CSV)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M12 10v11"/></svg><span>Lista de pranchas</span></button><span class="wsl" id="wsLabel"></span></div>
+<div class="toolbar" role="toolbar" aria-label="Ferramentas"><button class="tool" data-acao="impCargas" title="Abrir a planta de cargas do CYPECAD (DWG/DXF)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar cargas</span></button><button class="tool" data-acao="impObra" title="Abrir os DWG/DXF da obra (ou a pasta)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar pranchas</span></button><button class="tool" data-acao="projetos" title="Projetos salvos: escolher um cliente/obra para abrir"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projetos</span></button><button class="tool" data-acao="salvar" title="Salvar o projeto na biblioteca e baixar o arquivo de projetos"><svg viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>Salvar</span></button><span class="sep"></span><button class="tool" data-acao="quadro" title="Quadro de cargas em PDF"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Quadro de cargas</span></button><button class="tool" data-acao="pdfLoc" title="Prancha de locação em PDF"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF locação</span></button><button class="tool" data-acao="dxfLoc" title="Desenho da locação em DXF"><svg viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>DXF locação</span></button><span class="sep"></span><button class="tool" data-acao="pdfObra" title="Gerar o PDF com todas as pranchas"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF da obra</span></button><button class="tool" data-acao="lista" title="Lista de pranchas (CSV)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M12 10v11"/></svg><span>Lista de pranchas</span></button><span class="wsl" id="wsLabel"></span></div>
+<dialog id="dProj" style="width:min(820px,94vw);background:var(--pan);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:16px">
+ <div class="bar"><b style="font-size:16px">Projetos</b><span style="flex:1"></span><button class="b" id="pjFechar">Fechar</button></div>
+ <p class="mut" style="margin:6px 0 10px">Cada projeto guarda o carimbo, as cargas e a fundação, a ordem e o modo das pranchas, os ajustes das folhas e o detalhamento das lajes.
+  Os DWG não vão no arquivo: ao abrir um projeto, abra também a pasta dos desenhos.</p>
+ <div class="bar"><button class="b pri" id="pjSalvar">Salvar o projeto atual</button><button class="b" id="pjNovo">Novo projeto (em branco)</button>
+  <span style="flex:1"></span><button class="b" id="pjBaixar">Baixar arquivo de projetos</button><label class="b">Abrir arquivo de projetos<input type="file" id="pjArq" accept=".engenhar,.json" hidden></label></div>
+ <input id="pjBusca" placeholder="Procurar cliente ou obra…" style="width:100%;margin:8px 0">
+ <div id="pjLista" style="max-height:55vh;overflow:auto"></div>
+</dialog>
 <div class="wrap">
 <aside><nav><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e fundação</span></button><button class="tool" data-tab="prancha" title="Prancha de locação dos pilares"><svg viewBox="0 0 24 24"><path d="M6 2v20 M18 2v20 M2 6h20 M2 18h20 M4 4h4v4H4z M16 16h4v4h-4z"/></svg><span>Planta de locação</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav></aside>
 <main>
@@ -584,7 +593,8 @@ function download(name, data, type) {
 const KEY = 'engenhar_cargas_v1';
 let ST = {projeto: {}, arquivos: {}, atual: null};
 try { ST = Object.assign(ST, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch {} }
+let sujo = false, aplicando = false;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch {} if (!aplicando) sujo = true; }
 const cur = () => ST.atual && ST.arquivos[ST.atual];   // {nome, data, fund:{}, padrao, ref_min, fmt, esc}
 
 // ======================================================================= leitura do desenho
@@ -3217,6 +3227,123 @@ function paineisDaFolha(it) {
 }
 
 // ======================================================================= interface
+// ======================================================================= biblioteca de projetos (clientes / obras)
+const KEY_BIB = 'engenhar_projetos_v1';
+let BIB = {projetos: []};
+try { BIB = Object.assign(BIB, JSON.parse(localStorage.getItem(KEY_BIB) || '{}')); } catch {}
+const saveBib = () => { try { localStorage.setItem(KEY_BIB, JSON.stringify(BIB)); } catch (e) { alert('Não foi possível guardar no navegador (espaço cheio?). Baixe o arquivo de projetos.'); } };
+const chaveItem = it => `${it.arquivo}|${it.layout || ''}|${it.parte || ''}`;
+let PEND = null;          // ajustes das pranchas esperando os DWG serem abertos
+function estadoProjeto() {
+  const itens = {};
+  for (const it of OBRA.itens) itens[chaveItem(it)] = {tipo: it.tipo, manualTipo: !!it.manualTipo, nivel: it._nivelManual ? it.nivel : null, modo: it._modoManual ? it.modo : null,
+    titulo: it.titulo || '', incluir: it.incluir !== false, escala: it.escala ?? null};
+  const ordem = OBRA.manual && ordemManual ? ordemManual.map(id => { const it = itensDaObra().find(x => x.id === id); return it ? (it.virtual ? 'locacao' : chaveItem(it)) : null; }).filter(Boolean) : null;
+  return {projeto: ST.projeto, arquivos: ST.arquivos, atual: ST.atual, ajustes: ST.ajustes || {}, lajes: ST.lajes || {},
+    obra: {itens: PEND && !OBRA.itens.length ? PEND.itens : itens, ordem: PEND && !OBRA.itens.length ? PEND.ordem : ordem, locacao: locacaoNaObra, dwgs: Object.keys(OBRA.dwgs).length ? OBRA.dwgs : (PEND ? PEND.dwgs : {})}};
+}
+function idProjeto(p) { return `${(p.cliente || '').trim().toUpperCase()}|${(p.obra || '').trim().toUpperCase()}`; }
+function baixarBiblioteca() {
+  const d = new Date().toISOString().slice(0, 10);
+  download(`ENGENHAR_PROJETOS_${d}.engenhar`, JSON.stringify({formato: 'engenhar-projetos', versao: 1, salvo: new Date().toISOString(), projetos: BIB.projetos}), 'application/json');
+}
+function salvarProjeto(baixar = true) {
+  const P = ST.projeto;
+  if (!(P.cliente || '').trim()) { const c = prompt('Nome do cliente para salvar o projeto:'); if (!c) return; P.cliente = c.trim(); }
+  if (!(P.obra || '').trim()) { const o = prompt('Nome da obra:', ''); if (o == null) return; P.obra = o.trim() || 'OBRA'; }
+  refreshCampos();
+  const id = idProjeto(P), dados = estadoProjeto(), agora = new Date().toISOString();
+  const i = BIB.projetos.findIndex(x => x.id === id), reg = {id, cliente: P.cliente, obra: P.obra, revisao: P.revisao || '', atualizado: agora, dados};
+  if (i >= 0) BIB.projetos[i] = reg; else BIB.projetos.push(reg);
+  saveBib(); sujo = false;
+  $('#wsLabel').textContent = `Projeto salvo: ${P.cliente} · ${P.obra}`;
+  if (baixar) baixarBiblioteca();
+  if ($('#dProj').open) listaProjetos();
+}
+function aplicaProjeto(dados) {
+  aplicando = true;
+  ST.projeto = {...dados.projeto}; ST.arquivos = dados.arquivos || {}; ST.atual = dados.atual || null; ST.ajustes = dados.ajustes || {}; ST.lajes = dados.lajes || {};
+  save();
+  OBRA.itens = []; OBRA.manual = false; ordemManual = null; OBRA.dwgs = {}; OBRA_LAJES.clear(); _cacheConj.clear();
+  PISOS.votos = {}; PISOS.nomes = {}; PISOS.lista = [];
+  locacaoNaObra = dados.obra ? dados.obra.locacao !== false : true;
+  PEND = dados.obra || null;
+  aplicando = false; sujo = false;
+  refreshCampos(); renderCargas(); renderObra();
+}
+function aplicaPendentes() {     // depois de abrir os DWG: tipo, pavimento, modo, título e ordem que estavam salvos
+  if (!PEND) return [];
+  const avisos = [];
+  for (const it of OBRA.itens) {
+    const o = PEND.itens && PEND.itens[chaveItem(it)]; if (!o) continue;
+    if (o.manualTipo) { it.tipo = o.tipo; it.manualTipo = true; }
+    if (o.nivel) { it.nivel = o.nivel; it._nivelManual = true; }
+    if (o.modo) { it.modo = o.modo; it._modoManual = true; }
+    if (o.titulo) it.titulo = o.titulo;
+    if (o.incluir === false) it.incluir = false;
+    if (o.escala != null) it.escala = o.escala;
+  }
+  if (PEND.ordem && PEND.ordem.length) {
+    const todos = itensDaObra(), porChave = new Map(todos.map(it => [it.virtual ? 'locacao' : chaveItem(it), it.id]));
+    const ids = PEND.ordem.map(k => porChave.get(k)).filter(Boolean);
+    for (const it of todos) if (!ids.includes(it.id)) ids.push(it.id);
+    ordemManual = ids; OBRA.manual = true;
+  }
+  for (const [n, d] of Object.entries(PEND.dwgs || {})) {
+    const a = OBRA.dwgs[n];
+    if (!a) avisos.push(`${n}: não foi aberto agora.`);
+    else if (a.size !== d.size) avisos.push(`${n}: o arquivo mudou desde que o projeto foi salvo (confira os ajustes dele).`);
+  }
+  _cacheConj.clear();
+  return avisos;
+}
+function refreshCampos() { $$('#fields [data-p]').forEach(i => { i.value = ST.projeto[i.dataset.p] ?? ''; }); $('#notas').value = ST.projeto.notas || ''; }
+function listaProjetos() {
+  const q = ($('#pjBusca').value || '').trim().toUpperCase(), atual = idProjeto(ST.projeto);
+  const ps = BIB.projetos.filter(p => !q || (p.cliente + ' ' + p.obra).toUpperCase().includes(q)).sort((a, b) => a.cliente.localeCompare(b.cliente) || b.atualizado.localeCompare(a.atualizado));
+  if (!ps.length) { $('#pjLista').innerHTML = `<p class="mut">${BIB.projetos.length ? 'Nada encontrado.' : 'Nenhum projeto salvo ainda. Preencha cliente e obra em "Projeto e carimbo" e clique em "Salvar o projeto atual".'}</p>`; return; }
+  const porCli = new Map(); for (const p of ps) { if (!porCli.has(p.cliente)) porCli.set(p.cliente, []); porCli.get(p.cliente).push(p); }
+  $('#pjLista').innerHTML = [...porCli].map(([c, l]) => `<div class="panel" style="margin:8px 0;padding:10px"><b>${esc(c)}</b>
+    ${l.map(p => `<div class="bar" style="margin:6px 0;border-top:1px solid var(--bd);padding-top:6px"><span>${esc(p.obra)}${p.revisao ? ' · ' + esc(p.revisao) : ''}${p.id === atual ? ' <span class="conf c-hi">aberto</span>' : ''}</span>
+      <span class="mut" style="font-size:12px">salvo em ${new Date(p.atualizado).toLocaleString('pt-BR')}</span><span style="flex:1"></span>
+      <button class="b pri" data-pj="abrir" data-id="${esc(p.id)}">Abrir</button><button class="b" data-pj="excluir" data-id="${esc(p.id)}">Excluir</button></div>`).join('')}</div>`).join('');
+}
+function abreProjetos() { listaProjetos(); $('#dProj').showModal(); }
+function iniciaProjetos() {
+  $('#pjFechar').onclick = () => $('#dProj').close();
+  $('#pjSalvar').onclick = () => salvarProjeto();
+  $('#pjBaixar').onclick = () => { if (!BIB.projetos.length) { alert('Nenhum projeto salvo ainda.'); return; } baixarBiblioteca(); };
+  $('#pjBusca').oninput = listaProjetos;
+  $('#pjNovo').onclick = () => {
+    if (sujo && !confirm('O projeto atual tem alterações não salvas. Começar um novo mesmo assim?')) return;
+    aplicaProjeto({projeto: {rt: ST.projeto.rt, crea: ST.projeto.crea, empresa: ST.projeto.empresa, revisao: 'R00', data: new Date().toLocaleDateString('pt-BR')}, arquivos: {}, atual: null, ajustes: {}, lajes: {}});
+    $('#dProj').close(); vaiPara('projeto'); $('#wsLabel').textContent = 'Novo projeto: preencha cliente e obra.';
+  };
+  $('#pjLista').addEventListener('click', e => {
+    const b = e.target.closest('[data-pj]'); if (!b) return;
+    const p = BIB.projetos.find(x => x.id === b.dataset.id); if (!p) return;
+    if (b.dataset.pj === 'excluir') { if (confirm(`Excluir o projeto ${p.cliente} · ${p.obra} da biblioteca?`)) { BIB.projetos = BIB.projetos.filter(x => x !== p); saveBib(); listaProjetos(); } return; }
+    if (sujo && idProjeto(ST.projeto) !== p.id && !confirm('O projeto atual tem alterações não salvas. Abrir outro mesmo assim?')) return;
+    aplicaProjeto(p.dados); $('#dProj').close();
+    const nd = Object.keys((p.dados.obra || {}).dwgs || {}).length;
+    vaiPara(nd ? 'obra' : 'cargas');
+    $('#wsLabel').textContent = `Projeto aberto: ${p.cliente} · ${p.obra}`;
+    if (nd) $('#oMsg').innerHTML = `<b>Projeto aberto.</b> Agora abra a pasta com os ${nd} DWG desta obra (botão "Escolher pasta" ou arraste aqui) para remontar as pranchas como estavam.`;
+  });
+  $('#pjArq').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (!j || !Array.isArray(j.projetos)) throw new Error('não é um arquivo de projetos do Engenhar');
+      let novos = 0, atual = 0;
+      for (const p of j.projetos) { const i = BIB.projetos.findIndex(x => x.id === p.id);
+        if (i < 0) { BIB.projetos.push(p); novos++; } else if (p.atualizado > BIB.projetos[i].atualizado) { BIB.projetos[i] = p; atual++; } }
+      saveBib(); listaProjetos();
+      alert(`${j.projetos.length} projetos no arquivo: ${novos} novos, ${atual} atualizados (os mais recentes ficam).`);
+    } catch (err) { alert('Não foi possível abrir o arquivo: ' + (err.message || err)); }
+  };
+  window.addEventListener('beforeunload', e => { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
+}
 let filtroTipo = null;
 const NOME_SEC = {cargas: 'Cargas e fundação', prancha: 'Planta de locação', obra: 'Pranchas da obra', projeto: 'Projeto e carimbo'};
 function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranchas desses tipos)
@@ -3233,13 +3360,15 @@ $$('.toolbar .tool').forEach(b => b.onclick = () => {
   const a = b.dataset.acao, aviso = t => { $('#wsLabel').textContent = t; };
   if (a === 'impCargas') { vaiPara('cargas'); $('#fCargas').click(); }
   else if (a === 'impObra') { vaiPara('obra'); $('#oFiles').click(); }
-  else if (a === 'salvar') { save(); aviso('Dados salvos neste navegador.'); }
+  else if (a === 'salvar') salvarProjeto();
+  else if (a === 'projetos') abreProjetos();
   else if (a === 'quadro') { if (!cur()) { vaiPara('cargas'); aviso('Abra primeiro a planta de cargas.'); return; } quadroPDF(cur()).save(`QUADRO_DE_CARGAS_${cur().nome.replace(/\.\w+$/, '')}.pdf`); }
   else if (a === 'pdfLoc' || a === 'dxfLoc') { if (!cur()) { vaiPara('cargas'); aviso('Abra primeiro a planta de cargas.'); return; } vaiPara('prancha'); $(a === 'pdfLoc' ? '#bPdfSheet' : '#bDxf').click(); }
   else if (a === 'pdfObra') { vaiPara('obra'); $('#oPdfTudo').click(); }
   else if (a === 'lista') { vaiPara('obra'); $('#oLista').click(); }
 });
 vaiPara('cargas');
+iniciaProjetos();
 
 // projeto / carimbo
 const CAMPOS = [['empresa', 'Empresa', 'ENGENHAR'], ['cliente', 'Cliente', ''], ['obra', 'Obra', ''], ['endereco', 'Endereço', ''],
@@ -3402,7 +3531,7 @@ $('#bPdfSheet').onclick = () => { if (!lastSheet) renderSheet(); if (lastSheet) 
 $('#bDxf').onclick = () => { const c = cur(); if (!c) return; const esc_ = lastSheet ? lastSheet.esc : 100; download(`01_EST_LOCACAO_${c.nome.replace(/\.\w+$/, '')}.dxf`, dxfOut(buildModel(c, esc_))); };
 
 // ======================================================================= aba PRANCHAS DA OBRA
-const OBRA = {itens: [], manual: false};
+const OBRA = {itens: [], manual: false, dwgs: {}};
 let locacaoNaObra = true;
 function itensDaObra() {      // inclui a locação da aba 1 (se houver) como prancha
   const out = [];
@@ -3467,6 +3596,7 @@ async function carregaObra(files) {
     const f = files[i];
     $('#oMsg').innerHTML = `<span class="spin"></span> Lendo ${i + 1} de ${files.length}: ${esc(f.name)}…`;
     await new Promise(r => setTimeout(r, 10));
+    OBRA.dwgs[f.name] = {size: f.size};
     try {
       const info = drawingInfo(await readDrawing(f), f.name);
       for (const it of analisaDesenho(info, f.name)) {
@@ -3478,7 +3608,8 @@ async function carregaObra(files) {
     } catch (e) { console.error(e); erros.push(`${f.name}: ${e.message || e}`); }
   }
   atualizaNiveis();
-  $('#oMsg').innerHTML = `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+  const avisosPj = aplicaPendentes();
+  $('#oMsg').innerHTML = avisosPj.map(e => `<div style="color:var(--warn)">${esc(e)}</div>`).join('') + `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
   renderObra();
 }
 
@@ -3714,7 +3845,7 @@ function iniciaAbaObra() {
   $('#oRows').addEventListener('dragover', e => { if (dragId) e.preventDefault(); });
   $('#oRows').addEventListener('drop', e => { if (!dragId) return; e.preventDefault(); const r = e.target.closest('.orow'); if (r && r.dataset.id !== dragId) { moverItem(dragId, +r.dataset.i); renderObra(); } dragId = null; });
   $('#oAuto').onclick = () => { OBRA.manual = false; ordemManual = null; renderObra(); };
-  $('#oLimpar').onclick = () => { if (confirm('Tirar todos os desenhos da lista?')) { OBRA.itens = []; OBRA.manual = false; ordemManual = null; PISOS.votos = {}; PISOS.nomes = {}; PISOS.lista = []; renderObra(); } };
+  $('#oLimpar').onclick = () => { if (confirm('Tirar todos os desenhos da lista?')) { OBRA.itens = []; OBRA.manual = false; ordemManual = null; OBRA.dwgs = {}; PEND = null; PISOS.votos = {}; PISOS.nomes = {}; PISOS.lista = []; renderObra(); } };
   $('#oPdfTudo').onclick = async () => {
     const fs_ = folhasDaObra(); if (!fs_.length) return;
     const sheets = [], erros = [];
