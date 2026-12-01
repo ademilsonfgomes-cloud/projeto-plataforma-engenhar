@@ -1515,7 +1515,16 @@ function desenhaCarimbo(F, x1, yB, f) {
   Tp('ESTRUTURAL', x0 + 140, ys[0] + 13, 3.6, 'c', 'b', 'CARIMBO-TXT', true);
   cell(1, 'CLIENTE', P.cliente, x0, x1); cell(2, 'OBRA', P.obra, x0, x1); cell(3, 'ENDEREÇO', P.endereco, x0, x1);
   Tp('TÍTULO DA PRANCHA', x0 + 1.5, ys[4] + 2.6, 1.6);
-  Tp(f.titulo, x0 + STAMP_W / 2, ys[5] - 5.5, 4.5, 'c', 'b', 'CARIMBO-TXT', false, STAMP_W - 6);
+  {   // título longo vai em duas linhas
+    const t = String(f.titulo || '');
+    if (t.length > 42) {
+      let i = t.lastIndexOf(' / ', Math.ceil(t.length / 2) + 8); if (i < 10) i = t.indexOf(' - ');
+      if (i < 10) i = t.lastIndexOf(' ', Math.ceil(t.length / 2));
+      const a = t.slice(0, i).trim(), b = t.slice(i).replace(/^\s*[\/-]?\s*/, '').trim();
+      Tp(a, x0 + STAMP_W / 2, ys[5] - 9.5, 3.6, 'c', 'b', 'CARIMBO-TXT', false, (STAMP_W - 8) * .8);
+      Tp(b, x0 + STAMP_W / 2, ys[5] - 4.5, 3.6, 'c', 'b', 'CARIMBO-TXT', false, (STAMP_W - 8) * .8);
+    } else Tp(t, x0 + STAMP_W / 2, ys[5] - 5.5, 4.5, 'c', 'b', 'CARIMBO-TXT', false, (STAMP_W - 6) * .8);
+  }
   Lp([x0 + 110, ys[5]], [x0 + 110, ys[6]], 'CARIMBO');
   cell(5, 'PAVIMENTO', f.pavimento || '-', x0, x0 + 110); cell(5, 'ESCALA', f.escala, x0 + 110, x1);
   [x0 + 60, x0 + 110].forEach(x => Lp([x, ys[6]], [x, ys[7]], 'CARIMBO'));
@@ -1963,8 +1972,18 @@ function empacotaConjunto(conj) {
     const pans = conj.map(it => paineisDaFolha(it));
     if (pans.every(Boolean)) { grupos = pans.flat().sort((a, b) => a.num - b.num); fixo = paineisAco(conj.flatMap(it => it._gruposPil))[0] || null; }
   }
-  grupos = grupos || ordemNumerica(conj.flatMap(it => gruposDaFolha(it)), conj[0].tipo);
-  const pref = conj[0].moldura ? conj[0].moldura.folha : 'A1';
+  if (!grupos) {
+    grupos = [];
+    const partes = [];
+    for (const it of conj) { const k = it.tipo + '|' + ((it.nivel || {}).codigo || ''), p = partes[partes.length - 1]; if (p && p.k === k) p.its.push(it); else partes.push({k, its: [it]}); }
+    const mistura = partes.length > 1;
+    for (const p of partes) {
+      const gs = ordemNumerica(p.its.flatMap(it => gruposDaFolha(it).map(g => ({...g, _it: it}))), p.its[0].tipo);
+      gs.forEach((g, i) => grupos.push(mistura && i === 0 ? comTitulo(g, g._it, tituloDe(g._it)) : g));
+      if (p.its[0].tipo === 'VIGAS') { const q = painelAcoVigas(p.its); if (q) grupos.push(q); }     // relação de aço e concreto do pavimento
+    }
+  }
+  const pref = 'A1';      // todas as folhas no mesmo formato; só um desenho que não cabe em A1 vai para A0
   // pilares: o quadro de aço vai inteiro, na vertical, na coluna da direita (acima do carimbo);
   // os pilares ocupam o resto da folha, encaixados sem vazios
   const lugarFixo = A => {
@@ -1972,7 +1991,7 @@ function empacotaConjunto(conj) {
     const xR = A.W - A.m[1] - STAMP_W, topo = A.bloq.length > 1 ? A.bloq[1][3] : A.m[2] + 2, livre = A.H - A.m[3] - STAMP_H - GAPC - topo;
     return fixo.w <= STAMP_W && fixo.h + 4 <= livre ? {g: fixo, x: xR + (STAMP_W - fixo.w) / 2, y: topo + 2} : null;
   };
-  const packBase = conj[0].tipo === 'VIGAS' ? empacotaColunas : empacota;     // vigas em ordem V1, V2, V3... por linhas
+  const packBase = conj[0].modo === 'compactar' ? empacotaColunas : empacota;     // em ordem, por colunas, sem vazios     // vigas em ordem V1, V2, V3... por linhas
   const pack = (gs, A) => {
     if (!fixo) return packBase(gs, A);
     const A2 = {...A, xFull: A.x1, bloq: []};
@@ -1981,22 +2000,49 @@ function empacotaConjunto(conj) {
   };
   const lista = ordemFinal().filter(i => i.incluir !== false), nIdx = lista[0] === conj[0] ? lista.length + 4 : 0;   // a 1ª folha leva o índice
   let res = null;
-  for (const f of [pref, 'A1', 'A0'].filter((v, i, a) => a.indexOf(v) === i)) {
-    const A = areaDesenho(f, nIdx), fs = pack(grupos, A);
-    if (fs) { res = {fmt: f, folhas: fs, fmts: fs.map(() => f)}; break; }
-  }
-  // menos papel: a última folha vai para o menor formato em que couber
-  if (res && res.folhas.length) {
-    const ult = res.folhas.length - 1, gs = res.folhas[ult].map(o => o.g).filter(g => g !== fixo), ordem = ['A3', 'A2', 'A1', 'A0'];
-    for (const f of ordem.slice(0, ordem.indexOf(res.fmt))) {
-      const A = areaDesenho(f, nIdx), fs = pack(gs, A);
-      if (fs && fs.length === 1 && (!fixo || lugarFixo(A) || fs[0].some(o => o.g === fixo))) { res.folhas[ult] = fs[0]; res.fmts[ult] = f; break; }
+  {
+    const A1 = areaDesenho(pref, nIdx), cabeA1 = g => !!packBase([g], {...A1});
+    const folhas = [], fmts = [];
+    let trecho = [];
+    const fecha = () => { if (!trecho.length) return true; const fs = pack(trecho, A1); if (!fs) return false; fs.forEach(f => { folhas.push(f); fmts.push(pref); }); trecho = []; return true; };
+    let ok = true;
+    for (const g of grupos) {
+      if (cabeA1(g)) { trecho.push(g); continue; }
+      ok = ok && fecha();
+      const f = ['A0'].find(f => packBase([g], areaDesenho(f, nIdx)));
+      if (!f) { ok = false; break; }
+      folhas.push(packBase([g], areaDesenho(f, nIdx))[0]); fmts.push(f);
     }
+    ok = ok && fecha();
+    if (ok && folhas.length) res = {fmt: pref, folhas, fmts};
+  }
+  if (res && res.folhas.length) {
+    const ult = res.folhas.length - 1;
     // o quadro vai na coluna da direita da última folha
     if (fixo && !res.folhas[ult].some(o => o.g === fixo)) { const lf = lugarFixo(areaDesenho(res.fmts[ult], nIdx)); if (lf) res.folhas[ult].push(lf); }
   }
   _cacheConj.set(chave, res);
   return res;
+}
+const TIT_CURTO = {FORMA: 'FORMA', VIGAS: 'ARMAÇÃO DE VIGAS', LAJE: 'ARMAÇÃO DE LAJE', BALDRAME: 'VIGAS BALDRAME'};
+function tituloDaFolha(conj, idx) {
+  const pk = empacotaConjunto(conj), it0 = conj[0];
+  if (!pk || it0.modo === 'redesenhar') return tituloDe(it0);
+  const its = [...new Set(pk.folhas[idx].map(o => o.g._it).filter(Boolean))];
+  if (!its.length) return tituloDe(it0);
+  if (new Set(its.map(i => i.tipo + '|' + ((i.nivel || {}).codigo || ''))).size === 1) return tituloDe(its[0]);
+  // título curto: os tipos da folha (na ordem) e os pavimentos
+  const tipos = [], nivs = [];
+  for (const i of its) { const t = TIT_CURTO[i.tipo] || TITULOS[i.tipo] || i.tipo; if (!tipos.includes(t)) tipos.push(t); const n = i.nivel ? i.nivel.nome.toUpperCase() : ''; if (n && !nivs.includes(n)) nivs.push(n); }
+  const ordemT = ['FORMA', 'ARMAÇÃO DE VIGAS', 'ARMAÇÃO DE LAJE']; tipos.sort((a, b) => (ordemT.indexOf(a) + 1 || 9) - (ordemT.indexOf(b) + 1 || 9));
+  return tipos.join(' E ') + (nivs.length ? ' - ' + nivs.join(' / ') : '');
+}
+// um grupo com o título do desenho em cima (quando a folha mistura pavimentos ou tipos, cada parte se identifica)
+function comTitulo(g, it, texto) {
+  const k = g.k, hT = 3.2 * k, w = .66 * 3.2 * texto.length * k;
+  const box = [g.box[0], g.box[1], Math.max(g.box[2], g.box[0] + w), g.box[3] + hT + 3 * k];
+  return {...g, _it: it, box, w: (box[2] - box[0]) / k, h: (box[3] - box[1]) / k,
+    prims: [...g.prims, {k: 'text', p: [g.box[0], g.box[3] + 2.5 * k], s: texto, h: hT, ha: 'l', va: 'b', ang: 0, bold: true, L: 'TEXTO'}]};
 }
 function composeCompacto(conj, idx, ctx) {
   const pk = empacotaConjunto(conj), it = conj[0], fmt = (pk.fmts && pk.fmts[idx]) || pk.fmt;
@@ -2007,8 +2053,9 @@ function composeCompacto(conj, idx, ctx) {
   const notas = A.notas, notasH = notas.length ? 9 + 4 + notas.length * 3.5 + 4 : 0, idxH = alturaIndice(ctx.indice);
   if (notas.length) { let yy = caixaF(F, xR, y, STAMP_W, notasH, 'NOTAS EXECUTIVAS'); for (const l of notas) { yy += 3.5; F.Tp(l, xR + 4, yy, 1.9, 'l', 'b', 'QUADRO', false, STAMP_W - 8); } y += notasH + GAPC; }
   if (idxH) { desenhaIndice(F, xR, y, STAMP_W, ctx.indice); y += idxH + GAPC; }
-  const n = pk.folhas.length, tit = tituloDe(it) + (n > 1 ? ` (${idx + 1}/${n})` : '');
-  desenhaCarimbo(F, W - mr, H - mb, {titulo: tit, pavimento: it.nivel ? it.nivel.nome : '', escala: 'Indicada', folha: ctx.folha, arquivo: ctx.arquivo});
+  const n = pk.folhas.length, tit = ctx.titulo || tituloDaFolha(conj, idx) + (n > 1 ? ` (${idx + 1}/${n})` : '');
+  const pavs = [...new Set(pk.folhas[idx].map(o => (o.g._it || it).nivel).filter(Boolean).map(v => v.nome))];
+  desenhaCarimbo(F, W - mr, H - mb, {titulo: tit, pavimento: (pavs.length ? pavs : [it.nivel ? it.nivel.nome : '']).join(' / '), escala: 'Indicada', folha: ctx.folha, arquivo: ctx.arquivo});
   F.Tp(tit, A.x0, mt + 8, 4.2, 'l', 'b', 'QUADRO', true, A.x1 - A.x0);
   F.Tp('ESCALAS INDICADAS NOS DESENHOS  ·  COTAS EM cm', A.x0, mt + 12.5, 2.2, 'l', 'b', 'QUADRO');
   const views = pk.folhas[idx].map(({g, x, y: yy}) => ({prims: g.prims, tr: {ox: x - g.box[0] / g.k, oy: yy + g.box[3] / g.k, sc: 1 / g.k}}));
@@ -2376,6 +2423,68 @@ function painelPilar(g, cob = 2.5) {
   const num = Math.min(...g.nomes.map(n => +(n.match(/\d+/) || [1e9])[0]));
   return _fecha(P, {num, pilar: true});
 }
+// ======================================================================= VIGAS: relação de aço e concreto
+// Lê o quadro do CYPECAD (Elemento | Pos. | Diam. | Q. | Comp. | Total) de cada prancha de vigas e o volume de
+// concreto das vigas no quadro da forma. Não calcula nada além da conversão de comprimento em peso (massa nominal).
+function textosTabela(E, rect) {
+  const pt = e => (e.halign || e.valign) && e.endPoint ? e.endPoint : e.startPoint;
+  return E.filter(e => e.type === 'TEXT' && /^(TEXTO_TABELAS|TAB_MED_LINHAS)$/i.test(e.layer)).map(e => ({t: fixTxt(String(e.text ?? '')).replace(/%%[cC]/g, 'Ø').trim(), x: pt(e).x, y: pt(e).y, L: e.layer}))
+    .filter(o => !rect || (o.x >= rect[0] && o.x <= rect[2] && o.y >= rect[1] && o.y <= rect[3]));
+}
+function leAcoVigas(it) {
+  if (it._acoVigas !== undefined) return it._acoVigas;
+  const T = textosTabela(it._info.model, it.moldura ? it.moldura.rect : null), num = s => { const v = parseFloat(String(s).replace(',', '.')); return isFinite(v) ? v : null; };
+  const linhas = [];
+  for (const hp of T.filter(t => /^pos\.?$/i.test(t.t))) {
+    const hdr = re => T.filter(t => re.test(t.t) && Math.abs(t.y - hp.y) < 0.5 && t.x > hp.x - 4 && t.x < hp.x + 12).sort((a, b) => Math.abs(a.x - hp.x) - Math.abs(b.x - hp.x))[0];
+    const hEl = hdr(/^elemento$/i), hD = hdr(/^diam\.?$/i), hQ = hdr(/^q\.?$/i), hC = hdr(/^comp\.?$/i);
+    if (!hD || !hQ || !hC) continue;
+    const xEl = hEl ? hEl.x : hp.x - 1.5;
+    const els = T.filter(t => /^v\s*\d/i.test(t.t) && t.y < hp.y && Math.abs(t.x - xEl) < 1.5);
+    const cel = (hh, y) => { const c = T.filter(t => Math.abs(t.y - y) < 0.08 && Math.abs(t.x - hh.x) < 1.2).sort((a, b) => Math.abs(a.x - hh.x) - Math.abs(b.x - hh.x))[0]; return c ? c.t : null; };
+    for (const r of T.filter(t => /^\d+$/.test(t.t) && Math.abs(t.x - hp.x) < 0.5 && t.y < hp.y - 0.3)) {
+      const d = num((cel(hD, r.y) || '').replace(/[^\d.,]/g, '')), q = num(cel(hQ, r.y)), c = num(cel(hC, r.y));
+      if (!d || !q || !c) continue;
+      const el = els.filter(e => e.y >= r.y - 0.1).sort((a, b) => a.y - b.y)[0];
+      if (!el) continue;
+      const nome = el.t.replace(/\s+/g, '').replace(/=/g, '=');
+      linhas.push({viga: nome.replace(/V(\d)/g, 'V$1'), vezes: nome.split('=').length, pos: +r.t, diam: d, q, comp: c});
+    }
+  }
+  const cls = (T.map(t => t.t.match(/concreto:\s*(C\d+)/i)).find(Boolean) || [])[1] || null;
+  return (it._acoVigas = {linhas, concreto: cls});
+}
+function volumeVigas(it) {        // quadro da forma: linha "Vigas | Formas | Superfície | Volume | Barras"
+  const T = textosTabela(it._info.model, null), v = T.find(t => /^vigas$/i.test(t.t));
+  if (!v) return null;
+  const ns = T.filter(t => Math.abs(t.y - v.y) < 0.08 && t.x > v.x && /^\d+([.,]\d+)?$/.test(t.t)).sort((a, b) => a.x - b.x).map(t => parseFloat(t.t.replace(',', '.')));
+  return ns.length >= 3 ? ns[2] : null;
+}
+function painelAcoVigas(its) {
+  const nv = its[0].nivel ? its[0].nivel.nome.toUpperCase() : '';
+  const L = its.flatMap(it => leAcoVigas(it).linhas);
+  if (!L.length) return null;
+  const nV = s => +(s.match(/\d+/) || [1e9])[0];
+  L.sort((a, b) => nV(a.viga) - nV(b.viga) || a.pos - b.pos);
+  const porD = {}, linhas = L.map(l => { const m = l.q * l.vezes * l.comp / 100; porD[l.diam] = (porD[l.diam] || 0) + m;
+    return [l.viga, `N${l.pos}`, fmtN(l.diam, l.diam % 1 ? 1 : 0), l.q * l.vezes, l.comp, fmtN(m)]; });
+  const {P, T, tabela} = _pena(), RH = 3.6;
+  T(`RELAÇÃO DE AÇO - VIGAS - ${nv}`, 0, 0, 2.6, 'l', 'b', 0, true);
+  let r = tabela(0, -2, [['VIGAS', 30], ['POS', 12], ['Ø (mm)', 15], ['QUANT', 16], ['C (cm)', 16], ['TOTAL (m)', 22]], linhas, RH);
+  const ds = Object.keys(porD).map(Number).sort((a, b) => a - b);
+  let tot = 0;
+  const rows = ds.map(d => { const kg = porD[d] * (KG_M[d] || d * d * .00617); tot += kg; return [d <= 5 ? 'CA-60' : 'CA-50', fmtN(d, d % 1 ? 1 : 0), fmtN(porD[d]), fmtN(kg, 1), fmtN(kg * 1.1, 1)]; });
+  rows.push(['TOTAL', '', '', fmtN(tot, 1), fmtN(tot * 1.1, 1)]);
+  let y = r.y - 7;
+  T(`RESUMO DE AÇO - VIGAS - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
+  r = tabela(0, y - 2, [['AÇO', 16], ['Ø (mm)', 15], ['COMPR. (m)', 22], ['PESO (kg)', 22], ['PESO +10% (kg)', 36]], rows, RH);
+  T('Peso pela massa nominal (NBR 7480). +10% para perdas e emendas.', 0, r.y - 1.5, 1.7, 'l', 't');
+  const vol = its.map(volumeVigas).find(v => v != null), cls = its.map(it => leAcoVigas(it).concreto).find(Boolean) || '-';
+  y = r.y - 9;
+  T(`RESUMO DE CONCRETO - VIGAS - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
+  tabela(0, y - 2, [['CONCRETO', 50], ['VOLUME (m³)', 61]], [[cls, vol != null ? fmtN(vol, 2) : '-']], RH);
+  return {..._fecha(P, {num: 1e9}), _it: its[0]};
+}
 function paineisAco(grupos) {
   // um quadro só, na vertical: relação de aço, resumo de aço e resumo de concreto (largura da coluna do carimbo)
   const linhas = [], porD = {};
@@ -2613,7 +2722,8 @@ function unidadesDaObra() {      // cada prancha, ou um conjunto (mesmo tipo e p
   for (const it of lista) {
     const u = out[out.length - 1];
     const cp = it.modo === 'compactar' || it.modo === 'redesenhar';
-    if (cp && u && u.conj && u.conj[0].modo === it.modo && u.conj[0].tipo === it.tipo && ((u.conj[0].nivel || {}).codigo || '') === ((it.nivel || {}).codigo || '')) u.conj.push(it);
+    const junta = it.modo === 'compactar' ? true : u && u.conj && u.conj[0].tipo === it.tipo && ((u.conj[0].nivel || {}).codigo || '') === ((it.nivel || {}).codigo || '');
+    if (cp && u && u.conj && u.conj[0].modo === it.modo && junta) u.conj.push(it);
     else out.push(cp ? {conj: [it]} : {it});
   }
   const folhas = [];
@@ -2626,12 +2736,18 @@ function unidadesDaObra() {      // cada prancha, ou um conjunto (mesmo tipo e p
   }
   return folhas;
 }
+function primeiroDaFolha(u) { const pk = empacotaConjunto(u.conj); return pk ? (pk.folhas[u.idx].map(o => o.g._it).find(Boolean) || null) : null; }
 function folhasDaObra() {
   const us = unidadesDaObra(), total = us.length;
-  const tit = u => u.it.virtual ? 'LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO' : tituloDe(u.it) + (u.n > 1 ? ` (${u.idx + 1}/${u.n})` : '');
+  const base = us.map(u => u.it.virtual ? 'LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO' : u.conj ? tituloDaFolha(u.conj, u.idx) : tituloDe(u.it));
+  const quantos = {}, ja = {};
+  base.forEach(t => quantos[t] = (quantos[t] || 0) + 1);
+  const titulos = base.map(t => quantos[t] > 1 ? `${t} (${(ja[t] = (ja[t] || 0) + 1)}/${quantos[t]})` : t);
+  us.forEach((u, i) => u.titulo = titulos[i]);
+  const tit = u => u.titulo;
   const indice = us.map((u, i) => [String(i + 1).padStart(2, '0'), tit(u), '']);
   return us.map((u, i) => ({...u, ctx: {folha: `${String(i + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`,
-    arquivo: (u.it.virtual ? nomeArquivo({tipo: 'LOCACAO'}, i + 1) : nomeArquivo(u.it, i + 1)) + (u.n > 1 ? `_${u.idx + 1}` : ''), indice: i === 0 ? indice : null}}));
+    arquivo: u.it.virtual ? nomeArquivo({tipo: 'LOCACAO'}, i + 1) : u.conj && u.conj[0].modo === 'compactar' ? nomeArquivo(primeiroDaFolha(u) || u.it, i + 1) : nomeArquivo(u.it, i + 1) + (u.n > 1 ? `_${u.idx + 1}` : ''), indice: i === 0 ? indice : null, titulo: u.titulo}}));
 }
 function montaFolha(f) {
   let sh;
