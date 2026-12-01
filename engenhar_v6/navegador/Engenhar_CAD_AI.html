@@ -2172,7 +2172,8 @@ function painelPilar(g, cob = 2.5) {
   for (const s of g.secoes) if (s.b && s.h) blocos.push({w: s.b * S + 26, h: s.h * S + 11, des: (x0, yTop) => {
     const w = s.b * S, h = s.h * S, yBot = yTop - h, c = cob * S;
     PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35);
-    PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .25);
+    PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .3);
+    { const gk = Math.min(1.6, .3 * Math.min(w, h)), r = .5; L([x0 + c, yTop - c - r], [x0 + c + gk, yTop - c - r - gk], 'ESTRIBO', .3); L([x0 + c + r, yTop - c], [x0 + c + r + gk, yTop - c - gk], 'ESTRIBO', .3); }
     for (const br of s.barras) C([x0 + br.x * S, yBot + br.y * S], Math.max(.45, br.d * S / 2), true);
     cota([x0, yBot], [x0 + w, yBot], -2.2, fmtN(s.b, 0));
     cota([x0, yBot], [x0, yTop], -2.2, fmtN(s.h, 0));
@@ -2181,28 +2182,42 @@ function painelPilar(g, cob = 2.5) {
     if (s.estribo) T(`Estribo N${s.estribo}`, x0 + w + 2, yr, 1.7, 'l', 't');
     T(`CORTE ${s.corte}-${s.corte}${s.nivel != null ? `  (${fmtNiv(Math.round(s.nivel * 100) / 100)})` : ''}`, x0 + w / 2, yBot - 5, 1.8, 'c', 't', 0, true);
   }});
+  // estribos e grampos em 1:10 (1 mm por cm): forma fechada com os dois ganchos a 135° no canto
+  const SE = 1;
   for (const e of g.estribos) {
     if (!e.a || !e.b) continue;
     const gch = e.gancho || 5, grampo = e.C < 2 * (e.a + e.b) * .7;      // um ramo só com ganchos (grampo)
-    const nome = `N${e.pos} Ø${fmtN(e.diam, e.diam % 1 ? 1 : 0)} c/${e.esp} C=${e.C}`;
+    const nome = `N${e.pos} Ø${fmtN(e.diam, e.diam % 1 ? 1 : 0)} c/${e.esp}`;
     if (grampo) {
       const lg = g.secao ? Math.min(...g.secao) - 2 * cob : Math.max(4, e.C - 2 * gch);   // atravessa a menor dimensão da seção
-      blocos.push({w: Math.max(lg * S + 6, 24), h: 9, des: (x0, yTop) => {
-        const y = yTop - 3, w = lg * S, gk = gch * S;
-        PL([[x0 + gk * .7, y - gk * .7], [x0, y], [x0 + w, y], [x0 + w - gk * .7, y - gk * .7]], false, 'ESTRIBO', .3);
-        T(String(lg), x0 + w / 2, y + .6, 1.7, 'c', 'b');
-        T(nome, x0, y - 2.6, 1.8, 'l', 't', 0, true);
+      blocos.push({w: Math.max(lg * SE + 8, 30), h: 17, des: (x0, yTop) => {
+        x0 += 3; const y = yTop - 5, w = lg * SE, gk = Math.min(gch * SE * .707, .2 * w), r = .8;
+        // ganchos a 135°: curva em volta da barra longitudinal e ponta voltando para dentro
+        const gancho = s => {    // s = 1 lado esquerdo, -1 lado direito
+          const cx = s > 0 ? x0 : x0 + w, cy = y - r, pts = [];
+          for (let i = 0; i <= 6; i++) { const t = Math.PI / 2 + i / 6 * 3 * Math.PI / 4; pts.push([cx + s * Math.cos(t) * r, cy + Math.sin(t) * r]); }
+          const u = pts[pts.length - 1]; pts.push([u[0] + s * gk * .707, u[1] - gk * .707]);
+          return pts;
+        };
+        PL([...gancho(1).reverse(), ...gancho(-1)], false, 'ESTRIBO', .35);
+        cota([x0, y], [x0 + w, y], 2.2, fmtN(lg, 0));
+        T(String(gch), x0 + w + r + 1.8, y - r - gk / 2, 1.5, 'l', 'm');
+        T(nome + '  (grampo)', x0, y - gk - 1.8, 1.8, 'l', 't', 0, true);
+        T(`C = ${e.C} cm`, x0, y - gk - 4.6, 1.7, 'l', 't');
       }});
       continue;
     }
-    blocos.push({w: Math.max(e.a * S + 8, 30), h: e.b * S + 12, des: (x0, yTop) => {
-      yTop -= 3;
-      const w = e.a * S, h = e.b * S, yBot = yTop - h, gk = Math.min(2.5, gch * S);
-      PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'ESTRIBO', .3);
-      L([x0, yTop - .8], [x0 + gk, yTop - .8 - gk], 'ESTRIBO', .3); L([x0 + .8, yTop], [x0 + .8 + gk, yTop - gk], 'ESTRIBO', .3);
-      cota([x0, yTop], [x0 + w, yTop], 1.6, fmtN(e.a, 0));
-      cota([x0 + w, yBot], [x0 + w, yTop], 1.6, fmtN(e.b, 0));
-      T(nome, x0, yBot - 2.2, 1.8, 'l', 't', 0, true);
+    blocos.push({w: Math.max(e.a * SE + 10, 30), h: e.b * SE + 18, des: (x0, yTop) => {
+      x0 += 4; yTop -= 4.5;
+      const w = e.a * SE, h = e.b * SE, yBot = yTop - h, gk = Math.min(gch * SE, .45 * Math.min(w, h)) * .707, r = .9;
+      PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'ESTRIBO', .35);
+      L([x0, yTop - r], [x0 + gk, yTop - r - gk], 'ESTRIBO', .35);
+      L([x0 + r, yTop], [x0 + r + gk, yTop - gk], 'ESTRIBO', .35);
+      cota([x0, yTop], [x0 + w, yTop], 2.2, fmtN(e.a, 0));
+      cota([x0, yBot], [x0, yTop], -2.2, fmtN(e.b, 0));
+      T(String(gch), x0 + r + gk + .6, yTop - gk - .4, 1.5, 'l', 't');
+      T(nome, x0, yBot - 1.6, 1.8, 'l', 't', 0, true);
+      T(`C = ${e.C} cm`, x0, yBot - 4.4, 1.7, 'l', 't');
     }});
   }
   if (g.posicoes.length) {
@@ -2212,7 +2227,7 @@ function painelPilar(g, cob = 2.5) {
       tabela(x0, yTop - 3.2, [['POS', 8], ['Ø (mm)', 9], ['QUANT', 10], ['C (cm)', 10], ['TOTAL (m)', 14]], linhas);
     }});
   }
-  T('SEÇÕES 1:20 E ESTRIBOS', x2, hE, 2, 'l', 't', 0, true);
+  T('SEÇÕES 1:20  ·  ESTRIBOS 1:10', x2, hE, 2, 'l', 't', 0, true);
   const colW = Math.max(...blocos.map(b => b.w), 30);
   const yc = [hE - 6, hE - 6];
   for (const b of blocos) {
