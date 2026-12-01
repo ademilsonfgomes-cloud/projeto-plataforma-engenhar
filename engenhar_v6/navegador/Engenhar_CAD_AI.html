@@ -551,7 +551,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
    <div>
     <div class="bar" style="flex-wrap:wrap;gap:6px">
      <button class="b lm" data-m="faixa">Faixa de negativo</button><button class="b lm" data-m="canto">Negativo de canto</button>
-     <button class="b lm" data-m="laje">Nome / tipo da laje</button><button class="b lm" data-m="apagar">Apagar</button></div>
+     <button class="b lm" data-m="laje">Nome / tipo da laje</button><button class="b lm" data-m="mover">Mover</button><button class="b lm" data-m="apagar">Apagar</button></div>
     <p class="mut" id="lMsg" style="min-height:3em">Cadastre os negativos abaixo, escolha um e marque a faixa na laje (dois cliques).</p>
     <b>Negativos</b>
     <table class="lt" style="width:100%;font-size:13px"><thead><tr><th></th><th>Pos</th><th>Ø</th><th>c/</th><th>C (cm)</th><th>dobra</th><th></th></tr></thead><tbody id="lTipos"></tbody></table>
@@ -559,7 +559,8 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
     <b style="display:block;margin-top:10px">Laje (para "Nome / tipo da laje")</b>
     <div class="bar" style="flex-wrap:wrap"><label>Nome <input id="lNome" size="4" value="L1"></label>
      <label>Tipo <select id="lTipo"><option>MACIÇA</option><option>PRÉ-FABRICADA TRELIÇADA</option><option>PRÉ-FABRICADA PROTENDIDA</option><option>NERVURADA</option></select></label>
-     <label>h (cm) <input id="lH" size="3" value="10"></label></div>
+     <label>h (cm) <input id="lH" size="3" value="10"></label>
+     <label>Vigotas <select id="lSent"><option value="">sem seta</option><option value="H">horizontal ↔</option><option value="V">vertical ↕</option></select></label></div>
    </div></div></div>
  <div class="panel" id="oVer" hidden><div class="bar"><button class="b" id="oVerAnt" title="Folha anterior">‹</button><b id="oVerTit"></b><button class="b" id="oVerProx" title="Próxima folha">›</button><span style="flex:1"></span><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
   <div class="bar" id="oEd" style="margin-top:8px"><span class="mut" id="oEdMsg">Clique num desenho para selecionar; arraste para mover na folha.</span><span style="flex:1"></span>
@@ -3199,8 +3200,37 @@ function primsLaje(D, k, umm) {      // tudo em unidades do desenho
   for (const lj of D.lajes) {
     T(lj.nome, lj.p, 3.4 * k, 0, 'c', 'b', true);
     T(`${lj.tipo}${lj.h ? ' h=' + lj.h : ''}`, [lj.p[0], lj.p[1] - .9 * k], hT, 0, 'c', 't');
+    if (lj.sent === 'H' || lj.sent === 'V') {      // sentido das vigotas: seta de duas pontas embaixo do nome
+      const larg = .78 * hT * (`${lj.tipo}${lj.h ? ' h=' + lj.h : ''}`).length / 2;      // vertical: ao lado do texto; horizontal: embaixo
+      const c = lj.sent === 'V' ? [lj.p[0] + larg + 4 * k, lj.p[1]] : [lj.p[0], lj.p[1] - 6.5 * k], half = (lj.sent === 'V' ? 8 : 11) * k, d = lj.sent === 'H' ? [1, 0] : [0, 1], n = [-d[1], d[0]], ah = 1.6 * k;
+      const a = [c[0] - d[0] * half, c[1] - d[1] * half], b = [c[0] + d[0] * half, c[1] + d[1] * half];
+      L(a, b, .35, 'TEXTO');
+      for (const [p, s] of [[a, 1], [b, -1]]) { L(p, [p[0] + s * d[0] * ah + n[0] * ah * .5, p[1] + s * d[1] * ah + n[1] * ah * .5], .35, 'TEXTO'); L(p, [p[0] + s * d[0] * ah - n[0] * ah * .5, p[1] + s * d[1] * ah - n[1] * ah * .5], .35, 'TEXTO'); }
+    }
   }
   return P;
+}
+// área do painel em volta do ponto: a face de apoio mais próxima à esquerda, à direita, embaixo e em cima (laje retangular)
+function areaPainel(p, prims, umm) {
+  const segs = [];
+  for (const q of prims) {
+    if (q.k === 'line') segs.push([q.a, q.b]);
+    else if (q.k === 'pl') for (let i = 1; i < q.pts.length + (q.closed ? 1 : 0); i++) segs.push([q.pts[i - 1], q.pts[i % q.pts.length]]);
+  }
+  let xl = -Infinity, xr = Infinity, yb = -Infinity, yt = Infinity;
+  for (const [a, b] of segs) {
+    if (Math.abs(a[0] - b[0]) < 1e-6 && Math.min(a[1], b[1]) <= p[1] && Math.max(a[1], b[1]) >= p[1]) { if (a[0] < p[0]) xl = Math.max(xl, a[0]); else xr = Math.min(xr, a[0]); }
+    if (Math.abs(a[1] - b[1]) < 1e-6 && Math.min(a[0], b[0]) <= p[0] && Math.max(a[0], b[0]) >= p[0]) { if (a[1] < p[1]) yb = Math.max(yb, a[1]); else yt = Math.min(yt, a[1]); }
+  }
+  if (![xl, xr, yb, yt].every(isFinite)) return null;
+  const f = umm / 1000;
+  return {lx: (xr - xl) * f, ly: (yt - yb) * f, area: (xr - xl) * (yt - yb) * f * f};
+}
+function volumesTabelaForma(it) {        // quadro da forma do CYPECAD: linhas "Lajes ..." na coluna Volume
+  const T = textosTabela(it._info.model, null), hv = T.find(t => /^volume$/i.test(t.t));
+  if (!hv) return [];
+  return T.filter(t => /^lajes?\b/i.test(t.t)).map(r => { const c = T.filter(t => Math.abs(t.y - r.y) < 0.08 && Math.abs(t.x - hv.x) < 1.2 && /^\d+([.,]\d+)?$/.test(t.t)).sort((a, b) => Math.abs(a.x - hv.x) - Math.abs(b.x - hv.x))[0];
+    return c ? {nome: r.t, vol: parseFloat(c.t.replace(',', '.'))} : null; }).filter(Boolean);
 }
 function grupoLaje(it) {
   const f = it.base, pl = planoDaForma(f); if (!pl) return null;
@@ -3217,19 +3247,37 @@ function painelAcoLajes(its) {
     for (const fx of D.faixas) { const tp = D.tipos.find(t => t.n === fx.t); if (tp) porT.set(tp, (porT.get(tp) || 0) + qtdFaixa(fx, tp, umm)); }
     for (const c of D.cantos) { const tp = D.tipos.find(t => t.n === c.t); if (tp) porT.set(tp, (porT.get(tp) || 0) + 2 * (Math.floor(tp.L / tp.s + 1e-6) + 1)); }
   }
-  if (!porT.size) return null;
+  const lajes = its.flatMap(it => dadosLaje(it.base).lajes), refC = its.flatMap(it => volumesTabelaForma(it.base));
+  if (!porT.size && !lajes.length) return null;
   const porD = {}, linhas = [...porT].sort((a, b) => a[0].n - b[0].n).map(([tp, q]) => { const C = tp.L + 2 * (tp.dobra || 0), m = q * C / 100; porD[tp.d] = (porD[tp.d] || 0) + m;
     return [`N${tp.n}`, fmtN(tp.d, tp.d % 1 ? 1 : 0), tp.s, q, C, fmtN(m)]; });
   const {P, T, tabela} = _pena(), RH = 3.6;
+  let r = {y: 4}, y;
+  if (linhas.length) {
   T(`RELAÇÃO DE AÇO - LAJES - ${nv}`, 0, 0, 2.6, 'l', 'b', 0, true);
-  let r = tabela(0, -2, [['POS', 24], ['Ø (mm)', 26], ['c/ (cm)', 26], ['QUANT', 28], ['C (cm)', 30], ['TOTAL (m)', 40]], linhas, RH);
+  r = tabela(0, -2, [['POS', 24], ['Ø (mm)', 26], ['c/ (cm)', 26], ['QUANT', 28], ['C (cm)', 30], ['TOTAL (m)', 40]], linhas, RH);
   const ds = Object.keys(porD).map(Number).sort((a, b) => a - b); let tot = 0;
   const rows = ds.map(d => { const kg = porD[d] * (KG_M[d] || d * d * .00617); tot += kg; return [d <= 5 ? 'CA-60' : 'CA-50', fmtN(d, d % 1 ? 1 : 0), fmtN(porD[d]), fmtN(kg, 1), fmtN(kg * 1.1, 1)]; });
   rows.push(['TOTAL', '', '', fmtN(tot, 1), fmtN(tot * 1.1, 1)]);
-  const y = r.y - 7;
+  y = r.y - 7;
   T(`RESUMO DE AÇO - LAJES - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
   r = tabela(0, y - 2, [['AÇO', 26], ['Ø (mm)', 26], ['COMPR. (m)', 38], ['PESO (kg)', 38], ['PESO +10% (kg)', 46]], rows, RH);
   T('Peso pela massa nominal (NBR 7480). +10% para perdas e emendas.', 0, r.y - 1.5, 1.7, 'l', 't');
+  }
+  // volume de concreto: maciça = área x h (área medida entre os apoios); pré-fabricada e nervurada conforme o fabricante/CYPECAD
+  if (lajes.length) {
+    y = r.y - 9; let tv = 0, temV = false;
+    const lin = [...lajes].sort((a, b) => a.nome.localeCompare(b.nome, 'pt', {numeric: true})).map(l => {
+      const ar = l.area, hh = parseFloat(String(l.h).replace(',', '.')), mac = /MACI/.test(l.tipo);
+      const v = mac && ar && hh ? ar * hh / 100 : null; if (v != null) { tv += v; temV = true; }
+      return [l.nome, l.tipo.replace('PRÉ-FABRICADA', 'PRÉ-FAB.'), l.h || '-', ar ? fmtN(ar, 2) : '-', v != null ? fmtN(v, 2) : (mac ? '-' : 'fabricante')]; });
+    if (temV) lin.push(['TOTAL', '', '', '', fmtN(tv, 2)]);
+    T(`RESUMO DE CONCRETO - LAJES - ${nv}`, 0, y, 2.6, 'l', 'b', 0, true);
+    r = tabela(0, y - 2, [['LAJE', 22], ['TIPO', 62], ['h (cm)', 22], ['ÁREA (m²)', 32], ['VOLUME (m³)', 36]], lin, RH);
+    let yn = r.y - 1.5;
+    T('Maciça: área entre os apoios x h. Pré-fabricada: volume da capa conforme o fabricante.', 0, yn, 1.7, 'l', 't');
+    if (refC.length) T(`CYPECAD: ${refC.map(c => c.nome.toLowerCase() + ' ' + fmtN(c.vol, 2) + ' m³').join(' · ')}`, 0, yn - 3, 1.7, 'l', 't');
+  }
   return {..._fecha(P, {num: 1e9}), _it: its[0], _chave: `tab|laje|${(its[0].nivel || {}).codigo || its[0].arquivo}`};
 }
 function paineisAco(grupos) {
@@ -3928,7 +3976,7 @@ function verFolha(sh, titulo, idx = -1) {
   $('#oVer').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 // ---------------------------------------------------------------- editor de lajes
-let lForma = null, lModo = 'faixa', lTipoSel = null, lClique = null;
+let lForma = null, lModo = 'faixa', lTipoSel = null, lClique = null, lPega = null;
 function abreEditorLaje(f) {
   lForma = f; dadosLaje(f); save(); _cacheConj.clear(); renderObra();
   $('#lEd').hidden = false; $('#lTit').textContent = 'Armação de lajes - ' + (f.nivel ? f.nivel.nome : f.arquivo);
@@ -3965,9 +4013,26 @@ function desenhaLajes() {
     const tp = D.tipos.find(t => t.n === lTipoSel);
     if (lModo === 'laje') {
       const p = doDesenho(e), nome = $('#lNome').value.trim() || 'L' + (D.lajes.length + 1);
-      D.lajes = D.lajes.filter(l => l.nome !== nome); D.lajes.push({nome, tipo: $('#lTipo').value, h: $('#lH').value.trim(), p});
+      const ap = areaPainel(p, pl.prims, umm), tipo = $('#lTipo').value;
+      D.lajes = D.lajes.filter(l => l.nome !== nome);
+      D.lajes.push({nome, tipo, h: $('#lH').value.trim(), p, sent: /PRÉ|NERV/.test(tipo) ? $('#lSent').value : '', area: ap ? ap.area : null});
       const m = nome.match(/^(\D*)(\d+)$/); if (m) $('#lNome').value = m[1] + (+m[2] + 1);
-      lGrava(); lMsg(`${nome} colocada. Clique na próxima laje.`); return;
+      lGrava(); lMsg(`${nome} colocada${ap ? ` (${fmtN(ap.lx, 2)} x ${fmtN(ap.ly, 2)} m = ${fmtN(ap.area, 2)} m²)` : ' (não achei os apoios em volta para medir a área)'}. Clique na próxima laje.`); return;
+    }
+    if (lModo === 'mover') {      // 1º clique pega o item, 2º clique diz para onde vai
+      const p = doDesenho(e);
+      if (!lPega) {
+        const tol = 4 * k, dSeg = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); };
+        const cand = [...D.faixas.map(x => ['faixa', x, dSeg(x.a, x.b)]), ...D.cantos.map(x => ['canto', x, Math.hypot(x.p[0] - p[0], x.p[1] - p[1])]), ...D.lajes.map(x => ['laje', x, Math.hypot(x.p[0] - p[0], x.p[1] - p[1])])].sort((a, b) => a[2] - b[2])[0];
+        if (!cand || cand[2] > tol) { lMsg('Nada perto do clique. Clique em cima da faixa, do canto ou do nome da laje.'); return; }
+        const it = cand[1], ref = cand[0] === 'faixa' ? (Math.hypot(it.a[0] - p[0], it.a[1] - p[1]) < Math.hypot(it.b[0] - p[0], it.b[1] - p[1]) ? it.a : it.b) : it.p;
+        lPega = {tipo: cand[0], it, ref}; lClique = ref; desenhaLajes(); lMsg('Agora clique onde ele deve ficar (o ponto marcado vai para lá).'); return;
+      }
+      const dest = lPega.tipo === 'laje' ? p : gruda(p, null), dx = dest[0] - lPega.ref[0], dy = dest[1] - lPega.ref[1], mv = q => [q[0] + dx, q[1] + dy], it = lPega.it;
+      if (lPega.tipo === 'faixa') { it.a = mv(it.a); it.b = mv(it.b); }
+      else if (lPega.tipo === 'canto') { it.p = mv(it.p); it.q = mv(it.q); }
+      else { it.p = mv(it.p); const ap = areaPainel(it.p, pl.prims, umm); it.area = ap ? ap.area : it.area; }
+      lPega = null; lClique = null; lGrava(); lMsg('Movido. Clique em outro item para mover.'); return;
     }
     if (lModo === 'apagar') {
       const p = doDesenho(e), tol = 4 * k, dSeg = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); };
@@ -3986,8 +4051,8 @@ function desenhaLajes() {
   };
 }
 function initEditorLaje() {
-  $$('.lm').forEach(b => b.onclick = () => { lModo = b.dataset.m; lClique = null; desenhaLajes();
-    lMsg({faixa: 'Escolha o negativo e clique no início e no fim da faixa (ao longo do apoio).', canto: 'Escolha um negativo de canto, clique no canto da laje e depois dentro dela.', laje: 'Preencha nome, tipo e h e clique dentro da laje.', apagar: 'Clique perto do que quer apagar.'}[lModo]); });
+  $$('.lm').forEach(b => b.onclick = () => { lModo = b.dataset.m; lClique = null; lPega = null; desenhaLajes();
+    lMsg({faixa: 'Escolha o negativo e clique no início e no fim da faixa (ao longo do apoio).', canto: 'Escolha um negativo de canto, clique no canto da laje e depois dentro dela.', laje: 'Preencha nome, tipo, h (e o sentido das vigotas, se for pré-fabricada) e clique dentro da laje.', mover: 'Clique na faixa, no canto ou no nome da laje e depois onde ele deve ficar.', apagar: 'Clique perto do que quer apagar.'}[lModo]); });
   const novo = canto => { const D = dadosLaje(lForma), n = (Math.max(0, ...D.tipos.map(t => t.n)) + 1);
     D.tipos.push(canto ? {n, d: 6.3, s: 15, L: 100, dobra: 0, canto: true} : {n, d: 8, s: 15, L: 180, dobra: 0}); lTipoSel = n; lModo = canto ? 'canto' : 'faixa'; lGrava(); };
   $('#lNovo').onclick = () => novo(false); $('#lNovoC').onclick = () => novo(true);
