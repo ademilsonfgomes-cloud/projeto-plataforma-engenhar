@@ -2167,7 +2167,7 @@ function painelPilar(g, cob = 2.5) {
   const hE = Y(zmax);
   T('ELEVAÇÃO  1:50', (xC + xR) / 2, -3.5, 2, 'c', 't', 0, true);
   // seções 1:20 (0,5 mm por cm), da mais alta para a mais baixa, em grade de duas colunas
-  const S = .5, x2 = xFim + 4;
+  const S = 1, x2 = xFim + 4;         // seções e estribos na mesma escala (1:10) em todos os pilares
   const blocos = [];
   for (const s of g.secoes) if (s.b && s.h) blocos.push({w: s.b * S + 26, h: s.h * S + 11, des: (x0, yTop) => {
     const w = s.b * S, h = s.h * S, yBot = yTop - h, c = cob * S;
@@ -2183,7 +2183,7 @@ function painelPilar(g, cob = 2.5) {
     T(`CORTE ${s.corte}-${s.corte}${s.nivel != null ? `  (${fmtNiv(Math.round(s.nivel * 100) / 100)})` : ''}`, x0 + w / 2, yBot - 5, 1.8, 'c', 't', 0, true);
   }});
   // estribos e grampos em 1:10 (1 mm por cm): forma fechada com os dois ganchos a 135° no canto
-  const SE = 1;
+  const SE = S;
   for (const e of g.estribos) {
     if (!e.a || !e.b) continue;
     const gch = e.gancho || 5, grampo = e.C < 2 * (e.a + e.b) * .7;      // um ramo só com ganchos (grampo)
@@ -2227,7 +2227,7 @@ function painelPilar(g, cob = 2.5) {
       tabela(x0, yTop - 3.2, [['POS', 8], ['Ø (mm)', 9], ['QUANT', 10], ['C (cm)', 10], ['TOTAL (m)', 14]], linhas);
     }});
   }
-  T('SEÇÕES 1:20  ·  ESTRIBOS 1:10', x2, hE, 2, 'l', 't', 0, true);
+  T('SEÇÕES E ESTRIBOS  1:10', x2, hE, 2, 'l', 't', 0, true);
   const colW = Math.max(...blocos.map(b => b.w), 30);
   const yc = [hE - 6, hE - 6];
   for (const b of blocos) {
