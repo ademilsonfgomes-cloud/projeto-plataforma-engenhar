@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Engenhar Cargas e Locação</title>
+<title>Engenhar CAD AI</title>
 <style>
 :root{--bg:#101b29;--pan:#1b2c3f;--bd:#35495d;--tx:#e5edf5;--mut:#9fb4c9;--ac:#087e70;--ac2:#7ad9c7;--err:#f08a8a;--warn:#f4c780;--inp:#23374b}
 *{box-sizing:border-box}
@@ -38,6 +38,16 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
 .tbl .tt{color:var(--ac2);font-weight:600}
 .tbl tr.tot td{font-weight:700;border-top:2px solid var(--ac2)}
 .tbl tr.sel td{background:#1d4a4f}.tbl tbody tr:hover td{background:#203a4f}
+.dropz{border:2px dashed #40566c;border-radius:12px;padding:22px;text-align:center}.dropz.over{border-color:var(--ac2);background:#16333a}
+.orow{display:grid;grid-template-columns:20px 30px 120px minmax(0,1.5fr) 170px 140px 170px 110px auto;gap:8px;align-items:center;background:var(--pan);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;margin:5px 0}
+.orow.pend{border-color:var(--err)}.orow.off{opacity:.45}.orow select{width:100%;font-size:13px;padding:5px}
+.handle{cursor:grab;color:var(--mut);text-align:center}.num{font-weight:600;color:var(--ac2)}
+.thumb{width:120px;height:80px;background:#fff;border-radius:4px;object-fit:contain;display:block}
+.file b{display:block;word-break:break-all}.file small{color:var(--mut);display:block}.file input{width:100%;margin-top:4px;font-size:12px;padding:4px 6px}
+.conf{font-size:12px;padding:3px 7px;border-radius:12px;display:inline-block;margin-top:4px}.c-hi{background:#14463f;color:var(--ac2)}.c-md{background:#4a4120;color:var(--warn)}.c-lo{background:#4d2328;color:var(--err)}
+.acts{display:flex;gap:3px;flex-wrap:wrap}.acts .b{padding:5px 8px}
+#oVerBox svg{background:#fff;width:100%;height:auto;display:block}
+@media(max-width:1100px){.orow{grid-template-columns:20px 30px 1fr}.orow>*:nth-child(n+4){grid-column:2/-1}.orow>span:nth-child(3){grid-column:3}}
 #sheetBox{background:#0c1520;border-radius:8px;overflow:auto;max-height:78vh;padding:10px}
 #sheetBox svg{background:#fff;display:block;margin:auto;width:100%;height:auto}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:r 1s linear infinite}
@@ -52,7 +62,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
  <nav>
   <button data-tab="cargas" class="on">1. Cargas e fundação</button>
   <button data-tab="prancha">2. Prancha de locação</button>
-  <button data-tab="projeto">3. Projeto e carimbo</button>
+  <button data-tab="obra">3. Pranchas da obra</button>
+  <button data-tab="projeto">4. Projeto e carimbo</button>
  </nav>
  <span class="mut" style="margin-left:auto;font-size:12px">versão para navegador · tudo fica no seu computador</span>
 </header>
@@ -82,13 +93,37 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
  <div id="sheetBox"><p class="mut" style="padding:20px">Envie a planta de cargas na aba 1.</p></div>
 </section>
 
+<section id="obra">
+ <div id="oDrop" class="dropz">
+  <strong style="font-size:16px">Arraste aqui os DWG/DXF da obra (ou a pasta inteira)</strong>
+  <p class="mut">O programa lê cada desenho, identifica o tipo e o pavimento e coloca na ordem do projeto. A locação da aba 1 entra sozinha como prancha.</p>
+  <div class="bar" style="justify-content:center"><label class="b pri">Escolher arquivos<input type="file" id="oFiles" multiple accept=".dwg,.dxf" hidden></label>
+   <label class="b">Escolher pasta<input type="file" id="oDir" webkitdirectory multiple hidden></label></div>
+  <div id="oMsg" class="mut" style="margin-top:8px"></div>
+ </div>
+ <div class="panel" id="oConfP" hidden><b>Conferência</b> <span class="mut">— o programa só aponta; quem decide é você.</span><div class="msgs" id="oConf"></div></div>
+ <div class="bar" style="margin:14px 0 8px"><h2 style="margin:0">Ordem das pranchas</h2><span class="mut" id="oCnt"></span><span style="flex:1"></span>
+  <span class="mut" id="oManual" hidden>Ordem ajustada à mão ·</span><button class="b" id="oAuto">Ordenar automaticamente</button><button class="b" id="oLimpar">Limpar</button></div>
+ <div id="oRows"></div>
+ <div class="panel"><div class="bar"><button class="b pri" id="oPdfTudo">Gerar PDF com todas as pranchas</button><button class="b" id="oLista">Lista de pranchas (CSV)</button>
+  <span class="mut">Cada folha sai no padrão Engenhar, numerada "FOLHA nn/NN", com o índice na primeira.</span></div><div id="oGen" class="mut" style="margin-top:8px"></div></div>
+ <div class="panel" id="oVer" hidden><div class="bar"><b id="oVerTit"></b><span style="flex:1"></span><button class="b" id="oVerDxf">Baixar DXF desta folha</button><button class="b" id="oVerFechar">Fechar</button></div>
+  <div style="background:#0c1520;border-radius:8px;overflow:auto;max-height:80vh;padding:10px;margin-top:10px" id="oVerBox"></div></div>
+</section>
+
 <section id="projeto">
  <div class="panel">
   <h2 style="margin-top:0">Dados do carimbo</h2>
   <div class="grid" id="fields"></div>
  </div>
  <div class="panel">
-  <h2 style="margin-top:0">Notas gerais da prancha (opcional)</h2>
+  <h2 style="margin-top:0">Pranchas</h2>
+  <div class="grid"><label>Escala preferida (desenhos soltos)<select id="escPref"><option value="25">1:25</option><option value="50">1:50</option><option value="75">1:75</option><option value="100">1:100</option></select></label>
+   <label>Prefixo dos arquivos<input data-p="prefixo" placeholder="EST"></label>
+   <label>Escada<select id="regEscada"><option value="fim">No fim, junto dos complementares</option><option value="apos_pavimento">Logo depois do pavimento onde nasce</option></select></label></div>
+ </div>
+ <div class="panel">
+  <h2 style="margin-top:0">Notas executivas (vão em todas as pranchas)</h2>
   <textarea id="notas" placeholder="1. Concreto fck = 25 MPa..."></textarea>
  </div>
 </section>
@@ -144,13 +179,13 @@ function extract(db) {
   for (const e of db.entities || []) {
     if (e.type === 'TEXT' || e.type === 'ATTRIB') {
       const p = e.startPoint || e.insertionPoint; if (!p) continue;
-      T.push({t: String(e.text || '').trim(), x: p.x, y: p.y, h: e.textHeight || 0});
+      T.push({t: fixTxt(e.text).trim(), x: p.x, y: p.y, h: e.textHeight || 0});
     } else if (e.type === 'MTEXT') {
       const p = e.insertionPoint; if (!p) continue;
-      T.push({t: mtextPlain(e.text).trim(), x: p.x, y: p.y, h: e.textHeight || 0});
+      T.push({t: fixTxt(mtextPlain(e.text)).trim(), x: p.x, y: p.y, h: e.textHeight || 0});
     } else if (e.type === 'LWPOLYLINE' || e.type === 'POLYLINE2D') {
       let pts = (e.vertices || []).map(v => [v.x, v.y]);
-      let closed = !!(e.flag & 1);
+      let closed = !!(e.flag & 1) || (e.type === 'LWPOLYLINE' && !!(e.flag & 512));
       if (pts.length === 5 && dist(pts[0], pts[4]) < 1e-6) { pts = pts.slice(0, 4); closed = true; }
       if (!closed || pts.length !== 4) continue;
       const a = dist(pts[0], pts[1]), b = dist(pts[1], pts[2]);
@@ -512,7 +547,7 @@ function wrapTxt(t, n) {
   return out;
 }
 
-function composeSheet(c) {
+function composeSheet(c, ctx = {}) {
   const rows = rowsTotais(c), com = rows.some(r => r.fres.sigla), uf = c.data.unidade_forca;
   const cols = quadroCols(com), qW = cols.reduce((s, x) => s + x[1], 0), rh = 4.2, PAD = 4, GAP = 6, TT = 9;
   const G = grupos(c), QTD = quantidades(c);
@@ -530,7 +565,8 @@ function composeSheet(c) {
   const notas = [...notasProj, ...notasLoc].flatMap((t, i) => wrapTxt(`${String(i + 1).padStart(2, '0')}. ${t}`, 98));
   const notasH = TT + PAD + notas.length * 3.5 + PAD;
   // alturas dos quadros da coluna do meio
-  const hIdx = TT + PAD + 4.5 + PAD;
+  const IDX = ctx.indice || [['01', 'LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', '']];
+  const hIdx = alturaIndice(IDX);
   const hCar = TT + PAD + (rows.length + 2) * rh + 5 + PAD;
   const hFun = G.list.length ? TT + PAD + (G.list.length + 1) * rh + 5 + 3.4 * 2 + PAD : 0;
   const hQtd = QTD.length ? TT + PAD + QTD.length * 4.2 + PAD : 0;
@@ -582,37 +618,14 @@ function composeSheet(c) {
   // ---- coluna da direita: notas executivas (em cima) e carimbo (embaixo)
   let y = caixa(xR, mt, STAMP_W, notasH, 'NOTAS EXECUTIVAS');
   for (const l of notas) { y += 3.5; Tp(l, xR + PAD, y, 1.9, 'l', 'b', 'QUADRO', false, STAMP_W - 2 * PAD); }
-  const x1 = W - mr, yB = H - mb, x0 = x1 - STAMP_W, yT = yB - STAMP_H;
-  R(x0, yT, x1, yB, 'CARIMBO');
-  const rws = [18, 9, 9, 9, 18, 9, 9, 14, 13]; const ys = [yT]; rws.forEach(r => ys.push(ys[ys.length - 1] + r));
-  ys.slice(1, -1).forEach(yy => Lp([x0, yy], [x1, yy], 'CARIMBO'));
-  const P = ST.projeto;
-  const cell = (row, label, val, xa, xb, hv = 2.6) => { Tp(label, xa + 1.5, ys[row] + 2.6, 1.6, 'l', 'b'); Tp(val, xa + 1.5, ys[row + 1] - 1.6, hv, 'l', 'b', 'CARIMBO-TXT', false, xb - xa - 3); };
-  Lp([x0 + 110, ys[0]], [x0 + 110, ys[1]], 'CARIMBO');
-  const lh = 14, lw = lh * LOGO_AR;   // logo Engenhar (mesma do programa de contenções)
-  S.push({k: 'img', src: LOGO, x: x0 + (110 - lw) / 2, y: ys[0] + 2, w: lw, h: lh});
-  Tp('PROJETO', x0 + 140, ys[0] + 7.5, 3.6, 'c', 'b', 'CARIMBO-TXT', true);
-  Tp('ESTRUTURAL', x0 + 140, ys[0] + 13, 3.6, 'c', 'b', 'CARIMBO-TXT', true);
-  cell(1, 'CLIENTE', P.cliente, x0, x1); cell(2, 'OBRA', P.obra, x0, x1); cell(3, 'ENDEREÇO', P.endereco, x0, x1);
-  Tp('TÍTULO DA PRANCHA', x0 + 1.5, ys[4] + 2.6, 1.6);
-  Tp('LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', x0 + STAMP_W / 2, ys[5] - 5.5, 4.5, 'c', 'b', 'CARIMBO-TXT', false, STAMP_W - 6);
-  Lp([x0 + 110, ys[5]], [x0 + 110, ys[6]], 'CARIMBO');
-  cell(5, 'PAVIMENTO', 'Fundação', x0, x0 + 110); cell(5, 'ESCALA', `1:${esc}`, x0 + 110, x1);
-  [x0 + 60, x0 + 110].forEach(x => Lp([x, ys[6]], [x, ys[7]], 'CARIMBO'));
-  cell(6, 'DATA', P.data, x0, x0 + 60); cell(6, 'REVISÃO', P.revisao, x0 + 60, x0 + 110); cell(6, 'DESENHO', P.desenho, x0 + 110, x1);
-  Lp([x0 + 110, ys[7]], [x0 + 110, ys[8]], 'CARIMBO');
-  cell(7, 'RESPONSÁVEL TÉCNICO', P.rt, x0, x0 + 110); cell(7, 'CREA / CAU', P.crea, x0 + 110, x1);
-  Lp([x0 + 60, ys[8]], [x0 + 60, ys[9]], 'CARIMBO');
-  Tp('FOLHA', x0 + 1.5, ys[8] + 2.6, 1.6); Tp('01/01', x0 + 30, ys[9] - 2.5, 6, 'c', 'b');
-  cell(8, 'ARQUIVO', '01_EST_LOCACAO', x0 + 60, x1, 2.2);
+  desenhaCarimbo({S, R, Lp, Tp}, W - mr, H - mb, {titulo: 'LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', pavimento: 'Fundação',
+    escala: `1:${esc}`, folha: ctx.folha || '01/01', arquivo: ctx.arquivo || '01_EST_LOCACAO'});
 
   // ---- coluna do meio: quadros com moldura
   y = mt;
   // índice de pranchas
-  let yy = caixa(xM, y, midW, hIdx, 'ÍNDICE DE PRANCHAS');
-  Tp('01', xM + PAD, yy + 4, 2.2, 'l', 'b', 'QUADRO', true);
-  Tp('LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO', xM + PAD + 8, yy + 4, 2.2, 'l', 'b', 'QUADRO', false, midIn - 30);
-  Tp(`1:${esc}`, xM + midW - PAD, yy + 4, 2.2, 'r', 'b', 'QUADRO');
+  desenhaIndice({S, R, Lp, Tp}, xM, y, midW, IDX.map(([n, t, e]) => [n, t, e || (n === IDX[0][0] && !ctx.indice ? `1:${esc}` : e)]));
+  let yy;
   y += hIdx + GAP;
   // quadro de cargas
   yy = caixa(xM, y, midW, hCar, 'QUADRO DE CARGAS NA FUNDAÇÃO');
@@ -655,7 +668,9 @@ function toPaper(p, tr) {
   if (p.k === 'line') return {...p, a: X(p.a), b: X(p.b)};
   if (p.k === 'pl') return {...p, pts: p.pts.map(X)};
   if (p.k === 'circ') return {...p, c: X(p.c), r: p.r * tr.sc};
-  return {...p, p: X(p.p), h: p.h * tr.sc};
+  if (p.k === 'clip') { const a = X([p.rect[0], p.rect[1]]), b = X([p.rect[2], p.rect[3]]); return {k: 'clip', rect: [a[0], a[1], b[0], b[1]]}; }
+  if (p.k === 'clipEnd') return p;
+  return {...p, p: X(p.p), h: p.h * tr.sc, fitW: (p.fitW || 0) * tr.sc};
 }
 function allPaper(sh) { return [...sh.model.prims.map(p => toPaper(p, sh.tr)), ...sh.sheet]; }
 
@@ -669,15 +684,23 @@ function textBase(p, w) {
 // ======================================================================= saída: SVG (prévia)
 function sheetSVG(sh) {
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.W} ${sh.H}"><rect width="${sh.W}" height="${sh.H}" fill="#fff"/>`];
+  let nClip = 0;
   for (const p of allPaper(sh)) {
-    const sw = LW[p.L] || .2, dash = DASH[p.L] ? ` stroke-dasharray="${DASH[p.L].join(' ')}"` : '';
+    if (p.k === 'clip') { const [x0, y0, x1, y1] = p.rect; nClip++;
+      out.push(`<clipPath id="cp${nClip}"><rect x="${Math.min(x0, x1)}" y="${Math.min(y0, y1)}" width="${Math.abs(x1 - x0)}" height="${Math.abs(y1 - y0)}"/></clipPath><g clip-path="url(#cp${nClip})">`); continue; }
+    if (p.k === 'clipEnd') { out.push('</g>'); continue; }
+    if (p.k === 'text' && p.h * 1 < 0.15) continue;
+    const sw = p.lw || LW[p.L] || .2, dash = DASH[p.L] ? ` stroke-dasharray="${DASH[p.L].join(' ')}"` : '';
     if (p.k === 'img') { out.push(`<image href="${p.src}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"/>`); continue; }
     if (p.k === 'line') out.push(`<line x1="${p.a[0].toFixed(2)}" y1="${p.a[1].toFixed(2)}" x2="${p.b[0].toFixed(2)}" y2="${p.b[1].toFixed(2)}" stroke="#000" stroke-width="${sw}"${dash}/>`);
     else if (p.k === 'pl') out.push(`<polygon points="${p.pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ')}" fill="${p.fill ? (p.fill === true ? '#000' : p.fill) : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
     else if (p.k === 'circ') out.push(`<circle cx="${p.c[0].toFixed(2)}" cy="${p.c[1].toFixed(2)}" r="${p.r.toFixed(2)}" fill="${p.fill ? '#000' : 'none'}" stroke="#000" stroke-width="${sw}"${dash}/>`);
     else {
       const [bx, by] = textBase({...p, ha: 'l'}, 0), anchor = {l: 'start', c: 'middle', r: 'end'}[p.ha || 'l'];
-      out.push(`<text x="${bx.toFixed(2)}" y="${by.toFixed(2)}" font-family="Helvetica,Arial,sans-serif" font-size="${(p.h / 0.72).toFixed(2)}" text-anchor="${anchor}"${p.bold ? ' font-weight="bold"' : ''}${p.ang ? ` transform="rotate(${-p.ang} ${bx.toFixed(2)} ${by.toFixed(2)})"` : ''}>${esc(p.s)}</text>`);
+      const fit = p.L === 'DES' && p.fitW ? ` textLength="${p.fitW.toFixed(2)}" lengthAdjust="spacingAndGlyphs"` : '';
+      const sx = p.L === 'DES' && !p.fitW ? (p.wf || 1) * .88 : 1;
+      const tf = [p.ang ? `rotate(${-p.ang} ${bx.toFixed(2)} ${by.toFixed(2)})` : '', Math.abs(sx - 1) > .01 ? `translate(${bx.toFixed(2)} ${by.toFixed(2)}) scale(${sx.toFixed(3)} 1) translate(${(-bx).toFixed(2)} ${(-by).toFixed(2)})` : ''].filter(Boolean).join(' ');
+      out.push(`<text x="${bx.toFixed(2)}" y="${by.toFixed(2)}" font-family="Helvetica,Arial,sans-serif" font-size="${(p.h / 0.72).toFixed(2)}" text-anchor="${anchor}"${fit}${p.bold ? ' font-weight="bold"' : ''}${tf ? ` transform="${tf}"` : ''}>${esc(p.s)}</text>`);
     }
   }
   out.push('</svg>');
@@ -685,29 +708,7 @@ function sheetSVG(sh) {
 }
 
 // ======================================================================= saída: PDF da prancha (escala real)
-function sheetPDF(sh) {
-  const {jsPDF} = window.jspdf;
-  const doc = new jsPDF({orientation: sh.W > sh.H ? 'l' : 'p', unit: 'mm', format: [sh.W, sh.H]});
-  for (const p of allPaper(sh)) {
-    if (p.k === 'img') { try { doc.addImage(p.src, 'PNG', p.x, p.y, p.w, p.h); } catch (e) { console.warn(e); } continue; }
-    doc.setLineWidth(LW[p.L] || .2);
-    doc.setLineDashPattern(DASH[p.L] || [], 0);
-    if (p.k === 'line') doc.line(p.a[0], p.a[1], p.b[0], p.b[1]);
-    else if (p.k === 'pl') {
-      const d = []; for (let i = 1; i < p.pts.length; i++) d.push([p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]]);
-      if (p.fill && p.fill !== true) doc.setFillColor(p.fill); else doc.setFillColor(0, 0, 0);
-      doc.lines(d, p.pts[0][0], p.pts[0][1], [1, 1], p.fill ? 'FD' : 'S', true);
-    } else if (p.k === 'circ') { doc.setFillColor(0, 0, 0); doc.circle(p.c[0], p.c[1], p.r, p.fill ? 'FD' : 'S'); }
-    else {
-      doc.setFont('helvetica', p.bold ? 'bold' : 'normal');
-      doc.setFontSize(p.h / 0.72 / 0.3528);
-      const w = doc.getTextWidth(p.s), [bx, by] = textBase(p, w);
-      doc.text(p.s, bx, by, {angle: p.ang || 0});
-    }
-  }
-  doc.setLineDashPattern([], 0);
-  return doc;
-}
+function sheetPDF(sh) { return pdfDeFolhas([sh]); }
 
 // ======================================================================= saída: DXF (modelo em metros, R12)
 function dxfOut(model) {
@@ -902,11 +903,665 @@ function quadroCSV(c) {
   return '﻿' + out.join('\r\n');
 }
 
+// ======================================================================= PRANCHAS DA OBRA: leitura geral de desenhos
+// Corrige acentos de DXF em UTF-8 lidos como Latin-1 ("ARMAÃ‡ÃƒO" -> "ARMAÇÃO")
+const CP1252 = {0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89,
+  0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96,
+  0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F};
+function fixTxt(s) {
+  s = String(s ?? '');
+  if (!/[ÃÂÅÄ]/.test(s)) return s;
+  const bytes = [];
+  for (const ch of s) { const c = ch.codePointAt(0); const b = c < 256 ? c : CP1252[c]; if (b == null) return s; bytes.push(b); }
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(new Uint8Array(bytes)); } catch { return s; }
+}
+
+function drawingInfo(db, nome) {
+  const br = (db.tables.BLOCK_RECORD && db.tables.BLOCK_RECORD.entries) || [];
+  const blocks = {}, byHandle = {};
+  for (const b of br) { blocks[b.name] = b; byHandle[b.handle] = b; }
+  const modelH = (br.find(b => /^\*model_space$/i.test(b.name)) || {}).handle;
+  const layers = {};
+  for (const l of (db.tables.LAYER && db.tables.LAYER.entries) || []) layers[l.name] = l;
+  const ents = db.entities || [];
+  const model = ents.filter(e => e.ownerBlockRecordSoftId === modelH);
+  const layouts = [];
+  for (const l of (db.objects && db.objects.LAYOUT) || []) {
+    if (/^model$/i.test(l.layoutName)) continue;
+    const bh = l.paperSpaceTableId;
+    let es = ents.filter(e => e.ownerBlockRecordSoftId === bh);
+    if (!es.length && byHandle[bh]) es = byHandle[bh].entities || [];
+    if (es.filter(e => e.type !== 'VIEWPORT').length < 5) continue;
+    const lim = l.minLimit && l.maxLimit ? [l.minLimit.x, l.minLimit.y, l.maxLimit.x, l.maxLimit.y] : null;
+    layouts.push({name: l.layoutName, ents: es, lim});
+  }
+  return {nome, blocks, layers, model, layouts, insunits: db.header ? db.header.INSUNITS : 0};
+}
+
+// ----------------------------------------------------------------------- desenho das entidades (primitivas)
+const PENAS = {1: .15, 2: .20, 3: .30, 4: .25, 5: .35, 6: .40, 7: .25, 8: .10, 9: .10};
+const mulM = (M, N) => [M[0] * N[0] + M[2] * N[1], M[1] * N[0] + M[3] * N[1], M[0] * N[2] + M[2] * N[3], M[1] * N[2] + M[3] * N[3],
+  M[0] * N[4] + M[2] * N[5] + M[4], M[1] * N[4] + M[3] * N[5] + M[5]];
+const apM = (M, x, y) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
+const I = [1, 0, 0, 1, 0, 0];
+const T_ = (x, y) => [1, 0, 0, 1, x, y], S_ = (a, b) => [a, 0, 0, b, 0, 0];
+const R_ = a => [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0];
+
+function arcPts(cx, cy, r, a0, a1, n) {
+  while (a1 <= a0) a1 += Math.PI * 2;
+  const k = n || Math.max(6, Math.ceil((a1 - a0) / (Math.PI / 24)));
+  const out = []; for (let i = 0; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return out;
+}
+function bulgePts(p, q, b) {        // trecho com bulge (arco) entre p e q
+  if (!b) return [q];
+  const th = 4 * Math.atan(b), d = dist(p, q); if (d < 1e-12) return [q];
+  const r = d / (2 * Math.sin(th / 2)), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+  const h = r * Math.cos(th / 2), ux = (q[0] - p[0]) / d, uy = (q[1] - p[1]) / d;
+  const cx = mx - uy * h, cy = my + ux * h;
+  let a0 = Math.atan2(p[1] - cy, p[0] - cx), a1 = Math.atan2(q[1] - cy, q[0] - cx);
+  const ar = Math.abs(r);
+  if (th > 0) { while (a1 <= a0) a1 += 2 * Math.PI; } else { while (a1 >= a0) a1 -= 2 * Math.PI; }
+  const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 24))), out = [];
+  for (let i = 1; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; out.push([cx + ar * Math.cos(a), cy + ar * Math.sin(a)]); }
+  return out;
+}
+// curva spline: de Boor nos pontos de controle; Catmull-Rom quando só há pontos de ajuste
+function splinePts(e) {
+  const cp = (e.controlPoints || []).map(p => [p.x, p.y]), kn = e.knots || [], dg = e.degree || 3;
+  if (cp.length > dg && kn.length === cp.length + dg + 1) {
+    const out = [], t0 = kn[dg], t1 = kn[cp.length], n = Math.max(24, cp.length * 8);
+    for (let i = 0; i <= n; i++) {
+      const t = Math.min(t0 + (t1 - t0) * i / n, t1 - 1e-12);
+      let k = dg; while (k < cp.length - 1 && t >= kn[k + 1]) k++;
+      const d = []; for (let j = 0; j <= dg; j++) d.push([...cp[k - dg + j]]);
+      for (let r = 1; r <= dg; r++) for (let j = dg; j >= r; j--) {
+        const a = (t - kn[k - dg + j]) / ((kn[k + 1 + j - r] - kn[k - dg + j]) || 1);
+        d[j] = [(1 - a) * d[j - 1][0] + a * d[j][0], (1 - a) * d[j - 1][1] + a * d[j][1]];
+      }
+      out.push(d[dg]);
+    }
+    return out;
+  }
+  const fp = (e.fitPoints && e.fitPoints.length ? e.fitPoints : e.controlPoints || []).map(p => [p.x, p.y]);
+  if (fp.length < 3) return fp;
+  const out = [fp[0]];
+  for (let i = 0; i < fp.length - 1; i++) {
+    const p0 = fp[Math.max(0, i - 1)], p1 = fp[i], p2 = fp[i + 1], p3 = fp[Math.min(fp.length - 1, i + 2)];
+    for (let k = 1; k <= 10; k++) { const t = k / 10, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(c => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3))); }
+  }
+  return out;
+}
+function polyPts(vs, closed) {
+  const out = []; if (!vs.length) return out;
+  out.push([vs[0].x, vs[0].y]);
+  for (let i = 0; i < vs.length - (closed ? 0 : 1); i++) {
+    const p = vs[i], q = vs[(i + 1) % vs.length];
+    out.push(...bulgePts([p.x, p.y], [q.x, q.y], p.bulge || 0));
+  }
+  return out;
+}
+// retas de hachura recortadas pelo contorno (par-ímpar)
+function hatchLines(loops, dl, out, mk) {
+  const xs = loops.flat().map(p => p[0]), ys = loops.flat().map(p => p[1]);
+  if (!xs.length) return;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const d = [Math.cos(dl.angle), Math.sin(dl.angle)], n = [-d[1], d[0]];
+  const sp = Math.abs(dl.offset.x * n[0] + dl.offset.y * n[1]);
+  if (!(sp > 1e-9)) return;
+  const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => (x - dl.base.x) * n[0] + (y - dl.base.y) * n[1]);
+  const kmin = Math.floor(Math.min(...corners) / sp), kmax = Math.ceil(Math.max(...corners) / sp);
+  if (kmax - kmin > 4000) return;
+  const L = Math.hypot(x1 - x0, y1 - y0) + 1;
+  for (let kk = kmin; kk <= kmax; kk++) {
+    const o = [dl.base.x + n[0] * kk * sp, dl.base.y + n[1] * kk * sp];
+    const ts = [];
+    for (const lp of loops) for (let i = 0; i < lp.length; i++) {
+      const a = lp[i], b = lp[(i + 1) % lp.length], e = [b[0] - a[0], b[1] - a[1]];
+      const den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-12) continue;
+      const w = [a[0] - o[0], a[1] - o[1]];
+      const t = (w[0] * e[1] - w[1] * e[0]) / den, u = (w[0] * d[1] - w[1] * d[0]) / den;
+      if (u >= 0 && u < 1) ts.push(t);
+    }
+    ts.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < ts.length; i += 2) out.push(mk([o[0] + d[0] * ts[i], o[1] + d[1] * ts[i]], [o[0] + d[0] * ts[i + 1], o[1] + d[1] * ts[i + 1]]));
+    if (out.length > 200000) return;
+  }
+}
+const MT_ATTACH = {1: ['l', 't'], 2: ['c', 't'], 3: ['r', 't'], 4: ['l', 'm'], 5: ['c', 'm'], 6: ['r', 'm'], 7: ['l', 'b'], 8: ['c', 'b'], 9: ['r', 'b']};
+const TX_H = {0: 'l', 1: 'c', 2: 'r', 3: 'l', 4: 'c', 5: 'l'}, TX_V = {0: 'b', 1: 'b', 2: 'm', 3: 't'};
+
+function renderEnts(info, ents, M0 = I, opts = {}) {
+  const P = [], maxN = opts.max || 400000;
+  const layerOf = n => info.layers[n] || {};
+  const visivel = e => { const l = layerOf(e.layer); return e.isVisible !== false && !l.off && !l.frozen && (e.colorIndex == null || e.colorIndex >= 0) && !/^defpoints$/i.test(e.layer || ''); };
+  const corDe = (e, herd) => { let c = e.colorIndex; if (c === 256 || c == null) c = layerOf(e.layer).colorIndex; if (c === 0) c = herd || 7; return Math.abs(c || 7); };
+  function txt(s, x, y, h, ang, ha, va, M, c, fitW = 0, wf = 1) {
+    s = fixTxt(s).replace(/%%[cC]/g, 'Ø').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').replace(/%%[uUoO]/g, '');
+    if (!s.trim()) return;
+    const [X, Y] = apM(M, x, y), sy = Math.hypot(M[2], M[3]), sx = Math.hypot(M[0], M[1]), rot = Math.atan2(M[1], M[0]);
+    P.push({k: 'text', p: [X, Y], s, h: h * sy, ang: (ang + rot) * 180 / Math.PI, ha, va, L: 'DES', c, fitW: fitW * sx, wf: wf || 1});
+  }
+  function walk(list, M, herd, depth) {
+    for (const e of list) {
+      if (P.length > maxN) return;
+      if (!e || !visivel(e)) continue;
+      const c = corDe(e, herd), lw = PENAS[c] || .18;
+      const line = (a, b) => P.push({k: 'line', a: apM(M, ...a), b: apM(M, ...b), L: 'DES', c, lw});
+      const pl = (pts, closed, fill) => { if (pts.length > 1) P.push({k: 'pl', pts: pts.map(q => apM(M, ...q)), closed, fill: fill ? true : false, L: 'DES', c, lw}); };
+      switch (e.type) {
+        case 'LINE': line([e.startPoint.x, e.startPoint.y], [e.endPoint.x, e.endPoint.y]); break;
+        case 'ARC': pl(arcPts(e.center.x, e.center.y, e.radius, e.startAngle, e.endAngle), false); break;
+        case 'CIRCLE': {
+          const sx = Math.hypot(M[0], M[1]), sy = Math.hypot(M[2], M[3]);
+          if (Math.abs(sx - sy) < 1e-9 * Math.max(1, sx)) P.push({k: 'circ', c: apM(M, e.center.x, e.center.y), r: e.radius * sx, L: 'DES', cor: c, lw});
+          else pl(arcPts(e.center.x, e.center.y, e.radius, 0, 2 * Math.PI), true);
+          break;
+        }
+        case 'ELLIPSE': {
+          const mj = e.majorAxisEndPoint, a = Math.hypot(mj.x, mj.y), b = a * e.axisRatio, rot = Math.atan2(mj.y, mj.x);
+          let t0 = e.startAngle || 0, t1 = e.endAngle || 2 * Math.PI; while (t1 <= t0) t1 += 2 * Math.PI;
+          const n = 64, pts = [];
+          for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, x = a * Math.cos(t), y = b * Math.sin(t);
+            pts.push([e.center.x + x * Math.cos(rot) - y * Math.sin(rot), e.center.y + x * Math.sin(rot) + y * Math.cos(rot)]); }
+          pl(pts, false); break;
+        }
+        case 'LWPOLYLINE': { const cl = !!(e.flag & 1) || !!(e.flag & 512); pl(polyPts(e.vertices || [], cl), cl); break; }
+        case 'POLYLINE2D': case 'POLYLINE3D': case 'POLYLINE': { const cl = !!(e.flag & 1); pl(polyPts((e.vertices || []).filter(v => !(v.flag & 16)), cl), cl); break; }
+        case 'SPLINE': pl(splinePts(e), !!(e.flag & 1)); break;
+        case 'SOLID': case 'TRACE': {
+          const q = [e.corner1, e.corner2, e.corner4 || e.corner3, e.corner3].filter(Boolean).map(p => [p.x, p.y]); pl(q, true, true); break;
+        }
+        case 'HATCH': {
+          const loops = [];
+          for (const bp of e.boundaryPaths || []) {
+            if (bp.vertices && bp.vertices.length) loops.push(polyPts(bp.vertices.map(v => ({x: v.x, y: v.y, bulge: v.bulge || 0})), true));
+            else if (bp.edges) {
+              const lp = [];
+              for (const ed of bp.edges) {
+                if (ed.start && ed.end) { lp.push([ed.start.x, ed.start.y], [ed.end.x, ed.end.y]); }
+                else if (ed.center && ed.radius) { let a0 = ed.startAngle, a1 = ed.endAngle; if (Math.abs(a0) > 7 || Math.abs(a1) > 7) { a0 *= Math.PI / 180; a1 *= Math.PI / 180; }
+                  const pts = ed.isCCW === false || ed.counterClockwise === false ? arcPts(ed.center.x, ed.center.y, ed.radius, -a0, -a1).map(([x, y]) => [x, 2 * ed.center.y - y]) : arcPts(ed.center.x, ed.center.y, ed.radius, a0, a1); lp.push(...pts); }
+              }
+              if (lp.length > 2) loops.push(lp);
+            }
+          }
+          if (!loops.length) break;
+          if (e.solidFill || /^solid$/i.test(e.patternName || '')) for (const lp of loops) pl(lp, true, true);
+          else {
+            const lin = (a, b) => ({k: 'line', a: apM(M, ...a), b: apM(M, ...b), L: 'DES', c, lw: Math.min(lw, .13)});
+            for (const dl of e.definitionLines || []) hatchLines(loops, dl, P, lin);
+          }
+          break;
+        }
+        case 'TEXT': {
+          const hal = e.halign || 0, val = e.valign || 0, ep = e.endPoint, sp = e.startPoint;
+          if ((hal === 3 || hal === 5) && ep && (ep.x || ep.y)) {          // alinhado/ajustado entre dois pontos
+            const ang = Math.atan2(ep.y - sp.y, ep.x - sp.x);
+            txt(e.text, sp.x, sp.y, e.textHeight, ang, 'l', 'b', M, c, Math.hypot(ep.x - sp.x, ep.y - sp.y), e.xScale);
+          } else {
+            const al = (hal || val) && ep && (ep.x || ep.y), p = al ? ep : sp;
+            txt(e.text, p.x, p.y, e.textHeight, e.rotation || 0, al ? (TX_H[hal] || 'l') : 'l', al ? (TX_V[val] || 'b') : 'b', M, c, 0, e.xScale);
+          }
+          break;
+        }
+        case 'ATTRIB': { const t = e.text || {}; const p = t.startPoint || {x: 0, y: 0}; txt(t.text, p.x, p.y, t.textHeight || 1, t.rotation || 0, 'l', 'b', M, c, 0, t.xScale); break; }
+        case 'MTEXT': {
+          const [ha, va] = MT_ATTACH[e.attachmentPoint] || ['l', 't'];
+          const ang = e.direction && (e.direction.x || e.direction.y) ? Math.atan2(e.direction.y, e.direction.x) : (e.rotation || 0);
+          const linhas = mtextPlain(String(e.text || '').replace(/\\P/g, '\u0001')).split('\u0001');
+          const h = e.textHeight || 1, sp = h * 1.667 * (e.lineSpacing || 1), n = linhas.length;
+          const off0 = va === 't' ? 0 : va === 'm' ? (n - 1) * sp / 2 : (n - 1) * sp;
+          linhas.forEach((s, i) => {
+            const dy = off0 - i * sp, x = e.insertionPoint.x - Math.sin(ang) * dy, y = e.insertionPoint.y + Math.cos(ang) * dy;
+            txt(s, x, y, h, ang, ha, va, M, c);
+          });
+          break;
+        }
+        case 'INSERT': {
+          if (depth > 8) break;
+          const b = info.blocks[e.name];
+          if (b) {
+            const bp = b.basePoint || {x: 0, y: 0};
+            const N = mulM(M, mulM(T_(e.insertionPoint.x, e.insertionPoint.y), mulM(R_(e.rotation || 0), mulM(S_(e.xScale || 1, e.yScale || 1), T_(-bp.x, -bp.y)))));
+            walk(b.entities || [], N, c, depth + 1);
+          }
+          for (const a of e.attribs || []) walk([a], M, c, depth + 1);
+          break;
+        }
+        case 'DIMENSION': { const b = info.blocks[e.name]; if (b && depth <= 8) walk(b.entities || [], M, c, depth + 1); break; }
+        case 'LEADER': { const pts = (e.vertices || []).map(p => [p.x, p.y]); pl(pts, false); break; }
+        default: break;
+      }
+    }
+  }
+  walk(ents, M0, 7, 0);
+  return P;
+}
+function primsBox(P) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x, y) => { if (!isFinite(x) || !isFinite(y)) return; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+  for (const p of P) {
+    if (p.k === 'line') { add(...p.a); add(...p.b); }
+    else if (p.k === 'pl') p.pts.forEach(q => add(...q));
+    else if (p.k === 'circ') { add(p.c[0] - p.r, p.c[1] - p.r); add(p.c[0] + p.r, p.c[1] + p.r); }
+    else if (p.k === 'text') add(...p.p);
+  }
+  return isFinite(x0) ? [x0, y0, x1, y1] : null;
+}
+
+// ----------------------------------------------------------------------- identificação (porta da V6)
+const TIPOS = {
+  LOCACAO: ['Locação', 'LOCACAO', 'infra'], ESTACAS: ['Estacas / tubulões', 'ESTACAS', 'infra'], BLOCOS: ['Blocos / sapatas', 'BLOCOS', 'infra'],
+  BALDRAME: ['Vigas baldrame', 'BALDRAME', 'infra'], ARRIMO: ['Muro de arrimo / cortina', 'ARRIMO', 'infra'], LAJE_PISO: ['Laje de piso / radier', 'PISO', 'infra'],
+  PILARES: ['Pilares', 'PILARES', 'pilares'], FORMA: ['Forma', 'FORMA', 'nivel'], VIGAS: ['Armação de vigas', 'VIGAS', 'nivel'], LAJE: ['Armação de laje', 'LAJE', 'nivel'],
+  ESCADA: ['Escada', 'ESCADA', 'complementar'], DETALHES: ['Detalhes / notas gerais', 'DETALHES', 'complementar'], A_CLASSIFICAR: ['A CLASSIFICAR', 'A_CLASSIFICAR', 'pendente'],
+};
+const INFRA_ORDER = ['LOCACAO', 'ESTACAS', 'BLOCOS', 'BALDRAME', 'ARRIMO', 'LAJE_PISO'], LEVEL_ORDER = ['FORMA', 'VIGAS', 'LAJE'], COMPL_ORDER = ['ESCADA', 'DETALHES'];
+const TITULOS = {LOCACAO: 'PLANTA DE LOCAÇÃO', ESTACAS: 'DETALHAMENTO DE ESTACAS', BLOCOS: 'DETALHAMENTO DE BLOCOS / SAPATAS', BALDRAME: 'VIGAS BALDRAME',
+  ARRIMO: 'MURO DE ARRIMO / CORTINA', LAJE_PISO: 'LAJE DE PISO / RADIER', PILARES: 'DETALHAMENTO DE PILARES', FORMA: 'PLANTA DE FORMA', VIGAS: 'ARMAÇÃO DE VIGAS',
+  LAJE: 'ARMAÇÃO DE LAJES', ESCADA: 'ESCADA', DETALHES: 'DETALHES E NOTAS GERAIS', A_CLASSIFICAR: 'A CLASSIFICAR'};
+const K = (p, w) => [new RegExp(p), w];
+const KEYWORDS = {
+  LOCACAO: [K('\\bloca(cao|coes)\\b', 10), K('\\bgabarito\\b', 6), K('locacao (dos |de )?(pilares|estacas|eixos)', 14), K('\\bplanta de cargas\\b', 6)],
+  ESTACAS: [K('\\bestacas?\\b', 8), K('\\btubul(ao|oes)\\b', 9), K('\\bhelice continua\\b', 6), K('\\barrasamento\\b', 5), K('\\bstrauss\\b', 6), K('armacao (das |de )?estacas', 14)],
+  BLOCOS: [K('\\bblocos?\\b', 8), K('\\bsapatas?\\b', 9), K('armacao (dos |de )?blocos', 14), K('\\bblocos? de (coroamento|fundacao)\\b', 12)],
+  BALDRAME: [K('\\bbaldrames?\\b', 12), K('\\bvigas? de fundacao\\b', 12), K('\\bcintas?\\b', 5), K('\\bvb ?\\d+', 2)],
+  ARRIMO: [K('\\barrimo\\b', 14), K('\\bcortina\\b', 10), K('\\bmuro\\b', 5), K('\\bcontencao\\b', 8)],
+  LAJE_PISO: [K('\\bradier\\b', 14), K('\\blaje de piso\\b', 12), K('\\bcontrapiso\\b', 4), K('\\bpiso\\b', 2)],
+  PILARES: [K('\\bpilares\\b', 9), K('\\bpilar\\b', 4), K('\\blances?\\b', 5), K('\\barranque\\b', 4), K('(armacao|detalhamento) (dos |de )?pilares', 14), K('\\bpilar(es)? - ', 4)],
+  FORMA: [K('\\bformas?\\b', 10), K('\\bplanta de formas?\\b', 14), K('\\bformas? do\\b', 8), K('\\bcorte [a-z]-[a-z]\\b', 2)],
+  VIGAS: [K('\\bvigas\\b', 7), K('(armacao|detalhamento) (das |de )?vigas', 14), K('\\bestribos?\\b', 2)],
+  LAJE: [K('\\blajes?\\b', 6), K('(armacao|detalhamento) (das |de )?lajes?', 14), K('\\b(armadura|armacao) (positiva|negativa)\\b', 10), K('\\bpositiva\\b', 3), K('\\bnegativa\\b', 3)],
+  ESCADA: [K('\\bescadas?\\b', 12), K('\\bdegraus?\\b', 4), K('\\bpatamar\\b', 4), K('\\brampa\\b', 4)],
+  DETALHES: [K('\\bdetalhes?\\b', 5), K('\\bnotas gerais\\b', 10), K('\\bresumo (de|do) aco\\b', 8), K('\\bquadro de\\b', 3), K('\\bespecificac', 4), K('\\bcaixa de passagem\\b', 4)],
+};
+const SIGNALS = {VIGAS: [[/^v ?\d+[a-z]?\b.*\d+ ?x ?\d+/, .6, 12], [/^\d+ ?n ?\d+/, .25, 6]], LAJE: [[/c ?\/ ?\d+/, .25, 8]],
+  FORMA: [[/^l ?\d+[a-z]?\b.*h ?= ?\d+/, .8, 10], [/^p ?\d+[a-z]?\b ?\(?\d+ ?x ?\d+/, .4, 8]], PILARES: [[/\blance\b/, 1, 6]], ESTACAS: [[/\bestaca\b/, .5, 5]], BLOCOS: [[/^b ?\d+\b/, .4, 6]]};
+const LAYER_HINTS = {LOCACAO: [/loca/, /eixo/], ESTACAS: [/estaca/, /tubul/], BLOCOS: [/bloco/, /sapata/], BALDRAME: [/baldrame/], PILARES: [/pilar/],
+  FORMA: [/forma/], VIGAS: [/viga/, /ferro/, /arma/], LAJE: [/laje/], ESCADA: [/escada/]};
+const OVERRIDES = [[/\bescadas?\b/, 'ESCADA', ['LAJE', 'FORMA', 'VIGAS', 'DETALHES']], [/\b(baldrames?|vigas? de fundacao|cintas?)\b/, 'BALDRAME', ['VIGAS', 'FORMA', 'BLOCOS']],
+  [/\b(arrimo|cortina|contencao)\b/, 'ARRIMO', ['VIGAS', 'FORMA', 'DETALHES', 'LAJE']], [/\b(radier|laje de piso)\b/, 'LAJE_PISO', ['LAJE', 'FORMA']],
+  [/\bloca(cao|coes)\b.*\b(pilares|estacas|eixos)\b/, 'LOCACAO', ['PILARES', 'ESTACAS', 'BLOCOS']]];
+const NIVEIS = [[-2, '2º Subsolo', 'SUB2'], [-1, 'Subsolo', 'SUB'], [0, 'Térreo', 'TERREO'], [0.5, 'Mezanino', 'MEZ'], [1, '1º Pavimento', '1PAV'],
+  [2, '2º Pavimento', '2PAV'], [3, '3º Pavimento', '3PAV'], [4, '4º Pavimento', '4PAV'], [5, '5º Pavimento', '5PAV'], [50, 'Pavimento tipo', 'TIPO'],
+  [900, 'Cobertura', 'COB'], [950, 'Barrilete', 'BARR'], [990, "Caixa d'água", 'CXAGUA']];
+const LEVEL_RX = [
+  [/\b(\d+)\s*(?:o|a)?\s*sub-?solo\b/, m => [-+m[1], `${m[1]}º Subsolo`, `SUB${m[1]}`]], [/\bsub-?solo\b/, () => [-1, 'Subsolo', 'SUB']],
+  [/\b(fundacao|infraestrutura)\b/, () => [-0.5, 'Fundação', 'FUND']], [/\bterreo\b/, () => [0, 'Térreo', 'TERREO']], [/\bmezanino\b/, () => [0.5, 'Mezanino', 'MEZ']],
+  [/\bpav(?:imento|\.)?\s*(\d+)\b/, m => [+m[1], `${+m[1]}º Pavimento`, `${+m[1]}PAV`]],
+  [/\b(\d+)\s*(?:o|a)?\s*(?:pav(?:imento|\.)?|andar|piso)\b/, m => [+m[1], `${+m[1]}º Pavimento`, `${+m[1]}PAV`]],
+  [/\bprimeiro\s+(pavimento|andar)\b/, () => [1, '1º Pavimento', '1PAV']], [/\bsegundo\s+(pavimento|andar)\b/, () => [2, '2º Pavimento', '2PAV']],
+  [/\bterceiro\s+(pavimento|andar)\b/, () => [3, '3º Pavimento', '3PAV']], [/\b(pavimento )?tipo\b/, () => [50, 'Pavimento tipo', 'TIPO']],
+  [/\b(cobertura|telhado|atico|forro)\b/, () => [900, 'Cobertura', 'COB']], [/\bbarrilete\b/, () => [950, 'Barrilete', 'BARR']],
+  [/\bcasa de maquinas\b/, () => [960, 'Casa de máquinas', 'CMAQ']], [/\b(caixa d.? ?agua|cx\.? ?d.? ?agua|reservatorio( superior)?)\b/, () => [990, "Caixa d'água", 'CXAGUA']]];
+
+function normTxt(s) {
+  return fixTxt(s).replace(/%%[dD]/g, 'o').replace(/[°º]/g, 'o').replace(/ª/g, 'a').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function coletaTextos(info, ents) {
+  const out = [], vistos = new Set();
+  const push = (t, h, src, layer) => { const n = normTxt(t); if (n) out.push({t: fixTxt(t), n, h: h || 0, src, layer: layer || ''}); };
+  for (const e of ents) {
+    if (out.length > 30000) break;
+    if (e.type === 'TEXT') push(e.text, e.textHeight, 'ent', e.layer);
+    else if (e.type === 'MTEXT') push(mtextPlain(String(e.text || '').replace(/\\P/g, ' ')), e.textHeight, 'ent', e.layer);
+    else if (e.type === 'INSERT') {
+      const sy = Math.abs(e.yScale || 1);
+      for (const a of e.attribs || []) push((a.text || {}).text, (a.text || {}).textHeight, 'attrib', a.layer);
+      if (vistos.has(e.name)) continue; vistos.add(e.name);
+      for (const be of (info.blocks[e.name] || {}).entities || []) {
+        if (be.type === 'TEXT') push(be.text, (be.textHeight || 0) * sy, 'block', be.layer);
+        else if (be.type === 'MTEXT') push(mtextPlain(String(be.text || '').replace(/\\P/g, ' ')), (be.textHeight || 0) * sy, 'block', be.layer);
+      }
+    }
+  }
+  return out;
+}
+function titulosDe(T) {
+  const hs = T.map(o => o.h).filter(h => h > 0).sort((a, b) => a - b), med = hs.length ? hs[Math.floor(hs.length / 2)] : 0;
+  const st = /^(planta|armacao|armadura|detalhamento|detalhe|forma|locacao|corte|estacas?|blocos?|sapatas?|pilares|vigas|lajes?|escada|baldrame|arrimo|cortina|radier|notas)\b/;
+  return T.filter(o => o.src === 'attrib' || (med > 0 && o.h >= 1.8 * med) || (st.test(o.n) && o.n.length <= 90));
+}
+function classificar(T, nomeArq, layersN) {
+  const tit = [...new Set(titulosDe(T).map(o => o.n))], outros = [...new Set(T.map(o => o.n))].slice(0, 5000);
+  const fn = normTxt(nomeArq.replace(/\.\w+$/, '').replace(/-/g, ' '));
+  const sc = {};
+  for (const [k, rules] of Object.entries(KEYWORDS)) {
+    sc[k] = 0;
+    for (const [rx, w] of rules) {
+      const nt = tit.filter(s => rx.test(s)).length, no = outros.filter(s => rx.test(s)).length;
+      sc[k] += w * 3 * Math.min(nt, 2) + w * 3 * (rx.test(fn) ? 1 : 0) + w * Math.min(no, 3);
+    }
+  }
+  for (const [k, sigs] of Object.entries(SIGNALS)) for (const [rx, w, cap] of sigs) sc[k] += Math.min(T.filter(o => rx.test(o.n)).length * w, cap);
+  for (const [k, rxs] of Object.entries(LAYER_HINTS)) for (const l of layersN) if (rxs.some(rx => rx.test(l))) sc[k] += 2;
+  const rank = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+  let [topK, topV] = rank[0]; const second = rank[1] ? rank[1][1] : 0;
+  const tstr = [...tit, fn];
+  for (const [rx, alvo, sobre] of OVERRIDES) if (sobre.includes(topK) && topV >= 12 && tstr.some(s => rx.test(s))) return {tipo: alvo, conf: .9};
+  if (topV < 12 || (second > 0 && topV < 1.25 * second)) return {tipo: 'A_CLASSIFICAR', conf: topV < 12 ? 0 : Math.min(.49, topV / (topV + second))};
+  return {tipo: topK, conf: Math.min(.99, topV / (topV + second || 1))};
+}
+function nivelDe(T, nomeArq) {
+  const find = strs => { const cnt = {}, found = {};
+    for (const s of strs) for (const [rx, f] of LEVEL_RX) { const m = s.match(rx); if (m) { const lv = f(m); cnt[lv[2]] = (cnt[lv[2]] || 0) + 1; found[lv[2]] = lv; break; } }
+    const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; return best ? found[best] : null; };
+  const lv = find([normTxt(nomeArq.replace(/\.\w+$/, '').replace(/-/g, ' '))]) || find(titulosDe(T).map(o => o.n)) || find(T.slice(0, 3000).map(o => o.n));
+  return lv ? {rank: lv[0], nome: lv[1], codigo: lv[2]} : null;
+}
+const FOLHAS = {A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297]};
+const ESCALAS = [1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 500, 1000];
+function detectaMoldura(info, ents, box, unitMm) {
+  if (!box) return null;
+  const area = (box[2] - box[0]) * (box[3] - box[1]), cands = [];
+  for (const e of ents) {
+    if ((e.type === 'LWPOLYLINE' || e.type === 'POLYLINE2D') && (e.vertices || []).length >= 4 && (e.vertices.length <= 5)) {
+      const cl = !!(e.flag & 1) || !!(e.flag & 512) || (e.vertices.length === 5 && Math.hypot(e.vertices[0].x - e.vertices[4].x, e.vertices[0].y - e.vertices[4].y) < 1e-6);
+      if (!cl) continue;
+      const xs = e.vertices.map(v => v.x), ys = e.vertices.map(v => v.y);
+      cands.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+    } else if (e.type === 'INSERT' && /(^|[^a-z])(a0|a1|a2|a3|a4|folha|formato|carimbo|selo|margem|moldura|legenda)([^a-z]|$)/i.test(e.name || '')) {
+      const b = primsBox(renderEnts(info, [e], I, {max: 20000})); if (b) cands.push(b);
+    }
+  }
+  const opts = [];
+  for (const r of cands) {
+    const w = r[2] - r[0], h = r[3] - r[1]; if (w <= 0 || h <= 0 || w * h < 0.7 * area) continue;
+    for (const [nm, [sw, sh]] of Object.entries(FOLHAS)) for (const [fw, fh] of [[sw, sh], [sh, sw]]) {
+      const k1 = w / fw, k2 = h / fh; if (Math.abs(k1 - k2) / Math.max(k1, k2) >= 0.02) continue;
+      const k = (k1 + k2) / 2, den = k * unitMm, std = ESCALAS.reduce((b, s) => Math.abs(s - den) < Math.abs(b - den) ? s : b, ESCALAS[0]);
+      opts.push([Math.abs(std - den) / std > 0.01 ? 1 : 0, -(w * h), {rect: r, folha: nm, k, retrato: fh > fw, escala: Math.abs(std - den) / std < 0.03 ? std : null}]);
+    }
+  }
+  opts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return opts.length ? opts[0][2] : null;
+}
+let uid = 0;
+function analisaDesenho(info, nomeArq) {
+  const layersN = Object.keys(info.layers).map(normTxt);
+  const T = coletaTextos(info, info.model);
+  const [unitMm, unitSrc] = guessUnit(T, info.insunits);
+  const itens = [];
+  const mk = (T_, nome, extra) => {
+    const c = classificar(T_, nome, layersN), lv = nivelDe(T_, nome);
+    const tit = titulosDe(T_).sort((a, b) => b.h - a.h).find(o => o.n.length > 6 && Object.values(KEYWORDS).some(r => r.some(([rx]) => rx.test(o.n))));
+    const pil = [...new Set(T_.map(o => (o.n.match(/^p ?(\d{1,3})[a-z]?\b/) || [])[1]).filter(Boolean).map(Number))].sort((a, b) => a - b);
+    return {id: 'd' + (++uid), arquivo: nomeArq, tipo: c.tipo, conf: c.conf, nivel: lv, auto: {tipo: c.tipo, nivel: lv}, titulo_lido: tit ? tit.t.slice(0, 120) : '',
+      pilares: pil, unidade_mm: unitMm, unidade_txt: unitSrc, incluir: true, ...extra};
+  };
+  const modelPrims = renderEnts(info, info.model);
+  const box = primsBox(modelPrims);
+  const mold = detectaMoldura(info, info.model, box, unitMm);
+  if (info.layouts.length && (info.layouts.length > 1 || !mold)) {
+    for (const L of info.layouts) {
+      const Tl = coletaTextos(info, L.ents);
+      itens.push(mk(info.layouts.length === 1 ? [...Tl, ...T] : (Tl.length ? Tl : T), nomeArq + (info.layouts.length > 1 ? ' ' + L.name : ''), {layout: L.name, modo: 'layout'}));
+    }
+  } else itens.push(mk(T, nomeArq, {layout: 'Model', modo: mold ? 'original' : 'encaixar', moldura: mold, box}));
+  return itens;
+}
+
+// ----------------------------------------------------------------------- ordem, nomes, títulos
+function sortKey(it, regras) {
+  const g = TIPOS[it.tipo][2], lr = it.nivel ? it.nivel.rank : 10000;
+  if (g === 'infra') return [0, INFRA_ORDER.indexOf(it.tipo), 0];
+  if (g === 'pilares') return [1, 0, 0];
+  if (g === 'nivel') return [2, lr, LEVEL_ORDER.indexOf(it.tipo)];
+  if (it.tipo === 'ESCADA' && regras.escada === 'apos_pavimento' && it.nivel) return [2, lr, 3];
+  if (g === 'complementar') return [3, COMPL_ORDER.indexOf(it.tipo), lr];
+  return [4, 0, 0];
+}
+const natural = s => String(s || '').split(/(\d+)/).map(t => /^\d+$/.test(t) ? t.padStart(8, '0') : t.toLowerCase()).join('');
+function ordenaItens(itens, regras = {}) {
+  return [...itens].sort((a, b) => { const ka = sortKey(a, regras), kb = sortKey(b, regras);
+    for (let i = 0; i < 3; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    return natural(a.arquivo + ' ' + (a.layout || '')).localeCompare(natural(b.arquivo + ' ' + (b.layout || ''))); });
+}
+function tituloDe(it) {
+  if (it.titulo) return it.titulo;
+  const base = TITULOS[it.tipo] || it.tipo;
+  return it.nivel && (TIPOS[it.tipo][2] === 'nivel' || it.tipo === 'ESCADA') ? `${base} - ${it.nivel.nome.toUpperCase()}` : base;
+}
+function nomeArquivo(it, n) {
+  const parts = [String(n).padStart(2, '0'), ST.projeto.prefixo || 'EST', TIPOS[it.tipo][1]];
+  if (it.nivel && (TIPOS[it.tipo][2] === 'nivel' || it.tipo === 'ESCADA')) parts.push(it.nivel.codigo);
+  return parts.join('_');
+}
+function conferencia(itens) {
+  const out = [], add = (n, m) => out.push({nivel: n, msg: m});
+  for (const it of itens) if (it.tipo === 'A_CLASSIFICAR') add('erro', `"${it.arquivo}"${it.layout && it.layout !== 'Model' ? ' / ' + it.layout : ''}: tipo não identificado. Escolha na lista.`);
+  const tipos = new Set(itens.map(i => i.tipo));
+  if (itens.length) {
+    if (!tipos.has('LOCACAO')) add('aviso', 'Nenhuma prancha de locação.');
+    if (!tipos.has('PILARES')) add('aviso', 'Nenhuma prancha de pilares.');
+    if (!['ESTACAS', 'BLOCOS', 'LAJE_PISO'].some(t => tipos.has(t))) add('aviso', 'Nenhuma prancha de fundação (estacas, blocos/sapatas ou radier).');
+  }
+  const porNivel = {};
+  for (const it of itens) if (TIPOS[it.tipo][2] === 'nivel') {
+    if (!it.nivel) { add('aviso', `"${it.arquivo}" (${TIPOS[it.tipo][0]}): pavimento não identificado.`); continue; }
+    (porNivel[it.nivel.rank] = porNivel[it.nivel.rank] || {nome: it.nivel.nome, t: new Set()}).t.add(it.tipo);
+  }
+  for (const [, v] of Object.entries(porNivel).sort((a, b) => a[0] - b[0])) {
+    const falta = LEVEL_ORDER.filter(t => !v.t.has(t)).map(t => TIPOS[t][0].toLowerCase());
+    if (falta.length) add('aviso', `${v.nome}: falta ${falta.join(', ')}.`);
+  }
+  return out;
+}
+
+// ----------------------------------------------------------------------- folha padrão Engenhar para qualquer desenho
+function ferramentasFolha() {
+  const S = [];
+  const R = (x0, y0, x1, y1, L, fill) => S.push({k: 'pl', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, L, fill});
+  const Lp = (a, b, L) => S.push({k: 'line', a, b, L});
+  const Tp = (s, x, y, h, ha = 'l', va = 'b', L = 'CARIMBO-TXT', bold = false, maxW = 0) => {
+    s = String(s ?? ''); if (maxW) h = Math.max(1.2, Math.min(h, maxW / ((bold ? 0.66 : 0.6) * Math.max(1, s.length))));
+    S.push({k: 'text', p: [x, y], s, h, ha, va, L, ang: 0, bold});
+  };
+  return {S, R, Lp, Tp};
+}
+// carimbo Engenhar com a logo. (x1, yB) = canto inferior direito dentro da moldura
+function desenhaCarimbo(F, x1, yB, f) {
+  const {S, R, Lp, Tp} = F, x0 = x1 - STAMP_W, yT = yB - STAMP_H, P = ST.projeto;
+  R(x0, yT, x1, yB, 'CARIMBO');
+  const rws = [18, 9, 9, 9, 18, 9, 9, 14, 13]; const ys = [yT]; rws.forEach(r => ys.push(ys[ys.length - 1] + r));
+  ys.slice(1, -1).forEach(yy => Lp([x0, yy], [x1, yy], 'CARIMBO'));
+  const cell = (row, label, val, xa, xb, hv = 2.6) => { Tp(label, xa + 1.5, ys[row] + 2.6, 1.6, 'l', 'b'); Tp(val, xa + 1.5, ys[row + 1] - 1.6, hv, 'l', 'b', 'CARIMBO-TXT', false, xb - xa - 3); };
+  Lp([x0 + 110, ys[0]], [x0 + 110, ys[1]], 'CARIMBO');
+  const lh = 14, lw = lh * LOGO_AR;
+  S.push({k: 'img', src: LOGO, x: x0 + (110 - lw) / 2, y: ys[0] + 2, w: lw, h: lh});
+  Tp('PROJETO', x0 + 140, ys[0] + 7.5, 3.6, 'c', 'b', 'CARIMBO-TXT', true);
+  Tp('ESTRUTURAL', x0 + 140, ys[0] + 13, 3.6, 'c', 'b', 'CARIMBO-TXT', true);
+  cell(1, 'CLIENTE', P.cliente, x0, x1); cell(2, 'OBRA', P.obra, x0, x1); cell(3, 'ENDEREÇO', P.endereco, x0, x1);
+  Tp('TÍTULO DA PRANCHA', x0 + 1.5, ys[4] + 2.6, 1.6);
+  Tp(f.titulo, x0 + STAMP_W / 2, ys[5] - 5.5, 4.5, 'c', 'b', 'CARIMBO-TXT', false, STAMP_W - 6);
+  Lp([x0 + 110, ys[5]], [x0 + 110, ys[6]], 'CARIMBO');
+  cell(5, 'PAVIMENTO', f.pavimento || '-', x0, x0 + 110); cell(5, 'ESCALA', f.escala, x0 + 110, x1);
+  [x0 + 60, x0 + 110].forEach(x => Lp([x, ys[6]], [x, ys[7]], 'CARIMBO'));
+  cell(6, 'DATA', P.data, x0, x0 + 60); cell(6, 'REVISÃO', P.revisao, x0 + 60, x0 + 110); cell(6, 'DESENHO', P.desenho, x0 + 110, x1);
+  Lp([x0 + 110, ys[7]], [x0 + 110, ys[8]], 'CARIMBO');
+  cell(7, 'RESPONSÁVEL TÉCNICO', P.rt, x0, x0 + 110); cell(7, 'CREA / CAU', P.crea, x0 + 110, x1);
+  Lp([x0 + 60, ys[8]], [x0 + 60, ys[9]], 'CARIMBO');
+  Tp('FOLHA', x0 + 1.5, ys[8] + 2.6, 1.6); Tp(f.folha, x0 + 30, ys[9] - 2.5, 6, 'c', 'b');
+  cell(8, 'ARQUIVO', f.arquivo, x0 + 60, x1, 2.2);
+}
+// caixa com moldura e título (padrão do programa de contenções)
+function caixaF(F, x, y, w, h, titulo) { F.R(x, y, x + w, y + h, 'CARIMBO'); F.Tp(titulo, x + 4, y + 6.2, 3.0, 'l', 'b', 'QUADRO', true); return y + 11; }
+function alturaIndice(indice) { return indice && indice.length ? 9 + 4 + indice.length * 4.5 + 4 : 0; }
+function desenhaIndice(F, x, y, w, indice) {
+  let yy = caixaF(F, x, y, w, alturaIndice(indice), 'ÍNDICE DE PRANCHAS');
+  for (const [n, t, e] of indice) { yy += 4.5; F.Tp(n, x + 4, yy - 0.5, 2.2, 'l', 'b', 'QUADRO', true); F.Tp(t, x + 12, yy - 0.5, 2.2, 'l', 'b', 'QUADRO', false, w - 40); F.Tp(e, x + w - 4, yy - 0.5, 2.2, 'r', 'b', 'QUADRO'); }
+}
+function notasProjeto() {
+  return (ST.projeto.notas || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.replace(/^\d+[.)-]\s*/, ''))
+    .flatMap((t, i) => wrapTxt(`${String(i + 1).padStart(2, '0')}. ${t}`, 98));
+}
+
+function composeDesenho(it, ctx) {
+  const info = it._info;
+  if (it.modo === 'layout') return composeLayout(it, ctx);
+  const prims = it._prims || (it._prims = renderEnts(info, info.model));
+  const box = primsBox(prims);
+  if (!box) throw new Error('Desenho vazio.');
+  if (it.modo === 'original' && it.moldura) {      // já é prancha: plota a moldura no tamanho real
+    const r = it.moldura.rect, sc = 1 / it.moldura.k, W = (r[2] - r[0]) * sc, H = (r[3] - r[1]) * sc;
+    const P = [{k: 'clip', rect: r}, ...prims, {k: 'clipEnd'}];
+    return {W, H, fmt: it.moldura.folha, esc: it.moldura.escala || 0, sheet: [], model: {prims: P}, tr: {ox: -r[0] * sc, oy: r[3] * sc, sc}, aviso: ''};
+  }
+  const um = it.unidade_mm || 1, dw = (box[2] - box[0]) * um, dh = (box[3] - box[1]) * um;
+  const notas = notasProjeto(), GAP = 6, titH = 16;
+  const notasH = notas.length ? 9 + 4 + notas.length * 3.5 + 4 : 0, idxH = alturaIndice(ctx.indice);
+  const colH = notasH + idxH + STAMP_H + GAP * 2;
+  const pref = +(ST.projeto.escala_pref || 50);
+  const escs = it.escala && it.escala !== 'auto' ? [+it.escala] : ESCALAS.filter(e => e >= pref);
+  const fmts = it.formato && it.formato !== 'auto' ? [it.formato] : ['A3', 'A2', 'A1', 'A0'];
+  let best = null;
+  for (const esc of escs) {
+    for (const f of fmts) {
+      const [W, H, [ml, mr, mt, mb]] = SHEETS[f];
+      const drawW = W - ml - mr - STAMP_W - GAP - 12, drawH = H - mt - mb - titH - 4;
+      if (colH <= H - mt - mb && dw / esc <= drawW && dh / esc <= drawH) { best = {f, esc, W, H, m: [ml, mr, mt, mb]}; break; }
+    }
+    if (best) break;
+  }
+  let aviso = '';
+  if (!best) { const f = fmts[fmts.length - 1], [W, H, m] = SHEETS[f]; const esc = escs[escs.length - 1];
+    best = {f, esc, W, H, m}; aviso = 'Não coube na folha nesta escala.'; }
+  const {f, esc, W, H, m: [ml, mr, mt, mb]} = best;
+  const F = ferramentasFolha();
+  F.R(0, 0, W, H, 'CORTE'); F.R(ml, mt, W - mr, H - mb, 'MOLDURA');
+  const xR = W - mr - STAMP_W;
+  let y = mt;
+  if (notas.length) { let yy = caixaF(F, xR, y, STAMP_W, notasH, 'NOTAS EXECUTIVAS'); for (const l of notas) { yy += 3.5; F.Tp(l, xR + 4, yy, 1.9, 'l', 'b', 'QUADRO', false, STAMP_W - 8); } y += notasH + GAP; }
+  if (idxH) { desenhaIndice(F, xR, y, STAMP_W, ctx.indice); y += idxH + GAP; }
+  desenhaCarimbo(F, W - mr, H - mb, {titulo: tituloDe(it), pavimento: it.nivel ? it.nivel.nome : '', escala: `1:${esc}`, folha: ctx.folha, arquivo: ctx.arquivo});
+  const ax0 = ml + 6, ax1 = xR - GAP, ay0 = mt + titH, ay1 = H - mb;
+  F.Tp(tituloDe(it), ax0, mt + 8, 4.2, 'l', 'b', 'QUADRO', true, ax1 - ax0);
+  F.Tp(`ESC. 1:${esc}  ·  COTAS EM cm`, ax0, mt + 12.5, 2.2, 'l', 'b', 'QUADRO');
+  const sc = um / esc;
+  const ox = (ax0 + ax1) / 2 - (box[0] + box[2]) / 2 * sc, oy = (ay0 + ay1) / 2 + (box[1] + box[3]) / 2 * sc;
+  return {W, H, fmt: f, esc, sheet: F.S, model: {prims}, tr: {ox, oy, sc}, aviso};
+}
+
+function composeLayout(it, ctx) {
+  const info = it._info, L = info.layouts.find(l => l.name === it.layout);
+  if (!L) throw new Error('Layout não encontrado.');
+  if (!it._prims) {
+    const P = renderEnts(info, L.ents.filter(e => e.type !== 'VIEWPORT'));
+    for (const v of L.ents.filter(e => e.type === 'VIEWPORT' && e.viewportId > 1 && e.width > 0 && e.viewHeight > 0)) {
+      const s = v.height / v.viewHeight, vc = v.viewportCenter, dc = v.displayCenter || {x: 0, y: 0};
+      const M = mulM(T_(vc.x, vc.y), mulM(S_(s, s), T_(-dc.x, -dc.y)));
+      P.push({k: 'clip', rect: [vc.x - v.width / 2, vc.y - v.height / 2, vc.x + v.width / 2, vc.y + v.height / 2]});
+      P.push(...renderEnts(info, info.model, M));
+      P.push({k: 'clipEnd'});
+    }
+    it._prims = P;
+  }
+  let r = L.lim && L.lim[2] - L.lim[0] > 100 ? L.lim : null;
+  if (!r) { const b = primsBox(it._prims.filter(p => p.k !== 'clip')); r = b || [0, 0, 841, 594]; }
+  const W = r[2] - r[0], H = r[3] - r[1];
+  const fmt = Object.entries(FOLHAS).find(([, [a, b]]) => Math.abs(Math.max(W, H) - a) < 15 && Math.abs(Math.min(W, H) - b) < 15);
+  return {W, H, fmt: fmt ? fmt[0] : `${Math.round(W)}x${Math.round(H)}`, esc: 0, sheet: [], model: {prims: it._prims}, tr: {ox: -r[0], oy: r[3], sc: 1}, aviso: ''};
+}
+
+// ----------------------------------------------------------------------- PDF de várias folhas, DXF da folha, miniatura
+function desenhaNoPDF(doc, sh) {
+  for (const p of allPaper(sh)) {
+    if (p.k === 'clip') { const [x0, y0, x1, y1] = p.rect; doc.saveGraphicsState(); doc.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0), null); doc.clip(); doc.discardPath(); continue; }
+    if (p.k === 'clipEnd') { doc.restoreGraphicsState(); continue; }
+    if (p.k === 'img') { try { doc.addImage(p.src, 'PNG', p.x, p.y, p.w, p.h); } catch (e) {} continue; }
+    doc.setLineWidth(p.lw || LW[p.L] || .2);
+    doc.setLineDashPattern(DASH[p.L] || [], 0);
+    if (p.k === 'line') doc.line(p.a[0], p.a[1], p.b[0], p.b[1]);
+    else if (p.k === 'pl') {
+      const d = []; for (let i = 1; i < p.pts.length; i++) d.push([p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]]);
+      if (p.fill && p.fill !== true) doc.setFillColor(p.fill); else doc.setFillColor(0, 0, 0);
+      doc.lines(d, p.pts[0][0], p.pts[0][1], [1, 1], p.fill ? 'FD' : 'S', !!p.closed);
+    } else if (p.k === 'circ') { doc.setFillColor(0, 0, 0); doc.circle(p.c[0], p.c[1], p.r, p.fill ? 'FD' : 'S'); }
+    else if (p.k === 'text') {
+      if (p.h < 0.15) continue;
+      doc.setFont('helvetica', p.bold ? 'bold' : 'normal'); doc.setFontSize(p.h / 0.72 / 0.3528);
+      const w0 = doc.getTextWidth(p.s), hs = escalaH(p, w0), [bx, by] = textBase(p, w0 * hs);
+      if (Math.abs(hs - 1) > .01) doc.text(p.s, bx, by, {angle: p.ang || 0, horizontalScale: hs}); else doc.text(p.s, bx, by, {angle: p.ang || 0});
+    }
+  }
+  doc.setLineDashPattern([], 0);
+}
+// largura do texto do desenho: ajustado entre dois pontos = largura exata; senão fator de largura x 0,88 (fontes SHX são estreitas)
+function escalaH(p, w0) {
+  if (p.L !== 'DES') return 1;
+  if (p.fitW && w0 > 0) return Math.max(.2, Math.min(3, p.fitW / w0));
+  return Math.max(.3, Math.min(2, (p.wf || 1) * .88));
+}
+function pdfDeFolhas(folhas) {
+  const {jsPDF} = window.jspdf;
+  let doc = null;
+  for (const sh of folhas) {
+    const o = sh.W > sh.H ? 'l' : 'p';
+    if (!doc) doc = new jsPDF({orientation: o, unit: 'mm', format: [sh.W, sh.H]}); else doc.addPage([sh.W, sh.H], o);
+    desenhaNoPDF(doc, sh);
+  }
+  return doc;
+}
+function dxfDaFolha(sh) {       // a folha montada, em mm (1:1), como uma plotagem editável
+  const L = [], g = (c, v) => L.push(String(c), String(v)), r = v => (+v).toFixed(3), H = sh.H;
+  const P = allPaper(sh).filter(p => p.k !== 'clip' && p.k !== 'clipEnd');
+  const lay = n => (n === 'DES' ? 'DESENHO' : 'ENG-' + (n || '0')).replace(/[^A-Za-z0-9_-]/g, '_');
+  const nomes = [...new Set(P.map(p => p.k === 'img' ? 'ENG-CARIMBO' : lay(p.L)))];
+  g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$DWGCODEPAGE'); g(3, 'ANSI_1252'); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'TABLES'); g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1); g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid'); g(72, 65); g(73, 0); g(40, 0); g(0, 'ENDTAB');
+  g(0, 'TABLE'); g(2, 'LAYER'); g(70, nomes.length + 1); g(0, 'LAYER'); g(2, '0'); g(70, 0); g(62, 7); g(6, 'CONTINUOUS');
+  for (const n of nomes) { g(0, 'LAYER'); g(2, n); g(70, 0); g(62, 7); g(6, 'CONTINUOUS'); }
+  g(0, 'ENDTAB'); g(0, 'ENDSEC'); g(0, 'SECTION'); g(2, 'ENTITIES');
+  const cor = p => { const c = p.k === 'circ' ? p.cor : p.c; if (c && c !== 7) g(62, c); };
+  for (const p of P) {
+    if (p.k === 'img') { g(0, 'TEXT'); g(8, 'ENG-CARIMBO'); g(10, r(p.x)); g(20, r(H - p.y - p.h * .7)); g(30, 0); g(40, r(p.h * .5)); g(1, 'ENGENHAR'); continue; }
+    const ly = lay(p.L);
+    if (p.k === 'line') { g(0, 'LINE'); g(8, ly); cor(p); g(10, r(p.a[0])); g(20, r(H - p.a[1])); g(30, 0); g(11, r(p.b[0])); g(21, r(H - p.b[1])); g(31, 0); }
+    else if (p.k === 'circ') { g(0, 'CIRCLE'); g(8, ly); cor(p); g(10, r(p.c[0])); g(20, r(H - p.c[1])); g(30, 0); g(40, r(p.r)); }
+    else if (p.k === 'pl') {
+      if (p.fill && p.pts.length >= 3 && p.pts.length <= 4) { const q = p.pts, q3 = q[3] || q[2]; g(0, 'SOLID'); g(8, ly); cor(p);
+        [[q[0], 10], [q[1], 11], [q3, 12], [q[2], 13]].forEach(([pt, c]) => { g(c, r(pt[0])); g(c + 10, r(H - pt[1])); g(c + 20, 0); }); }
+      g(0, 'POLYLINE'); g(8, ly); cor(p); g(66, 1); g(70, p.closed ? 1 : 0);
+      for (const pt of p.pts) { g(0, 'VERTEX'); g(8, ly); g(10, r(pt[0])); g(20, r(H - pt[1])); g(30, 0); }
+      g(0, 'SEQEND'); g(8, ly);
+    } else if (p.k === 'text') {
+      const ha = {l: 0, c: 1, r: 2}[p.ha || 'l'], va = {b: 0, m: 2, t: 3}[p.va || 'b'];
+      g(0, 'TEXT'); g(8, ly); cor(p); g(10, r(p.p[0])); g(20, r(H - p.p[1])); g(30, 0); g(40, r(p.h)); g(1, p.s); g(50, (p.ang || 0).toFixed(3));
+      if (ha || va) { g(72, ha); g(11, r(p.p[0])); g(21, r(H - p.p[1])); g(31, 0); g(73, va); }
+    }
+  }
+  g(0, 'ENDSEC'); g(0, 'EOF');
+  const txt = L.join('\r\n') + '\r\n', bytes = new Uint8Array(txt.length);
+  for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); bytes[i] = c < 256 ? c : 63; }
+  return new Blob([bytes], {type: 'application/dxf'});
+}
+function miniatura(prims, w = 240, h = 160) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  const b = primsBox(prims.filter(p => p.k !== 'clip')); if (!b) return cv.toDataURL();
+  const s = Math.min((w - 10) / ((b[2] - b[0]) || 1), (h - 10) / ((b[3] - b[1]) || 1));
+  const X = x => 5 + (x - b[0]) * s + ((w - 10) - (b[2] - b[0]) * s) / 2, Y = y => h - 5 - (y - b[1]) * s - ((h - 10) - (b[3] - b[1]) * s) / 2;
+  g.strokeStyle = '#111'; g.lineWidth = .6; g.fillStyle = '#111';
+  let n = 0;
+  for (const p of prims) {
+    if (++n > 60000) break;
+    if (p.k === 'line') { g.beginPath(); g.moveTo(X(p.a[0]), Y(p.a[1])); g.lineTo(X(p.b[0]), Y(p.b[1])); g.stroke(); }
+    else if (p.k === 'pl') { g.beginPath(); p.pts.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); if (p.closed) g.closePath(); p.fill ? g.fill() : g.stroke(); }
+    else if (p.k === 'circ') { g.beginPath(); g.arc(X(p.c[0]), Y(p.c[1]), Math.max(.3, p.r * s), 0, 7); p.fill ? g.fill() : g.stroke(); }
+    else if (p.k === 'text' && p.h * s > 2.5) { g.font = `${(p.h * s / .72).toFixed(1)}px Arial`; g.fillText(p.s.slice(0, 60), X(p.p[0]), Y(p.p[1])); }
+  }
+  return cv.toDataURL('image/png');
+}
+
 // ======================================================================= interface
 $$('nav button').forEach(b => b.onclick = () => {
   $$('nav button').forEach(x => x.classList.toggle('on', x === b));
   $$('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
   if (b.dataset.tab === 'prancha') renderSheet();
+  if (b.dataset.tab === 'obra') renderObra();
 });
 
 // projeto / carimbo
@@ -1069,9 +1724,188 @@ $('#pEsc').onchange = e => { cur().esc = e.target.value; save(); renderSheet(); 
 $('#bPdfSheet').onclick = () => { if (!lastSheet) renderSheet(); if (lastSheet) sheetPDF(lastSheet).save(`01_EST_LOCACAO_${cur().nome.replace(/\.\w+$/, '')}.pdf`); };
 $('#bDxf').onclick = () => { const c = cur(); if (!c) return; const esc_ = lastSheet ? lastSheet.esc : 100; download(`01_EST_LOCACAO_${c.nome.replace(/\.\w+$/, '')}.dxf`, dxfOut(buildModel(c, esc_))); };
 
+// ======================================================================= aba PRANCHAS DA OBRA
+const OBRA = {itens: [], manual: false};
+let locacaoNaObra = true;
+function itensDaObra() {      // inclui a locação da aba 1 (se houver) como prancha
+  const out = [];
+  if (cur() && locacaoNaObra) out.push({id: 'locacao', virtual: true, arquivo: cur().nome, tipo: 'LOCACAO', nivel: null, incluir: true, modo: 'locacao', conf: 1});
+  return out.concat(OBRA.itens);
+}
+let ordemManual = null;
+function ordemFinal() {
+  const todos = itensDaObra();
+  if (OBRA.manual && ordemManual) {
+    const pos = Object.fromEntries(ordemManual.map((id, i) => [id, i]));
+    return todos.sort((a, b) => (pos[a.id] ?? 1e9) - (pos[b.id] ?? 1e9));
+  }
+  return ordenaItens(todos, ST.projeto.regras || {});
+}
+function folhasDaObra() {
+  const lista = ordemFinal().filter(i => i.incluir !== false), total = lista.length;
+  const indice = lista.map((it, i) => [String(i + 1).padStart(2, '0'), it.virtual ? 'LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO' : tituloDe(it), '']);
+  return lista.map((it, i) => ({it, ctx: {folha: `${String(i + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`, arquivo: it.virtual ? nomeArquivo({tipo: 'LOCACAO'}, i + 1) : nomeArquivo(it, i + 1),
+    indice: i === 0 ? indice : null}}));
+}
+function montaFolha(f) {
+  const sh = f.it.virtual ? composeSheet(cur(), f.ctx) : composeDesenho(f.it, f.ctx);
+  return sh;
+}
+
+async function carregaObra(files) {
+  files = files.filter(f => /\.(dwg|dxf)$/i.test(f.name));
+  if (!files.length) { $('#oMsg').innerHTML = '<span style="color:var(--warn)">Nenhum DWG/DXF encontrado.</span>'; return; }
+  const erros = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    $('#oMsg').innerHTML = `<span class="spin"></span> Lendo ${i + 1} de ${files.length}: ${esc(f.name)}…`;
+    await new Promise(r => setTimeout(r, 10));
+    try {
+      const info = drawingInfo(await readDrawing(f), f.name);
+      for (const it of analisaDesenho(info, f.name)) {
+        it._info = info;
+        it.thumb = miniatura(it.modo === 'layout' ? (composeLayout(it, {}), it._prims) : (it._prims || (it._prims = renderEnts(info, info.model))));
+        OBRA.itens.push(it);
+      }
+    } catch (e) { console.error(e); erros.push(`${f.name}: ${e.message || e}`); }
+  }
+  $('#oMsg').innerHTML = `${files.length - erros.length} de ${files.length} desenhos lidos.` + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+  renderObra();
+}
+
+function renderObra() {
+  const lista = ordemFinal(), inc = lista.filter(i => i.incluir !== false);
+  const conf = conferencia(inc.filter(i => !i.virtual).concat(inc.some(i => i.virtual) ? [{tipo: 'LOCACAO', arquivo: '', nivel: null}] : []));
+  $('#oConf').innerHTML = conf.map(m => `<div class="${m.nivel}">${esc(m.msg)}</div>`).join('');
+  $('#oConfP').hidden = !conf.length;
+  $('#oCnt').textContent = inc.length ? `${inc.length} pranchas` : '';
+  $('#oManual').hidden = !OBRA.manual;
+  if (!lista.length) { $('#oRows').innerHTML = '<p class="mut">Nenhum desenho ainda. Arraste os DWG/DXF da obra acima (ou a pasta inteira).</p>'; return; }
+  let n = 0;
+  $('#oRows').innerHTML = lista.map((it, i) => {
+    const on = it.incluir !== false; if (on) n++;
+    const nome = it.virtual ? 'Locação (aba 1 · Cargas e fundação)' : it.arquivo + (it.layout && it.layout !== 'Model' ? ' · layout ' + it.layout : '');
+    const badge = it.virtual ? ['c-hi', 'automática'] : it.tipo === 'A_CLASSIFICAR' ? ['c-lo', 'a classificar'] : it.manualTipo ? ['c-hi', 'conferido'] : it.conf >= .8 ? ['c-hi', Math.round(it.conf * 100) + '%'] : ['c-md', Math.round(it.conf * 100) + '%'];
+    const lv = it.nivel ? it.nivel.codigo : '';
+    const modos = it.virtual ? [['locacao', 'Gerada pelo programa']] : it.modo === 'layout' ? [['layout', 'Layout original']] :
+      [['encaixar', 'Montar na folha Engenhar'], ...(it.moldura ? [['original', 'Já é prancha (manter)']] : [])];
+    const fixa = it.virtual || it.modo !== 'encaixar';
+    return `<div class="orow ${it.tipo === 'A_CLASSIFICAR' ? 'pend' : ''} ${on ? '' : 'off'}" draggable="true" data-id="${it.id}" data-i="${i}">
+      <span class="handle">⋮⋮</span><span class="num">${on ? String(n).padStart(2, '0') : '—'}</span>
+      <span>${it.thumb ? `<img class="thumb" src="${it.thumb}" alt="">` : '<span class="thumb"></span>'}</span>
+      <div class="file"><b>${esc(nome)}</b><small>${it.virtual ? 'gerada a partir da planta de cargas' : (it.titulo_lido ? 'Título lido: ' + esc(it.titulo_lido) : 'sem título legível')}${it.unidade_txt ? ' · unidade ' + esc(it.unidade_txt) : ''}</small>
+        ${it.virtual ? '' : `<input data-f="titulo" value="${esc(it.titulo || '')}" placeholder="${esc(tituloDe(it))}" title="Título que vai no carimbo">`}</div>
+      <div><select data-f="tipo" ${it.virtual ? 'disabled' : ''}>${Object.entries(TIPOS).map(([k, v]) => opt(k, v[0], it.tipo)).join('')}</select>
+        <span class="conf ${badge[0]}">${badge[1]}</span></div>
+      <select data-f="nivel" ${it.virtual ? 'disabled' : ''}>${[opt('', '—', lv), ...NIVEIS.map(([r, nm, cd]) => opt(cd, nm, lv)), ...(it.nivel && !NIVEIS.some(x => x[2] === lv) ? [opt(lv, it.nivel.nome, lv)] : [])].join('')}</select>
+      <select data-f="modo" ${it.virtual ? 'disabled' : ''}>${modos.map(([v, l]) => opt(v, l, it.modo)).join('')}</select>
+      <select data-f="escala" ${fixa ? 'disabled' : ''}>${['auto', 20, 25, 50, 75, 100, 125, 150, 200].map(s => opt(s, s === 'auto' ? 'Escala auto' : '1:' + s, it.escala || 'auto')).join('')}</select>
+      <span class="acts"><button class="b" data-a="ver" title="Ver a prancha">👁</button><button class="b" data-a="pdf" title="PDF desta prancha">PDF</button>
+        <button class="b" data-a="up">↑</button><button class="b" data-a="down">↓</button>
+        <button class="b" data-a="inc" title="${on ? 'Tirar da entrega' : 'Incluir'}">${on ? '◉' : '○'}</button>${it.virtual ? '' : '<button class="b" data-a="del">✕</button>'}</span>
+    </div>`;
+  }).join('');
+}
+const itemPorId = id => itensDaObra().find(i => i.id === id);
+function moverItem(id, pos) {
+  const lista = ordemFinal(), i = lista.findIndex(x => x.id === id); if (i < 0) return;
+  const [it] = lista.splice(i, 1); lista.splice(Math.max(0, Math.min(pos, lista.length)), 0, it);
+  OBRA.manual = true; ordemManual = lista.map(x => x.id);
+}
+
+function verFolha(sh, titulo) {
+  $('#oVer').hidden = false;
+  $('#oVerTit').textContent = titulo;
+  $('#oVerBox').innerHTML = sheetSVG(sh);
+  $('#oVer').scrollIntoView({behavior: 'smooth'});
+}
+function iniciaAbaObra() {
+  $('#oRows').addEventListener('change', e => {
+    const row = e.target.closest('.orow'); if (!row) return;
+    const it = itemPorId(row.dataset.id), f = e.target.dataset.f; if (!it || it.virtual || !f) return;
+    let v = e.target.value;
+    if (f === 'nivel') { const n = NIVEIS.find(x => x[2] === v); it.nivel = n ? {rank: n[0], nome: n[1], codigo: n[2]} : (v ? it.nivel : null); it.manualTipo = true; }
+    else if (f === 'tipo') { it.tipo = v; it.manualTipo = true; }
+    else if (f === 'escala') it.escala = v === 'auto' ? null : +v;
+    else if (f === 'titulo') it.titulo = v.trim();
+    else if (f === 'modo') { it.modo = v; it._prims = null; }
+    renderObra();
+  });
+  $('#oRows').addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    const row = e.target.closest('.orow'), it = itemPorId(row.dataset.id), i = +row.dataset.i;
+    if (a === 'up' && i > 0) { moverItem(it.id, i - 1); renderObra(); }
+    if (a === 'down') { moverItem(it.id, i + 1); renderObra(); }
+    if (a === 'inc') { if (it.virtual) locacaoNaObra = !locacaoNaObra; else it.incluir = !(it.incluir !== false); renderObra(); }
+    if (a === 'del' && confirm('Tirar este desenho da lista?')) { OBRA.itens = OBRA.itens.filter(x => x.id !== it.id); renderObra(); }
+    if (a === 'ver' || a === 'pdf') {
+      const f = folhasDaObra().find(x => x.it.id === it.id) || {it, ctx: {folha: '--/--', arquivo: '', indice: null}};
+      try {
+        const sh = montaFolha(f);
+        if (a === 'ver') verFolha(sh, `${f.ctx.arquivo} · ${sh.fmt}${sh.esc ? ' · 1:' + sh.esc : ''}${sh.aviso ? ' · ' + sh.aviso : ''}`);
+        else pdfDeFolhas([sh]).save(`${f.ctx.arquivo || 'prancha'}.pdf`);
+      } catch (err) { console.error(err); alert('Não foi possível montar esta prancha: ' + err.message); }
+    }
+  });
+  let dragId = null;
+  $('#oRows').addEventListener('dragstart', e => { const r = e.target.closest('.orow'); if (r) dragId = r.dataset.id; });
+  $('#oRows').addEventListener('dragover', e => { if (dragId) e.preventDefault(); });
+  $('#oRows').addEventListener('drop', e => { if (!dragId) return; e.preventDefault(); const r = e.target.closest('.orow'); if (r && r.dataset.id !== dragId) { moverItem(dragId, +r.dataset.i); renderObra(); } dragId = null; });
+  $('#oAuto').onclick = () => { OBRA.manual = false; ordemManual = null; renderObra(); };
+  $('#oLimpar').onclick = () => { if (confirm('Tirar todos os desenhos da lista?')) { OBRA.itens = []; OBRA.manual = false; ordemManual = null; renderObra(); } };
+  $('#oPdfTudo').onclick = async () => {
+    const fs_ = folhasDaObra(); if (!fs_.length) return;
+    const sheets = [], erros = [];
+    for (let i = 0; i < fs_.length; i++) {
+      $('#oGen').innerHTML = `<span class="spin"></span> Montando ${i + 1} de ${fs_.length}: ${esc(fs_[i].ctx.arquivo)}…`;
+      await new Promise(r => setTimeout(r, 10));
+      try { sheets.push(montaFolha(fs_[i])); } catch (e) { erros.push(`${fs_[i].ctx.arquivo}: ${e.message}`); }
+    }
+    $('#oGen').innerHTML = '<span class="spin"></span> Gerando o PDF…'; await new Promise(r => setTimeout(r, 10));
+    const obra = (ST.projeto.obra || 'PROJETO').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'PROJETO';
+    pdfDeFolhas(sheets).save(`${obra}_ESTRUTURAL_${ST.projeto.revisao || 'R00'}.pdf`);
+    $('#oGen').innerHTML = `PDF com ${sheets.length} pranchas gerado.` + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
+  };
+  $('#oLista').onclick = () => {
+    const linhas = ['Folha;Arquivo;Título;Pavimento;Formato;Escala;Origem'];
+    for (const f of folhasDaObra()) {
+      let sh = null; try { sh = montaFolha(f); } catch {}
+      linhas.push([f.ctx.folha.split('/')[0], f.ctx.arquivo, f.it.virtual ? 'LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO' : tituloDe(f.it), f.it.nivel ? f.it.nivel.nome : '',
+        sh ? sh.fmt : '', sh && sh.esc ? '1:' + sh.esc : 'conforme desenho', f.it.arquivo].map(v => String(v).replace(/;/g, ',')).join(';'));
+    }
+    download('LISTA_DE_PRANCHAS.csv', '﻿' + linhas.join('\r\n'), 'text/csv;charset=utf-8');
+  };
+  $('#oVerFechar').onclick = () => { $('#oVer').hidden = true; };
+  $('#oVerDxf').onclick = () => {
+    const tit = $('#oVerTit').textContent.split(' · ')[0];
+    const f = folhasDaObra().find(x => x.ctx.arquivo === tit); if (!f) return;
+    download(`${tit}.dxf`, dxfDaFolha(montaFolha(f)));
+  };
+  $('#oFiles').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
+  $('#oDir').onchange = e => { carregaObra([...e.target.files]); e.target.value = ''; };
+  const dz = $('#oDrop');
+  ['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, () => dz.classList.remove('over')));
+  dz.addEventListener('drop', async e => {
+    e.preventDefault();
+    const ents = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    const files = [];
+    const walk = async en => { if (en.isFile) await new Promise(r => en.file(f => { files.push(f); r(); }, r));
+      else if (en.isDirectory) { const rd = en.createReader(); let b; do { b = await new Promise(r => rd.readEntries(r, () => r([]))); for (const x of b) await walk(x); } while (b.length); } };
+    if (ents.length) for (const en of ents) await walk(en); else files.push(...e.dataTransfer.files);
+    carregaObra(files);
+  });
+  renderObra();
+}
+
+iniciaAbaObra();
+$('#escPref').value = String(ST.projeto.escala_pref || 50);
+$('#escPref').onchange = e => { ST.projeto.escala_pref = +e.target.value; save(); };
+$('#regEscada').value = (ST.projeto.regras || {}).escada || 'fim';
+$('#regEscada').onchange = e => { ST.projeto.regras = {...(ST.projeto.regras || {}), escada: e.target.value}; save(); renderObra(); };
 if (!window.jspdf) $('#upl').innerHTML = '<span style="color:var(--warn)">Sem internet para carregar o gerador de PDF. Conecte e recarregue a página.</span>';
 renderCargas();
-window.__engenhar = {extract, parseCargas, buildModel, composeSheet, dxfOut, quadroPDF, quadroCSV, escolherLinhas, ST};
+window.__engenhar = {fixTxt, extract, parseCargas, buildModel, composeSheet, dxfOut, quadroPDF, quadroCSV, escolherLinhas, ST};
 </script>
 </body>
 </html>

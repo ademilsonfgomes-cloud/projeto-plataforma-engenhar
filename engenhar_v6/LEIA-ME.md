@@ -118,12 +118,18 @@ Para ajustar o reconhecimento ao padrão do seu escritório, edite as palavras-c
 
 ## Versão para navegador (sem instalar nada)
 
-`navegador/Engenhar_Cargas_Locacao.html` faz a parte de **Cargas e locação** direto no navegador
-(Chrome ou Edge), com dois cliques no arquivo:
+`navegador/Engenhar_CAD_AI.html` roda direto no navegador (Chrome ou Edge), com dois cliques no arquivo.
+Precisa de internet para carregar o leitor de DWG e o gerador de PDF; os dados ficam só naquele navegador.
 
-- lê a planta de cargas em **DWG ou DXF** (leitor LibreDWG em WebAssembly, baixado da internet na primeira vez);
-- quadro de cargas em **PDF** (A4) e planilha **CSV**; fundação por pilar (só dimensões);
-- prancha de locação em **PDF em tamanho real** (A3 a A0, escala escolhida) e o desenho em **DXF**.
-
-Precisa de internet para carregar as bibliotecas. Os dados ficam salvos só naquele navegador.
-A organização das pranchas (aba Pranchas do V6) ainda é só na versão instalada.
+1. **Cargas e fundação** — planta de cargas do CYPECAD (DWG/DXF) → quadro de cargas (PDF e CSV), fundação por
+   pilar (sapata, estaca + bloco, tubulão + bloco; só dimensões e armadura), agrupamento S1/B1/T1, quantitativos e
+   importação da planilha preenchida.
+2. **Prancha de locação** — linhas de referência A, B, C… / 1, 2, 3…, cotas, fundações desenhadas em planta,
+   quadros e carimbo; PDF em tamanho real e DXF.
+3. **Pranchas da obra** — arraste todos os DWG/DXF da obra (ou a pasta). O programa lê cada desenho, identifica
+   tipo e pavimento, coloca na ordem (infra → pilares → forma/vigas/laje por pavimento → complementares) e monta
+   cada prancha no padrão Engenhar: desenho à esquerda com título, notas executivas e carimbo com a logo à direita,
+   índice de pranchas na primeira e "FOLHA nn/NN". Desenhos que já são pranchas (moldura e carimbo do TQS/CYPECAD)
+   ou layouts de papel saem como estão, em tamanho real. Gera um PDF único com todas e a lista de pranchas (CSV);
+   cada folha também sai em PDF e DXF.
+4. **Projeto e carimbo** — dados do carimbo, notas executivas, escala preferida, prefixo e posição da escada.
