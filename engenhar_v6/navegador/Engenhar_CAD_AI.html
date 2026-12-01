@@ -2009,13 +2009,30 @@ function lePilaresCypecad(E, rect) {
       dobras = (melhor || []).map(s => ({v: s.v, onde: cand && s.y > (cand.y0 + cand.y1) / 2 ? 'topo' : 'base'}));
       longs.push({q: +m[1], pos: +m[2], diam: num(m[3]), C: +m[4], de: cand ? nivelY(cand.y0) : null, ate: cand ? nivelY(cand.y1) : null, reto, dobras});
     }
-    // regra Engenhar: a barra do pilar sempre nasce no piso de um pavimento (a leitura do desenho vem com
-    // alguns cm de diferença). Mantém o comprimento e desloca o topo junto. As esperas também partem do 1º piso.
+    // regras Engenhar de arranque:
+    // - a barra do pilar sempre nasce no piso de um pavimento (a leitura vem com alguns cm de diferença);
+    // - o 1º piso abaixo de zero (F1) é a fundação; o nível de arranque é o piso seguinte (±0,00 = base da viga baldrame):
+    //   a N1 nasce nele e vai para cima, mantendo o topo;
+    // - a espera sai da fundação (F1), chega ao nível de arranque e sobe mais 60Ø de traspasse.
+    const fundacao = pisos.length >= 2 && (pisos[0].nivel < -0.05 || /^f\d|funda/i.test(pisos[0].nome));
+    const arranque = fundacao ? pisos[1] : pisos[0];
+    const ajustadas = new Set();
     for (const b of longs) {
       if (b.de == null || !pisos.length) continue;
-      const p = pisos.filter(q => q.nivel <= b.de + 0.12).pop() || pisos[0];
-      if (!p) continue;
-      const d = p.nivel - b.de; b.de = p.nivel; b.ate += d; b.piso = p.nome;
+      const comp0 = Math.round((b.ate - b.de) * 100);
+      if (fundacao && b.de < pisos[0].nivel - 0.05) {          // espera
+        b.espera = true; b.de = pisos[0].nivel; b.ate = arranque.nivel + 0.06 * b.diam; b.piso = pisos[0].nome;
+      } else {
+        let p = pisos.filter(q => q.nivel <= b.de + 0.12).pop() || pisos[0];
+        if (fundacao && p === pisos[0]) { p = arranque; b.de = p.nivel; }                     // N1: do arranque para cima
+        else { const d = p.nivel - b.de; b.de = p.nivel; b.ate += d; }
+        b.piso = p.nome;
+      }
+      const comp1 = Math.round((b.ate - b.de) * 100);
+      if (Math.abs(comp1 - comp0) > 3) {     // comprimento mudou: refaz trecho reto, C e o quadro de ferros
+        b.reto = comp1; b.C = comp1 + b.dobras.reduce((s, d) => s + d.v, 0); ajustadas.add(b.pos);
+        for (const p of posicoes) if (p.pos === b.pos) { p.comp = b.C; p.total = p.q * b.C; p.ajustada = true; }
+      }
     }
     // estribos: referência "N2Ø5c/12 C=89" + dimensões (as duas maiores perto) ; faixas "25Ø5 / N2 c/12"
     const ER = T.filter(t => /ARM_TRANSVERSAL_REFERENCIA$/.test(t.L)), ED = T.filter(t => /DIMENSOES_DOS_ESTRIBOS$/.test(t.L));
@@ -2060,12 +2077,20 @@ function lePilaresCypecad(E, rect) {
       const est = ER.filter(e_ => e_.y < r[1] + 0.2 && e_.y > r[1] - 2 && e_.x > r[0] - 1.5 && e_.x < r[2] + 3).map(e_ => (e_.t.replace(/\s/g, '').match(/^N(\d+)/i) || [])[1]).filter(Boolean).map(Number);
       secoes.push({corte: letra ? letra.toUpperCase() : '?', b: bx, h: by, barras, refs, estribo: est[0] || null, nivel: marca ? nivelY(marca.y) : null});
     }
+    if (fundacao) {
+      const esp = longs.filter(b => b.espera), nasc = longs.filter(b => !b.espera && Math.abs(b.de - arranque.nivel) < 0.01);
+      for (const s of secoes) {
+        const comEsp = esp.some(b => s.refs.some(r => r.includes(`N${b.pos}Ø`))), comN = nasc.some(b => s.refs.some(r => r.includes(`N${b.pos}Ø`)));
+        if (comEsp && comN && esp.length) s.nivel = arranque.nivel + 0.03 * esp[0].diam;
+        else if (comEsp && s.nivel != null && s.nivel < pisos[0].nivel) s.nivel = (pisos[0].nivel + arranque.nivel) / 2;
+      }
+    }
     secoes.sort((p, q) => (q.nivel ?? 0) - (p.nivel ?? 0));
     // quadro de dados (concreto e aço por pavimento)
     const DD = T.filter(t => /TABELA_DE_DADOS_DOS_PILARES$/.test(t.L));
     const totalRow = DD.filter(t => /^total/i.test(t.t)).sort((p, q) => p.x - q.x)[0];
     const valsTot = totalRow ? DD.filter(t => Math.abs(t.y - totalRow.y) < 0.08 && t.x > totalRow.x + 2).sort((p, q) => p.x - q.x).map(t => t.t) : [];
-    grupos.push({titulo: tit.t, nomes, vezes, pisos, fundos, secao: dimsPil, posicoes, longs, estribos: Object.values(estribos), faixas, secoes,
+    grupos.push({ajustadas: [...ajustadas], titulo: tit.t, nomes, vezes, pisos, fundos, secao: dimsPil, posicoes, longs, estribos: Object.values(estribos), faixas, secoes,
       dados: {volume: num(valsTot[0]), formas: num(valsTot[1]), longitudinal: num(valsTot[2]), estribos: num(valsTot[3]), total: num(valsTot[4])}, caixa: B});
   }
   return grupos;
@@ -2238,6 +2263,10 @@ function painelPilar(g, cob = 2.5) {
   const tit = g.nomes.join('=');
   T(tit, 0, hE + 9, 3.6, 'l', 'b', 0, true);
   T(`Seção ${g.secao ? g.secao.join('x') : ''} cm${g.vezes > 1 ? `  ·  ${g.vezes} pilares iguais` : ''}`, 0, hE + 4.5, 2, 'l', 'b');
+  if (g.ajustadas && g.ajustadas.length) {
+    T(`Comprimentos de ${g.ajustadas.map(n => 'N' + n).join(', ')} ajustados pela regra Engenhar:`, 0, -6.8, 1.6, 'l', 't');
+    T(`arranque no ${g.pisos[1] ? g.pisos[1].nome : ''} (base da viga baldrame); espera com traspasse de 60Ø.`, 0, -9.2, 1.6, 'l', 't');
+  }
   const num = Math.min(...g.nomes.map(n => +(n.match(/\d+/) || [1e9])[0]));
   return _fecha(P, {num, pilar: true});
 }
