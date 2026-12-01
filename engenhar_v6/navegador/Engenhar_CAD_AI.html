@@ -16,7 +16,16 @@ header{display:flex;align-items:center;gap:14px;padding:0 14px;height:42px;backg
 .sep{height:24px;border-left:1px solid var(--bd);margin:0 6px}.wsl{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap;padding:0 6px}
 .wrap{display:grid;grid-template-columns:186px minmax(0,1fr);min-height:calc(100vh - 90px)}
 aside{background:#19283a;border-right:1px solid var(--bd);padding:8px 6px}
-aside nav{display:flex;flex-direction:column;gap:3px;position:sticky;top:52px}aside .tool{width:100%;justify-content:flex-start}
+aside nav{display:flex;flex-direction:column;gap:3px}
+aside{position:sticky;top:46px;align-self:start;max-height:calc(100vh - 46px);overflow-y:auto}
+#sbArq{border-top:1px solid var(--bd);margin-top:8px;padding-top:6px}
+.sbt{font-size:10.5px;letter-spacing:.8px;color:var(--mut);padding:2px 6px 4px}
+.sbg{font-size:11px;color:var(--ac2);padding:6px 6px 2px;text-transform:uppercase;letter-spacing:.5px}
+.sbi{display:flex;align-items:center;gap:7px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;color:#c5d7e8;font:inherit;font-size:12px;padding:5px 6px;cursor:pointer}
+.sbi:hover{background:#22384c}.sbi.on{background:#27545f;border-color:#397a7c;color:#fff}
+#oVer,#lEd{scroll-margin-top:128px}
+.sbi .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.sbi .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbi small{display:block;color:var(--mut);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}aside .tool{width:100%;justify-content:flex-start}
 .hsep{border-top:1px solid var(--bd);margin:6px 4px}
 @media(max-width:800px){.wrap{grid-template-columns:52px minmax(0,1fr)}aside .tool span,.toolbar .tool span{display:none}}
 header b{font-size:17px;letter-spacing:1px}header .tag{color:var(--ac2)}
@@ -486,7 +495,8 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
  <div id="pjLista" style="max-height:55vh;overflow:auto"></div>
 </dialog>
 <div class="wrap">
-<aside><nav><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e fundação</span></button><button class="tool" data-tab="prancha" title="Prancha de locação dos pilares"><svg viewBox="0 0 24 24"><path d="M6 2v20 M18 2v20 M2 6h20 M2 18h20 M4 4h4v4H4z M16 16h4v4h-4z"/></svg><span>Planta de locação</span></button><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav></aside>
+<aside><nav><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e fundação</span></button><button class="tool" data-tab="prancha" title="Prancha de locação dos pilares"><svg viewBox="0 0 24 24"><path d="M6 2v20 M18 2v20 M2 6h20 M2 18h20 M4 4h4v4H4z M16 16h4v4h-4z"/></svg><span>Planta de locação</span></button><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav>
+<div id="sbArq"><div class="sbt">ARQUIVOS EM TRABALHO</div><div id="sbLista"><p class="mut" style="font-size:11.5px;margin:4px 6px">Arraste os DWG da obra para a janela.</p></div></div></aside>
 <main>
 <div id="fluxoBar" class="panel" hidden style="margin:0 0 12px;border-color:#397a7c;background:#16333a;position:sticky;top:48px;z-index:4">
  <div class="bar" style="margin:0"><span>Organizando <b id="fxNome"></b> <span class="mut" id="fxRec"></span></span><span style="flex:1"></span>
@@ -3394,6 +3404,8 @@ $$('.toolbar .tool').forEach(b => b.onclick = () => {
 vaiPara('cargas');
 iniciaProjetos();
 iniciaArquivos();
+$('#sbLista').addEventListener('click', e => { const b = e.target.closest('[data-sbn]'); if (b) organizaArquivo(b.dataset.sbn); });
+renderSideArq();
 
 // projeto / carimbo
 const CAMPOS = [['empresa', 'Empresa', 'ENGENHAR'], ['cliente', 'Cliente', ''], ['obra', 'Obra', ''], ['endereco', 'Endereço', ''],
@@ -3644,6 +3656,7 @@ function listaLidos(lidos, erros) {
     erros.map(e => `<li style="color:var(--err)">${esc(e)}</li>`).join('') + '</ul>';
 }
 async function renderArquivos() {
+  renderSideArq();
   let L = [];
   try { L = await IDB.todos(); } catch (e) { $('#aqLista').innerHTML = `<p style="color:var(--err)">Não foi possível acessar os arquivos guardados: ${esc(e.message || e)}</p>`; return; }
   L.sort((a, b) => b.recebido - a.recebido);
@@ -3669,7 +3682,28 @@ function ordemDosArquivos(nomes) {      // planta de cargas primeiro, depois na 
   const lista = ordemFinal(), pos = n => { if (ST.arquivos[n]) return -1; const i = lista.findIndex(it => it.arquivo === n || (it.base && it.base.arquivo === n)); return i < 0 ? 1e6 : i; };
   return [...nomes].sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
 }
+// lista dos arquivos na coluna da esquerda (embaixo das ferramentas): clicar abre o arquivo na área de trabalho
+const COR_SIT = {novo: '#6b7f93', organizado: '#f4c780', conferido: '#4fd1a5'};
+function grupoArquivo(nome, recon) {
+  if (ST.arquivos[nome]) return ['1', 'Cargas e locação'];
+  const its = OBRA.itens.filter(x => x.arquivo === nome), tipos = its.map(x => x.tipo), r = (recon || '').toLowerCase();
+  if (tipos.some(t => ['ESTACAS', 'BLOCOS', 'BALDRAME', 'ARRIMO', 'LAJE_PISO'].includes(t)) || /estaca|bloco|sapata|baldrame|arrimo|funda/.test(r)) return ['2', 'Fundação'];
+  if (tipos.includes('PILARES') || /^pilares/.test(r)) return ['3', 'Pilares'];
+  if (tipos.some(t => ['FORMA', 'VIGAS', 'LAJE'].includes(t)) || /forma|vigas|laje/.test(r)) return ['4', 'Pavimentos'];
+  return ['5', 'Outros'];
+}
+async function renderSideArq() {
+  let L = []; try { L = await IDB.todos(); } catch { return; }
+  if (!L.length) { $('#sbLista').innerHTML = '<p class="mut" style="font-size:11.5px;margin:4px 6px">Arraste os DWG da obra para a janela.</p>'; return; }
+  const ord = ordemDosArquivos(L.map(a => a.nome)), grupos = new Map();
+  for (const n of ord) { const a = L.find(x => x.nome === n), g = grupoArquivo(n, a.recon); if (!grupos.has(g[0])) grupos.set(g[0], [g[1], []]); grupos.get(g[0])[1].push(a); }
+  $('#sbLista').innerHTML = [...grupos].sort((x, y) => x[0].localeCompare(y[0])).map(([, [nome, as]]) => `<div class="sbg">${esc(nome)}</div>` + as.map(a => {
+    const s = situacao(a.nome)[0], sub = ST.arquivos[a.nome] ? 'planta de cargas' : (a.recon || '').replace(/Armação de vigas - |Forma - /g, '').split(',')[0];
+    return `<button class="sbi${a.nome === arqAtual ? ' on' : ''}" data-sbn="${esc(a.nome)}" title="${esc(a.nome)} · ${esc(a.recon || '')} · ${s}"><span class="dot" style="background:${COR_SIT[s]}"></span>
+      <span class="nm">${esc(a.nome.replace(/\.(dwg|dxf)$/i, ''))}<small>${esc(sub)}</small></span></button>`; }).join('')).join('');
+}
 function fluxoBar() {
+  renderSideArq();
   $('#fluxoBar').hidden = !arqAtual; if (!arqAtual) return;
   $('#fxNome').textContent = arqAtual;
   const ok = (ST.status || {})[arqAtual] === 'conferido';
@@ -3758,6 +3792,7 @@ async function carregaObra(files, opc = {}) {
   if (lidosCargas.length) renderCargas();
   $('#oMsg').innerHTML = avisosPj.map(e => `<div style="color:var(--warn)">${esc(e)}</div>`).join('') + `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
   $('#oMsg').innerHTML += listaLidos(lidos, []);
+  renderSideArq();
   renderObra();
   if ($('#arquivos').classList.contains('on')) renderArquivos();
 }
@@ -3816,7 +3851,7 @@ function verFolha(sh, titulo, idx = -1) {
   $('#oVerBox').innerHTML = sheetSVG(sh);
   $('#oEd').hidden = !sh.itens;
   if (sh.itens) desenhaEditor(sh);
-  $('#oVer').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  $('#oVer').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 // ---------------------------------------------------------------- editor de lajes
 let lForma = null, lModo = 'faixa', lTipoSel = null, lClique = null;
