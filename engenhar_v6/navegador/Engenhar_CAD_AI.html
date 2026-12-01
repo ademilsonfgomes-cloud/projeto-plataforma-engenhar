@@ -500,7 +500,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
 <main>
 <div id="fluxoBar" class="panel" hidden style="margin:0 0 12px;border-color:#397a7c;background:#16333a;position:sticky;top:48px;z-index:4">
  <div class="bar" style="margin:0"><span>Organizando <b id="fxNome"></b> <span class="mut" id="fxRec"></span></span><span style="flex:1"></span>
-  <button class="b pri" id="fxOk">✓ Marcar como conferido</button><button class="b" id="fxProx">Próximo arquivo ›</button><button class="b" id="fxVolta">Voltar aos arquivos</button></div></div>
+  <button class="b" id="fxPdf" title="Só as folhas deste arquivo, em PDF">PDF deste arquivo</button><button class="b" id="fxDxf" title="Só as folhas deste arquivo, em DXF (um arquivo por folha)">DXF deste arquivo</button><button class="b pri" id="fxOk">✓ Marcar como conferido</button><button class="b" id="fxProx">Próximo arquivo ›</button><button class="b" id="fxVolta">Voltar aos arquivos</button></div></div>
 
 <section id="cargas" class="on">
  <div id="drop">
@@ -3594,8 +3594,8 @@ function ordemFinal() {
   }
   return ordenaItens(todos, ST.projeto.regras || {});
 }
-function unidadesDaObra() {      // cada prancha, ou um conjunto (mesmo tipo e pavimento) remontado compactado
-  const lista = ordemFinal().filter(i => i.incluir !== false), out = [];
+function unidadesDaObra(sub = null) {      // cada prancha, ou um conjunto remontado compactado; sub = só esses desenhos
+  const lista = (sub || ordemFinal()).filter(i => i.incluir !== false), out = [];
   for (const it of lista) {
     const u = out[out.length - 1];
     const cp = it.modo === 'compactar' || it.modo === 'redesenhar';
@@ -3614,8 +3614,8 @@ function unidadesDaObra() {      // cada prancha, ou um conjunto (mesmo tipo e p
   return folhas;
 }
 function primeiroDaFolha(u) { const pk = empacotaConjunto(u.conj); return pk ? (pk.folhas[u.idx].map(o => o.g._it).find(Boolean) || null) : null; }
-function folhasDaObra() {
-  const us = unidadesDaObra(), total = us.length;
+function folhasDaObra(sub = null) {
+  const us = unidadesDaObra(sub), total = us.length;
   const base = us.map(u => u.it.virtual ? 'LOCAÇÃO DOS PILARES E CARGAS NA FUNDAÇÃO' : u.conj ? tituloDaFolha(u.conj, u.idx) : tituloDe(u.it));
   const quantos = {}, ja = {};
   base.forEach(t => quantos[t] = (quantos[t] || 0) + 1);
@@ -3624,7 +3624,20 @@ function folhasDaObra() {
   const tit = u => u.titulo;
   const indice = us.map((u, i) => [String(i + 1).padStart(2, '0'), tit(u), '']);
   return us.map((u, i) => ({...u, ctx: {folha: `${String(i + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`,
-    arquivo: u.it.virtual ? nomeArquivo({tipo: 'LOCACAO'}, i + 1) : u.conj && u.conj[0].modo === 'compactar' ? nomeArquivo(primeiroDaFolha(u) || u.it, i + 1) : nomeArquivo(u.it, i + 1) + (u.n > 1 ? `_${u.idx + 1}` : ''), indice: i === 0 ? indice : null, titulo: u.titulo}}));
+    arquivo: u.it.virtual ? nomeArquivo({tipo: 'LOCACAO'}, i + 1) : u.conj && u.conj[0].modo === 'compactar' ? nomeArquivo(primeiroDaFolha(u) || u.it, i + 1) : nomeArquivo(u.it, i + 1) + (u.n > 1 ? `_${u.idx + 1}` : ''), indice: i === 0 && !sub ? indice : null, titulo: u.titulo}}));
+}
+// ---------------------------------------------------------------- exportar por partes: só as pranchas de um arquivo (um pavimento, os pilares...)
+function itensDoArquivo(nome) { return ordemFinal().filter(it => it.arquivo === nome || (it.base && it.base.arquivo === nome)); }
+async function exportaArquivo(nome, formato) {
+  if (ST.arquivos[nome] && (!cur() || cur().nome !== nome)) { ST.atual = nome; save(); }
+  if (!ST.arquivos[nome] && !OBRA.itens.some(it => it.arquivo === nome)) { const a = await IDB.get(nome); if (a) await carregaObra([arquivoDe(a)], {guardar: false, ficar: true}); }
+  const fs_ = folhasDaObra(itensDoArquivo(nome));
+  if (!fs_.length) { alert(`Nenhuma prancha para ${nome}. Confira se ele está marcado para entrar na entrega.`); return; }
+  const base = nome.replace(/\.(dwg|dxf)$/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const sheets = []; for (const f of fs_) sheets.push(montaFolha(f));
+  if (formato === 'pdf') pdfDeFolhas(sheets).save(`${base}.pdf`);
+  else sheets.forEach((sh, i) => setTimeout(() => download(`${base}${sheets.length > 1 ? '_' + String(i + 1).padStart(2, '0') : ''}.dxf`, dxfDaFolha(sh)), i * 400));
+  $('#wsLabel').textContent = `${nome}: ${sheets.length} folha(s) exportada(s) em ${formato.toUpperCase()}.`;
 }
 function montaFolha(f) {
   let sh;
@@ -3667,7 +3680,7 @@ async function renderArquivos() {
   $('#aqLista').innerHTML = L.length ? `<table class="lt" style="width:100%"><thead><tr><th>Arquivo</th><th>Reconhecido como</th><th>Tamanho</th><th>Recebido em</th><th></th></tr></thead><tbody>` +
     L.map(a => { const s = situacao(a.nome); return `<tr data-n="${esc(a.nome)}"><td><b>${esc(a.nome)}</b> <span class="conf ${s[1]}">${s[0]}</span></td><td>${esc(a.recon || '')}</td>
       <td>${tamanho(a.size || 0)}</td><td>${new Date(a.recebido).toLocaleString('pt-BR')}</td>
-      <td style="white-space:nowrap"><button class="b pri" data-aq="org">${(ST.vistos || {})[a.nome] ? 'Ver e editar' : 'Organizar'}</button><button class="b" data-aq="ok">${s[0] === 'conferido' ? 'Desmarcar' : '✓ Conferido'}</button><button class="b" data-aq="baixar">Baixar</button><button class="b" data-aq="del">Remover</button></td></tr>`; }).join('') + '</tbody></table>'
+      <td style="white-space:nowrap"><button class="b pri" data-aq="org">${(ST.vistos || {})[a.nome] ? 'Ver e editar' : 'Organizar'}</button><button class="b" data-aq="ok">${s[0] === 'conferido' ? 'Desmarcar' : '✓ Conferido'}</button><button class="b" data-aq="pdf" title="Pranchas só deste arquivo">PDF</button><button class="b" data-aq="dxf" title="Pranchas só deste arquivo">DXF</button><button class="b" data-aq="baixar" title="Baixar o DWG original">DWG</button><button class="b" data-aq="del">Remover</button></td></tr>`; }).join('') + '</tbody></table>'
     : '<p class="mut">Nenhum arquivo ainda. Arraste os DWG/DXF da obra para qualquer lugar da janela.</p>';
 }
 const arquivoDe = a => new File([a.blob], a.nome, {lastModified: a.mod || a.recebido});
@@ -3731,6 +3744,7 @@ function iniciaArquivos() {
     const n = b.closest('tr').dataset.n, a = await IDB.get(n); if (!a) return;
     if (b.dataset.aq === 'baixar') download(a.nome, a.blob);
     if (b.dataset.aq === 'org') await organizaArquivo(n);
+    if (b.dataset.aq === 'pdf' || b.dataset.aq === 'dxf') await exportaArquivo(n, b.dataset.aq);
     if (b.dataset.aq === 'ok') { ST.status ??= {}; ST.status[n] = ST.status[n] === 'conferido' ? '' : 'conferido'; save(); renderArquivos(); }
     if (b.dataset.aq === 'del' && confirm(`Remover ${a.nome} dos arquivos em trabalho?`)) { await IDB.del(n); renderArquivos(); }
   });
@@ -3741,6 +3755,8 @@ function iniciaArquivos() {
     const prox = [...ord.slice(i + 1), ...ord.slice(0, i)].find(n => (ST.status || {})[n] !== 'conferido');
     if (prox) await organizaArquivo(prox); else { arqAtual = null; fluxoBar(); vaiPara('arquivos'); $('#wsLabel').textContent = 'Todos os arquivos conferidos. Gere o PDF da obra.'; } };
   $('#fxVolta').onclick = () => { arqAtual = null; fluxoBar(); vaiPara('arquivos'); };
+  $('#fxPdf').onclick = () => arqAtual && exportaArquivo(arqAtual, 'pdf');
+  $('#fxDxf').onclick = () => arqAtual && exportaArquivo(arqAtual, 'dxf');
   $('#aqLimpar').onclick = async () => { if (!confirm('Remover todos os arquivos guardados neste computador? (os projetos salvos continuam)')) return; for (const a of await IDB.todos()) await IDB.del(a.nome); renderArquivos(); };
 }
 async function carregaGuardados(nomes) {     // ao abrir um projeto: pega os DWG que já estão guardados
