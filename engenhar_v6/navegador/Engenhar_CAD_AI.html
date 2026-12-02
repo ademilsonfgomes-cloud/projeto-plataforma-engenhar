@@ -498,7 +498,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
 </script>
 <header>
  <b>▱ ENGENHAR <span class="tag">CAD AI</span></b>
- <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo"><b style="color:var(--ac2)">V7.6 · 02/12/2026</b> · tela escura, zoom e pasta da obra · tudo fica no seu computador</span>
+ <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo"><b style="color:var(--ac2)">V7.8 · 02/12/2026</b> · tela escura, zoom e pasta da obra · tudo fica no seu computador</span>
 </header>
 <div class="toolbar" role="toolbar" aria-label="Ferramentas"><button class="tool" data-acao="impCargas" title="Abrir a planta de cargas do CYPECAD (DWG/DXF)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar cargas</span></button><button class="tool" data-acao="impObra" title="Abrir os DWG/DXF da obra (ou a pasta)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar pranchas</span></button><button class="tool" data-acao="projetos" title="Projetos salvos: escolher um cliente/obra para abrir"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projetos</span></button><button class="tool" data-acao="salvar" title="Salvar o projeto na biblioteca e baixar o arquivo de projetos"><svg viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>Salvar</span></button><span class="sep"></span><button class="tool" data-acao="quadro" title="Quadro de cargas em PDF"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Quadro de cargas</span></button><button class="tool" data-acao="pdfLoc" title="Prancha de locação em PDF"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF locação</span></button><button class="tool" data-acao="dxfLoc" title="Desenho da locação em DXF"><svg viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>DXF locação</span></button><span class="sep"></span><button class="tool" data-acao="pdfObra" title="Gerar o PDF com todas as pranchas"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF da obra</span></button><button class="tool" data-acao="lista" title="Lista de pranchas (CSV)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M12 10v11"/></svg><span>Lista de pranchas</span></button><span class="sep"></span><label class="tool" style="gap:6px" title="Cor da tela de trabalho (o PDF sai sempre em fundo branco)"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H3z M8 21h8 M12 17v4"/></svg><select class="selTela" style="padding:4px"><option value="branca">Tela branca</option><option value="escura">Tela escura (AutoCAD)</option><option value="grade">Escura + quadriculado</option></select></label><span class="wsl" id="wsLabel"></span></div>
 <dialog id="dProj" style="width:min(820px,94vw);background:var(--pan);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:16px">
@@ -603,7 +603,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
  </div>
  <div class="panel">
   <h2 style="margin-top:0">Pranchas</h2>
-  <div class="grid"><label>Escala preferida (desenhos soltos)<select id="escPref"><option value="25">1:25</option><option value="50">1:50</option><option value="75">1:75</option><option value="100">1:100</option></select></label>
+  <div class="grid"><label>Resumo de aço e concreto dos pilares<select id="resPil"><option value="total">Total da obra</option><option value="nivel">Por nível (lance)</option></select></label><label>Escala preferida (desenhos soltos)<select id="escPref"><option value="25">1:25</option><option value="50">1:50</option><option value="75">1:75</option><option value="100">1:100</option></select></label>
    <label>Prefixo dos arquivos<input data-p="prefixo" placeholder="EST"></label>
    <label>Escada<select id="regEscada"><option value="fim">No fim, junto dos complementares</option><option value="apos_pavimento">Logo depois do pavimento onde nasce</option></select></label></div>
  </div>
@@ -3013,6 +3013,11 @@ function painelPilar(g, cob = 2.5) {
   const desSecao = (s, x0, yTop) => {          // devolve a altura usada
     const w = s.b * S, h = s.h * S, yBot = yTop - h;
     PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35, '#d9d9d9');
+    if (fechados.length) {
+      const c = cob * S, gk = Math.min(1.6, .28 * Math.min(w, h)), r = .5;
+      PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .3);
+      L([x0 + c, yTop - c - r], [x0 + c + gk, yTop - c - r - gk], 'ESTRIBO', .3); L([x0 + c + r, yTop - c], [x0 + c + r + gk, yTop - c - gk], 'ESTRIBO', .3);
+    }
     for (const br of s.barras) C([x0 + br.x * S, yBot + br.y * S], Math.max(.3, br.d * S / 2), true);
     cota([x0, yTop], [x0 + w, yTop], 2.2, fmtN(s.b, 0));
     cota([x0, yBot], [x0, yTop], -2.2, fmtN(s.h, 0));
@@ -3020,12 +3025,13 @@ function painelPilar(g, cob = 2.5) {
     refs.forEach((r, i) => T(r, x0, yBot - 2.2 - i * 2.6, 1.8, 'l', 't'));
     return h + 2.2 + refs.length * 2.6;
   };
-  const desEstribo = (e, x0, yTop) => {         // estribo deitado com o gancho no canto, como no TQS
-    const lw = Math.max(e.a, e.b) * S, lh = Math.min(e.a, e.b) * S, yBot = yTop - lh, gk = Math.min((e.gancho || 5) * S, .6 * lh) * .707, r = .9;
+  const desEstribo = (e, x0, yTop, emPe) => {   // estribo na mesma orientação da seção (em pé se a seção é alta), gancho no canto
+    const dW = emPe ? Math.min(e.a, e.b) : Math.max(e.a, e.b), dH = emPe ? Math.max(e.a, e.b) : Math.min(e.a, e.b);
+    const lw = dW * S, lh = dH * S, yBot = yTop - lh, gk = Math.min((e.gancho || 5) * S, .6 * Math.min(lw, lh)) * .707, r = .9;
     PL([[x0, yBot], [x0 + lw, yBot], [x0 + lw, yTop], [x0, yTop]], true, 'ESTRIBO', .3);
-    L([x0, yTop - r], [x0 - gk, yTop - r - gk], 'ESTRIBO', .3); L([x0 + r, yTop], [x0 + r - gk * .4, yTop + gk], 'ESTRIBO', .3);
-    T(fmtN(Math.max(e.a, e.b), 0), x0 + lw / 2, yTop + .6, 1.7, 'c', 'b');
-    T(fmtN(Math.min(e.a, e.b), 0), x0 - 1.2, yBot + lh / 2, 1.7, 'c', 'b', 90);
+    L([x0, yTop - r], [x0 + gk, yTop - r - gk], 'ESTRIBO', .3); L([x0 + r, yTop], [x0 + r + gk, yTop - gk], 'ESTRIBO', .3);
+    T(fmtN(dW, 0), x0 + lw / 2, yTop + .6, 1.7, 'c', 'b');
+    T(fmtN(dH, 0), x0 - 1.2, yBot + lh / 2, 1.7, 'c', 'b', 90);
     T(nomeE(e), x0, yBot - 1, 1.8, 'l', 't');
     return lh + 4.2;
   };
@@ -3047,9 +3053,9 @@ function painelPilar(g, cob = 2.5) {
   const blocos = secs.map((s, i) => {
     const ests = i === 0 ? fechados : [], grs = i === 0 ? grampos : [];
     const hSec = s.h * S + 2.2 + s.refs.length * 2.6 + 3;
-    const hEst = ests.reduce((a, e) => a + Math.min(e.a, e.b) * S + 7.2, 0) + grs.length * 8;
+    const emPe = s.h > s.b, hEst = ests.reduce((a, e) => a + (emPe ? Math.max(e.a, e.b) : Math.min(e.a, e.b)) * S + 7.2, 0) + grs.length * 8;
     const w = Math.max(s.b * S + 4, ...ests.map(e => Math.max(e.a, e.b) * S + 4), ...ests.map(e => nomeE(e).length * 1.12), ...grs.map(e => nomeE(e).length * 1.12), ...s.refs.map(r => r.length * 1.2));
-    return {s, ests, grs, h: hSec + hEst, w, y: yAlvo(s) + (hSec + hEst) / 2};
+    return {s, ests, grs, emPe, h: hSec + hEst, w, y: yAlvo(s) + (hSec + hEst) / 2};
   });
   // de cima para baixo, sem encostar
   blocos.sort((a, b) => b.y - a.y);
@@ -3059,7 +3065,7 @@ function painelPilar(g, cob = 2.5) {
   for (const b of blocos) {
     let y = b.y - 2.2;
     y -= desSecao(b.s, xS, y) + 3;
-    for (const e of b.ests) y -= desEstribo(e, xS + 1.5, y - 3) + 3;
+    for (const e of b.ests) y -= desEstribo(e, xS + 1.5, y - 3, b.emPe) + 3;
     for (const e of b.grs) y -= desGrampo(e, xS, y);
   }
   // ---------------------------------------------------------------- vista: níveis, altura dos lances, barras e estribos
@@ -3337,7 +3343,14 @@ function painelAcoLajes(its) {
   }
   return {..._fecha(P, {num: 1e9}), _it: its[0], _chave: `tab|laje|${(its[0].nivel || {}).codigo || its[0].arquivo}`};
 }
+// em que lance fica uma cota z (do piso de baixo ao de cima): "F1 a Piso Térreo"
+function lanceDe(g, z) {
+  const ps = [...g.pisos].sort((a, b) => a.nivel - b.nivel);
+  let i = 0; while (i + 2 < ps.length && z >= ps[i + 1].nivel - .01) i++;
+  return {i, nome: `${ps[i].nome} a ${ps[i + 1].nome}`, base: ps[i].nivel};
+}
 function paineisAco(grupos) {
+  if ((ST.projeto.resumoPil || 'total') === 'nivel') return paineisAcoNivel(grupos);
   // um quadro só, na vertical: relação de aço, resumo de aço e resumo de concreto (largura da coluna do carimbo)
   const linhas = [], porD = {};
   const nPil = g => Math.min(...g.nomes.map(n => +(n.match(/\d+/) || [1e9])[0]));
@@ -3372,6 +3385,66 @@ function paineisAco(grupos) {
   y = r.y - 9;
   T('RESUMO DE CONCRETO - PILARES', 0, y, 2.6, 'l', 'b', 0, true);
   tabela(0, y - 2, [['CONCRETO', 84], ['VOLUME (m³)', 86]], rc, RH);
+  return [_fecha(P, {num: 1e9})];
+}
+// resumo por nível: cada posição vai para o lance onde a barra nasce; estribos pelas faixas de cada lance
+function paineisAcoNivel(grupos) {
+  const nPil = g => Math.min(...g.nomes.map(n => +(n.match(/\d+/) || [1e9])[0]));
+  const gs = [...grupos].sort((a, b) => nPil(a) - nPil(b));
+  const linhas = [], porN = {}, ordem = {}, conc = {};
+  const soma = (nome, base, d, m) => { porN[nome] ??= {}; porN[nome][d] = (porN[nome][d] || 0) + m; ordem[nome] = Math.min(ordem[nome] ?? 1e9, base); };
+  for (const g of gs) {
+    for (const p of g.posicoes) {
+      const fs = g.faixas.filter(f => f.pos === p.pos && f.de != null && f.n);
+      if (fs.length) {           // estribo: quantidade de cada lance pelas faixas
+        const porL = {};
+        for (const f of fs) { const L_ = lanceDe(g, f.de); porL[L_.nome] ??= {L: L_, n: 0}; porL[L_.nome].n += f.n; }
+        for (const {L: L_, n} of Object.values(porL)) {
+          const m = n * g.vezes * p.comp / 100;
+          linhas.push([L_.nome, g.nomes.join('='), `N${p.pos}`, fmtN(p.diam, p.diam % 1 ? 1 : 0), n * g.vezes, p.comp, fmtN(m), L_.base]);
+          soma(L_.nome, L_.base, p.diam, m);
+        }
+        continue;
+      }
+      const b = g.longs.find(b_ => b_.pos === p.pos && b_.de != null);
+      const L_ = lanceDe(g, b ? b.de : g.pisos[0].nivel), m = p.q * g.vezes * p.comp / 100;
+      linhas.push([L_.nome, g.nomes.join('='), `N${p.pos}`, fmtN(p.diam, p.diam % 1 ? 1 : 0), p.q * g.vezes, p.comp, fmtN(m), L_.base]);
+      soma(L_.nome, L_.base, p.diam, m);
+    }
+    // concreto de cada lance: seção x altura do lance x pilares iguais
+    const ps = [...g.pisos].sort((a, b) => a.nivel - b.nivel);
+    for (let i = 0; i + 1 < ps.length; i++) {
+      const nome = `${ps[i].nome} a ${ps[i + 1].nome}`, v = g.secao ? g.secao[0] / 100 * g.secao[1] / 100 * (ps[i + 1].nivel - ps[i].nivel) * g.vezes : 0;
+      conc[nome] = (conc[nome] || 0) + v; ordem[nome] = Math.min(ordem[nome] ?? 1e9, ps[i].nivel);
+    }
+  }
+  if (!linhas.length) return [];
+  const nivs = Object.keys(ordem).sort((a, b) => ordem[a] - ordem[b]);
+  linhas.sort((a, b) => ordem[a[0]] - ordem[b[0]]);
+  const {P, T, tabela} = _pena(), RH = 3.6;
+  T('RELAÇÃO DE AÇO - PILARES POR NÍVEL', 0, 0, 2.6, 'l', 'b', 0, true);
+  let ult = null;
+  const lin = linhas.map(r => { const n = r[0] === ult ? '' : r[0]; ult = r[0]; return [n, ...r.slice(1, 7)]; });
+  let r = tabela(0, -2, [['NÍVEL (LANCE)', 46], ['PILARES', 38], ['POS', 14], ['Ø (mm)', 16], ['QUANT', 18], ['C (cm)', 16], ['TOTAL (m)', 22]], lin, RH);
+  // resumo de aço por nível
+  const kg = (d, m) => m * (KG_M[d] || d * d * .00617);
+  let t50 = 0, t60 = 0;
+  const rows = nivs.filter(n => porN[n]).map(n => {
+    let a50 = 0, a60 = 0; for (const [d, m] of Object.entries(porN[n])) { if (+d <= 5) a60 += kg(+d, m); else a50 += kg(+d, m); }
+    t50 += a50; t60 += a60; return [n, fmtN(a50, 1), fmtN(a60, 1), fmtN((a50 + a60) * 1.1, 1)]; });
+  rows.push(['TOTAL', fmtN(t50, 1), fmtN(t60, 1), fmtN((t50 + t60) * 1.1, 1)]);
+  let y = r.y - 7;
+  T('RESUMO DE AÇO - PILARES POR NÍVEL', 0, y, 2.6, 'l', 'b', 0, true);
+  r = tabela(0, y - 2, [['NÍVEL (LANCE)', 62], ['CA-50 (kg)', 34], ['CA-60 (kg)', 34], ['TOTAL +10% (kg)', 40]], rows, RH);
+  T('Peso pela massa nominal (NBR 7480). +10% para perdas e emendas.', 0, r.y - 1.5, 1.7, 'l', 't');
+  // concreto por nível
+  let vt = 0;
+  const rc = nivs.filter(n => conc[n]).map(n => { vt += conc[n]; return [n, fmtN(conc[n], 2)]; });
+  rc.push(['TOTAL', fmtN(vt, 2)]);
+  y = r.y - 9;
+  const cls = [...new Set(gs.map(g => g.concreto).filter(Boolean))].join(', ');
+  T(`RESUMO DE CONCRETO - PILARES POR NÍVEL${cls ? ' - ' + cls : ''}`, 0, y, 2.6, 'l', 'b', 0, true);
+  tabela(0, y - 2, [['NÍVEL (LANCE)', 104], ['VOLUME (m³)', 66]], rc, RH);
   return [_fecha(P, {num: 1e9})];
 }
 // painéis de uma prancha de pilares do CYPECAD (null = não deu para ler; fica a remontagem do desenho original)
@@ -4614,6 +4687,8 @@ function iniciaAbaObra() {
 
 iniciaAbaObra();
 $('#escPref').value = String(ST.projeto.escala_pref || 50);
+$('#resPil').value = ST.projeto.resumoPil || 'total';
+$('#resPil').onchange = e => { ST.projeto.resumoPil = e.target.value; save(); _cacheConj.clear(); for (const it of OBRA.itens) delete it._paineis; renderObra(); };
 $('#escPref').onchange = e => { ST.projeto.escala_pref = +e.target.value; save(); };
 $('#regEscada').value = (ST.projeto.regras || {}).escada || 'fim';
 $('#regEscada').onchange = e => { ST.projeto.regras = {...(ST.projeto.regras || {}), escada: e.target.value}; save(); renderObra(); };
