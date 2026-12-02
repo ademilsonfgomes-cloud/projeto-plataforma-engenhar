@@ -494,7 +494,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
  <b>▱ ENGENHAR <span class="tag">CAD AI</span></b>
  <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo">versão para navegador · tudo fica no seu computador</span>
 </header>
-<div class="toolbar" role="toolbar" aria-label="Ferramentas"><button class="tool" data-acao="impCargas" title="Abrir a planta de cargas do CYPECAD (DWG/DXF)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar cargas</span></button><button class="tool" data-acao="impObra" title="Abrir os DWG/DXF da obra (ou a pasta)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar pranchas</span></button><button class="tool" data-acao="projetos" title="Projetos salvos: escolher um cliente/obra para abrir"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projetos</span></button><button class="tool" data-acao="salvar" title="Salvar o projeto na biblioteca e baixar o arquivo de projetos"><svg viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>Salvar</span></button><span class="sep"></span><button class="tool" data-acao="quadro" title="Quadro de cargas em PDF"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Quadro de cargas</span></button><button class="tool" data-acao="pdfLoc" title="Prancha de locação em PDF"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF locação</span></button><button class="tool" data-acao="dxfLoc" title="Desenho da locação em DXF"><svg viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>DXF locação</span></button><span class="sep"></span><button class="tool" data-acao="pdfObra" title="Gerar o PDF com todas as pranchas"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF da obra</span></button><button class="tool" data-acao="lista" title="Lista de pranchas (CSV)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M12 10v11"/></svg><span>Lista de pranchas</span></button><span class="wsl" id="wsLabel"></span></div>
+<div class="toolbar" role="toolbar" aria-label="Ferramentas"><button class="tool" data-acao="impCargas" title="Abrir a planta de cargas do CYPECAD (DWG/DXF)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar cargas</span></button><button class="tool" data-acao="impObra" title="Abrir os DWG/DXF da obra (ou a pasta)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar pranchas</span></button><button class="tool" data-acao="projetos" title="Projetos salvos: escolher um cliente/obra para abrir"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projetos</span></button><button class="tool" data-acao="salvar" title="Salvar o projeto na biblioteca e baixar o arquivo de projetos"><svg viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>Salvar</span></button><span class="sep"></span><button class="tool" data-acao="quadro" title="Quadro de cargas em PDF"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Quadro de cargas</span></button><button class="tool" data-acao="pdfLoc" title="Prancha de locação em PDF"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF locação</span></button><button class="tool" data-acao="dxfLoc" title="Desenho da locação em DXF"><svg viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>DXF locação</span></button><span class="sep"></span><button class="tool" data-acao="pdfObra" title="Gerar o PDF com todas as pranchas"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF da obra</span></button><button class="tool" data-acao="lista" title="Lista de pranchas (CSV)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M12 10v11"/></svg><span>Lista de pranchas</span></button><span class="sep"></span><label class="tool" style="gap:6px" title="Cor da tela de trabalho (o PDF sai sempre em fundo branco)"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H3z M8 21h8 M12 17v4"/></svg><select class="selTela" style="padding:4px"><option value="branca">Tela branca</option><option value="escura">Tela escura (AutoCAD)</option><option value="grade">Escura + quadriculado</option></select></label><span class="wsl" id="wsLabel"></span></div>
 <dialog id="dProj" style="width:min(820px,94vw);background:var(--pan);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:16px">
  <div class="bar"><b style="font-size:16px">Projetos</b><span style="flex:1"></span><button class="b" id="pjFechar">Fechar</button></div>
  <p class="mut" style="margin:6px 0 10px">Cada projeto guarda o carimbo, as cargas e a fundação, a ordem e o modo das pranchas, os ajustes das folhas e o detalhamento das lajes.
@@ -3486,6 +3486,7 @@ $$('.toolbar .tool').forEach(b => b.onclick = () => {
 });
 vaiPara('cargas');
 iniciaProjetos();
+setTimeout(() => aplicaTela(), 0);
 iniciaArquivos();
 $('#pastaLista').addEventListener('click', async e => {
   const b = e.target.closest('[data-sbn]'); if (!b) return;
@@ -3678,7 +3679,7 @@ function renderSheet() {
   $('#pFmt').value = c.fmt || 'auto'; $('#pEsc').value = String(c.esc || 'auto');
   try {
     lastSheet = composeSheet(c);
-    $('#sheetBox').innerHTML = sheetSVG(lastSheet);
+    $('#sheetBox').innerHTML = sheetSVG(lastSheet); aplicaTela();
     $('#sheetInfo').innerHTML = `Folha <b>${lastSheet.fmt}</b> (${lastSheet.W} × ${lastSheet.H} mm), escala <b>1:${lastSheet.esc}</b>. O PDF sai em tamanho real: imprima em "tamanho real / 100%".` +
       (lastSheet.aviso ? ` <span style="color:var(--warn)">${esc(lastSheet.aviso)}</span>` : '');
   } catch (e) { console.error(e); $('#sheetBox').innerHTML = `<p style="color:var(--err);padding:20px">${esc(e.message)}</p>`; }
@@ -4093,7 +4094,7 @@ function initEditorLaje() {
 }
 function aplicaTela() {
   let t = 'escura'; try { t = localStorage.getItem('engenhar_tela') || 'escura'; } catch {}
-  for (const id of ['#oVerBox', '#lBox']) { const el = $(id); if (!el) continue; el.classList.toggle('tela-escura', t !== 'branca'); el.classList.toggle('tela-grade', t === 'grade'); }
+  for (const id of ['#oVerBox', '#lBox', '#sheetBox']) { const el = $(id); if (!el) continue; el.classList.toggle('tela-escura', t !== 'branca'); el.classList.toggle('tela-grade', t === 'grade'); }
   $$('.selTela').forEach(s => { s.value = t; });
 }
 document.addEventListener('change', e => { if (!e.target.classList || !e.target.classList.contains('selTela')) return; try { localStorage.setItem('engenhar_tela', e.target.value); } catch {} aplicaTela(); });
