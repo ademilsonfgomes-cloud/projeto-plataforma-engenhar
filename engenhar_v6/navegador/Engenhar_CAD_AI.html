@@ -73,6 +73,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
 .tela-grade{background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff22 1px,transparent 1px),linear-gradient(90deg,#ffffff22 1px,transparent 1px)!important;
  background-size:16px 16px,16px 16px,80px 80px,80px 80px!important}
 .selTela{padding:6px}
+.zoomBar{position:sticky;bottom:8px;float:right;display:flex;gap:4px;margin-top:-44px;margin-right:6px;z-index:3}
+.zoomBar .b{padding:6px 11px;background:#1b2c3fdd}
 #oVerBox .ed{fill:rgba(37,99,235,.04);stroke:#2563eb;stroke-width:.6;stroke-dasharray:3 2;cursor:move;opacity:.25}
 #oVerBox .ed:hover{opacity:.8}#oVerBox .ed.sel{opacity:1;fill:rgba(37,99,235,.10);stroke-width:1}#oVerBox .ed.mal{stroke:#dc2626;fill:rgba(220,38,38,.10)}
 @media(max-width:1100px){.orow{grid-template-columns:20px 30px 1fr}.orow>*:nth-child(n+4){grid-column:2/-1}.orow>span:nth-child(3){grid-column:3}}
@@ -3679,7 +3681,7 @@ function renderSheet() {
   $('#pFmt').value = c.fmt || 'auto'; $('#pEsc').value = String(c.esc || 'auto');
   try {
     lastSheet = composeSheet(c);
-    $('#sheetBox').innerHTML = sheetSVG(lastSheet); aplicaTela();
+    $('#sheetBox').innerHTML = sheetSVG(lastSheet); aplicaTela(); ativaZoom($('#sheetBox'));
     $('#sheetInfo').innerHTML = `Folha <b>${lastSheet.fmt}</b> (${lastSheet.W} × ${lastSheet.H} mm), escala <b>1:${lastSheet.esc}</b>. O PDF sai em tamanho real: imprima em "tamanho real / 100%".` +
       (lastSheet.aviso ? ` <span style="color:var(--warn)">${esc(lastSheet.aviso)}</span>` : '');
   } catch (e) { console.error(e); $('#sheetBox').innerHTML = `<p style="color:var(--err);padding:20px">${esc(e.message)}</p>`; }
@@ -3999,7 +4001,7 @@ function verFolha(sh, titulo, idx = -1) {
   $('#oVer').hidden = false;
   if (idx >= 0) verIdx = idx;
   $('#oVerTit').textContent = titulo;
-  $('#oVerBox').innerHTML = sheetSVG(sh); aplicaTela();
+  $('#oVerBox').innerHTML = sheetSVG(sh); aplicaTela(); ativaZoom($('#oVerBox'));
   $('#oEd').hidden = !sh.itens;
   if (sh.itens) desenhaEditor(sh);
   $('#oVer').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -4024,7 +4026,7 @@ function desenhaLajes() {
     <td><button class="b" data-x="1" title="Apagar este negativo">×</button></td></tr>`).join('') || '<tr><td colspan="7" class="mut">Nenhum negativo cadastrado.</td></tr>';
   const k = pl.k, umm = f.unidade_mm || 1000, extra = primsLaje(D, k, umm), prims = [...pl.prims, ...extra];
   const M = 10, W = pl.w + 2 * M, Hh = pl.h + 2 * M, tr = {ox: M - pl.box[0] / k, oy: M + pl.box[3] / k, sc: 1 / k};
-  $('#lBox').innerHTML = sheetSVG({W, H: Hh, sheet: [], views: [{prims, tr}], model: null}); aplicaTela();
+  $('#lBox').innerHTML = sheetSVG({W, H: Hh, sheet: [], views: [{prims, tr}], model: null}); aplicaTela(); ativaZoom($('#lBox'));
   const svg = $('#lBox svg'); svg.style.cursor = 'crosshair';
   // pontos para "grudar" o clique (cantos e pontas das linhas da forma)
   const pts = []; for (const p of pl.prims) { if (p.k === 'line') pts.push(p.a, p.b); else if (p.k === 'pl') pts.push(...p.pts); }
@@ -4092,6 +4094,43 @@ function initEditorLaje() {
     if (!confirm(`Apagar N${n} e todas as faixas dele?`)) return; D.tipos = D.tipos.filter(t => t.n !== n); D.faixas = D.faixas.filter(x => x.t !== n); D.cantos = D.cantos.filter(x => x.t !== n); lGrava(); });
   $('#lFechar').onclick = () => { $('#lEd').hidden = true; lForma = null; renderObra(); };
 }
+// ---------------------------------------------------------------- zoom estilo AutoCAD
+// rodinha = zoom no ponto do cursor; rodinha pressionada e arrastar = mover a vista; duplo clique na rodinha = extensão.
+// O zoom fica guardado enquanto a mesma folha é redesenhada (mover, excluir, lançar negativo...).
+function ativaZoom(box) {
+  const svg = box && box.querySelector('svg'); if (!svg) return;
+  box.style.position = 'relative';
+  const base = svg.getAttribute('viewBox').split(/[\s,]+/).map(Number), key = base.join(',');
+  let vb = box._zkey === key && box._vb ? box._vb.slice() : base.slice();
+  const set = () => { svg.setAttribute('viewBox', vb.join(' ')); box._vb = vb.slice(); box._zkey = key; };
+  const zoom = (f, cx, cy) => {
+    if (cx == null) { cx = vb[0] + vb[2] / 2; cy = vb[1] + vb[3] / 2; }
+    const nw = Math.min(base[2] * 1.5, Math.max(base[2] / 400, vb[2] * f)), k = nw / vb[2];
+    vb = [cx - (cx - vb[0]) * k, cy - (cy - vb[1]) * k, vb[2] * k, vb[3] * k]; set();
+  };
+  const ext = () => { vb = base.slice(); set(); };
+  const pt = e => { const r = svg.getBoundingClientRect(); return [vb[0] + (e.clientX - r.left) / r.width * vb[2], vb[1] + (e.clientY - r.top) / r.height * vb[3]]; };
+  set();
+  svg.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = pt(e); zoom(e.deltaY < 0 ? 1 / 1.25 : 1.25, x, y); }, {passive: false});
+  let ultimoMeio = 0;
+  svg.addEventListener('pointerdown', e => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    if (Date.now() - ultimoMeio < 350) { ext(); ultimoMeio = 0; return; }
+    ultimoMeio = Date.now();
+    const r = svg.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, v0 = vb.slice();
+    svg.style.cursor = 'grabbing';
+    const mv = ev => { vb = [v0[0] - (ev.clientX - x0) / r.width * v0[2], v0[1] - (ev.clientY - y0) / r.height * v0[3], v0[2], v0[3]]; set(); };
+    const up = () => { svg.style.cursor = ''; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  });
+  svg.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+  svg.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+  const bar = document.createElement('div'); bar.className = 'zoomBar';
+  bar.innerHTML = '<button class="b" data-z="in" title="Aproximar (rodinha para cima)">+</button><button class="b" data-z="out" title="Afastar (rodinha para baixo)">−</button><button class="b" data-z="ext" title="Folha inteira (duplo clique na rodinha)">Extensão</button>';
+  bar.onclick = e => { const z = e.target.dataset.z; if (z === 'in') zoom(1 / 1.4); if (z === 'out') zoom(1.4); if (z === 'ext') ext(); };
+  box.appendChild(bar);
+}
 function aplicaTela() {
   let t = 'escura'; try { t = localStorage.getItem('engenhar_tela') || 'escura'; } catch {}
   for (const id of ['#oVerBox', '#lBox', '#sheetBox']) { const el = $(id); if (!el) continue; el.classList.toggle('tela-escura', t !== 'branca'); el.classList.toggle('tela-grade', t === 'grade'); }
@@ -4126,6 +4165,7 @@ function desenhaEditor(sh) {
     r.setAttribute('x', it.x); r.setAttribute('y', it.y); r.setAttribute('width', it.w); r.setAttribute('height', it.h);
     r.setAttribute('class', 'ed' + (it.chave === edSel ? ' sel' : '') + (malPosto(it, it.x, it.y) ? ' mal' : ''));
     r.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;      // rodinha: fica para o zoom/mover a vista
       e.preventDefault(); edSel = it.chave; $$('#oVerBox .ed').forEach(q => q.classList.remove('sel')); r.classList.add('sel'); botoes();
       const p0 = pt(e), x0 = it.x, y0 = it.y; let nx = x0, ny = y0, moveu = false;
       const mv = ev => { const p = pt(ev); nx = x0 + p.x - p0.x; ny = y0 + p.y - p0.y; moveu = moveu || Math.hypot(p.x - p0.x, p.y - p0.y) > 1;
