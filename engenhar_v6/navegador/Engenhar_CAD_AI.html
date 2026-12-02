@@ -3537,14 +3537,32 @@ const drop = $('#drop');
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
 // soltar arquivos (ou a pasta) em qualquer lugar da janela: tudo passa pelo reconhecimento
 async function arquivosSoltos(e) {
-  const ents = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), files = [];
-  const walk = async en => { if (en.isFile) await new Promise(r => en.file(f => { files.push(f); r(); }, r));
+  // tudo o que o navegador entrega tem de ser pego já, antes de qualquer espera (depois disso ele apaga a lista)
+  const dt = e.dataTransfer, itens = [...(dt.items || [])].filter(i => i.kind === 'file');
+  const soltos = [...(dt.files || [])], pastas = [], files = [];
+  for (const i of itens) {
+    const en = i.webkitGetAsEntry ? i.webkitGetAsEntry() : null;
+    if (en && en.isDirectory) pastas.push(en);
+    else { const f = i.getAsFile(); if (f) files.push(f); }
+  }
+  if (!itens.length) files.push(...soltos);
+  const walk = async en => { if (en.isFile) await new Promise(r => en.file(f => { files.push(f); r(); }, () => r()));
     else if (en.isDirectory) { const rd = en.createReader(); let b; do { b = await new Promise(r => rd.readEntries(r, () => r([]))); for (const x of b) await walk(x); } while (b.length); } };
-  if (ents.length) for (const en of ents) await walk(en); else files.push(...e.dataTransfer.files);
-  return files;
+  for (const p of pastas) await walk(p);
+  return {files, total: Math.max(itens.length, soltos.length)};
 }
-document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', async e => { e.preventDefault(); const fs_ = await arquivosSoltos(e); if (fs_.length) carregaObra(fs_); });
+document.addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
+document.addEventListener('drop', async e => {
+  e.preventDefault();
+  const aviso = t => { $('#oMsg').innerHTML = $('#upl').innerHTML = t; $('#wsLabel').textContent = t.replace(/<[^>]+>/g, ''); };
+  let r;
+  try { r = await arquivosSoltos(e); } catch (err) { aviso(`<span style="color:var(--err)">Não consegui receber os arquivos: ${esc(err.message || err)}</span>`); return; }
+  const dwg = r.files.filter(f => /\.(dwg|dxf)$/i.test(f.name));
+  if (!r.files.length) { aviso(`<span style="color:var(--warn)">O navegador não entregou os arquivos soltos (${r.total} item(ns)). Se eles estão no OneDrive só na nuvem, abra a pasta no Explorador e escolha "Sempre manter neste dispositivo", ou use o botão "Escolher arquivos".</span>`); return; }
+  if (!dwg.length) { aviso(`<span style="color:var(--warn)">Recebi ${r.files.length} arquivo(s), mas nenhum DWG/DXF: ${r.files.slice(0, 5).map(f => esc(f.name)).join(', ')}.</span>`); return; }
+  aviso(`<span class="spin"></span> Recebi ${dwg.length} DWG/DXF. Lendo…`);
+  carregaObra(r.files);
+});
 
 let selFund = new Set(), fundTipoEd = null, model = null;
 function renderCargas() {
@@ -3921,6 +3939,7 @@ async function carregaObra(files, opc = {}) {
   $('#upl').innerHTML = `<b>${esc(resumo)}</b>` + listaLidos(lidos, erros) + (opc.guardar !== false ? '<div class="mut" style="margin-top:6px">Os arquivos ficaram guardados em "Arquivos em trabalho": abra lá e organize um de cada vez.</div>' : '');
   if (opc.guardar !== false && lidosObra && !opc.ficar) { vaiPara('arquivos'); $('#wsLabel').textContent = `${lidos.length} arquivo(s) recebido(s): clique em "Organizar" em cada um.`; renderArquivos(); }
   if (lidosCargas.length) renderCargas();
+  if (lidosCargas.length && !lidosObra && !opc.ficar) vaiPara('cargas');      // só a planta de cargas: mostra o quadro
   $('#oMsg').innerHTML = avisosPj.map(e => `<div style="color:var(--warn)">${esc(e)}</div>`).join('') + `${files.length - erros.length} de ${files.length} desenhos lidos` + (PISOS.lista.length ? ` · pisos da obra: ${PISOS.lista.map(n => PISOS.nomes[n]).join(' → ')}` : '') + '.' + erros.map(e => `<div style="color:var(--err)">${esc(e)}</div>`).join('');
   $('#oMsg').innerHTML += listaLidos(lidos, []);
   renderSideArq();
