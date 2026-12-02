@@ -498,7 +498,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
 </script>
 <header>
  <b>▱ ENGENHAR <span class="tag">CAD AI</span></b>
- <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo"><b style="color:var(--ac2)">V7.8 · 02/12/2026</b> · tela escura, zoom e pasta da obra · tudo fica no seu computador</span>
+ <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo"><b style="color:var(--ac2)">V7.9 · 02/12/2026</b> · tela escura, zoom e pasta da obra · tudo fica no seu computador</span>
 </header>
 <div class="toolbar" role="toolbar" aria-label="Ferramentas"><button class="tool" data-acao="impCargas" title="Abrir a planta de cargas do CYPECAD (DWG/DXF)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar cargas</span></button><button class="tool" data-acao="impObra" title="Abrir os DWG/DXF da obra (ou a pasta)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar pranchas</span></button><button class="tool" data-acao="projetos" title="Projetos salvos: escolher um cliente/obra para abrir"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projetos</span></button><button class="tool" data-acao="salvar" title="Salvar o projeto na biblioteca e baixar o arquivo de projetos"><svg viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>Salvar</span></button><span class="sep"></span><button class="tool" data-acao="quadro" title="Quadro de cargas em PDF"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Quadro de cargas</span></button><button class="tool" data-acao="pdfLoc" title="Prancha de locação em PDF"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF locação</span></button><button class="tool" data-acao="dxfLoc" title="Desenho da locação em DXF"><svg viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>DXF locação</span></button><span class="sep"></span><button class="tool" data-acao="pdfObra" title="Gerar o PDF com todas as pranchas"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF da obra</span></button><button class="tool" data-acao="lista" title="Lista de pranchas (CSV)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M12 10v11"/></svg><span>Lista de pranchas</span></button><span class="sep"></span><label class="tool" style="gap:6px" title="Cor da tela de trabalho (o PDF sai sempre em fundo branco)"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H3z M8 21h8 M12 17v4"/></svg><select class="selTela" style="padding:4px"><option value="branca">Tela branca</option><option value="escura">Tela escura (AutoCAD)</option><option value="grade">Escura + quadriculado</option></select></label><span class="wsl" id="wsLabel"></span></div>
 <dialog id="dProj" style="width:min(820px,94vw);background:var(--pan);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:16px">
@@ -2250,15 +2250,30 @@ function pdfDeFolhas(folhas) {
   }
   return doc;
 }
+// cor (ACI) e tipo de linha de cada camada no DXF: a cor separa as penas na plotagem (CTB)
+const DXF_CAMADA = {PILARES: [7], FUNDACAO: [7], MOLDURA: [7], DESENHO: [7], ARMADURA: [1], ESTRIBO: [6], COTAS: [3], TEXTO: [2],
+  'CARIMBO-TXT': [2], CARGAS: [4], ESTACAS: [5], REFERENCIA: [1, 'DASHDOT'], 'FUND-OCULTO': [5, 'DASHED'], QUADRO: [8], CARIMBO: [8], CORTE: [8]};
+const DXF_LTYPE = {DASHED: [['__ __ __', [3, -1.5]]], DASHDOT: [['__ . __ .', [6, -1.5, 0, -1.5]]]};
+function aciDoFill(f) {          // preenchimento: cinza claro, cinza ou preto
+  if (f === true) return 7;
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(f || '')); if (!m) return 254;
+  const v = (parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16)) / 3;
+  return v > 235 ? 255 : v > 200 ? 254 : v > 150 ? 9 : v > 90 ? 8 : 250;
+}
 function dxfDaFolha(sh) {       // a folha montada, em mm (1:1), como uma plotagem editável
   const L = [], g = (c, v) => L.push(String(c), String(v)), r = v => (+v).toFixed(3), H = sh.H;
   const P = allPaper(sh).filter(p => p.k !== 'clip' && p.k !== 'clipEnd');
   const lay = n => (n === 'DES' ? 'DESENHO' : 'ENG-' + (n || '0')).replace(/[^A-Za-z0-9_-]/g, '_');
   const nomes = [...new Set(P.map(p => p.k === 'img' ? 'ENG-CARIMBO' : lay(p.L)))];
   g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$DWGCODEPAGE'); g(3, 'ANSI_1252'); g(0, 'ENDSEC');
-  g(0, 'SECTION'); g(2, 'TABLES'); g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1); g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid'); g(72, 65); g(73, 0); g(40, 0); g(0, 'ENDTAB');
+  const cfg = n => DXF_CAMADA[n.replace(/^ENG-/, '')] || [7];
+  g(0, 'SECTION'); g(2, 'TABLES'); g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1 + Object.keys(DXF_LTYPE).length);
+  g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid'); g(72, 65); g(73, 0); g(40, 0);
+  for (const [nm, [[desc, pad]]] of Object.entries(DXF_LTYPE)) { g(0, 'LTYPE'); g(2, nm); g(70, 0); g(3, desc); g(72, 65); g(73, pad.length);
+    g(40, pad.reduce((s, v) => s + Math.abs(v), 0).toFixed(3)); for (const v of pad) g(49, v.toFixed(3)); }
+  g(0, 'ENDTAB');
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, nomes.length + 1); g(0, 'LAYER'); g(2, '0'); g(70, 0); g(62, 7); g(6, 'CONTINUOUS');
-  for (const n of nomes) { g(0, 'LAYER'); g(2, n); g(70, 0); g(62, 7); g(6, 'CONTINUOUS'); }
+  for (const n of nomes) { const [c, lt] = cfg(n); g(0, 'LAYER'); g(2, n); g(70, 0); g(62, c); g(6, lt || 'CONTINUOUS'); }
   g(0, 'ENDTAB'); g(0, 'ENDSEC'); g(0, 'SECTION'); g(2, 'ENTITIES');
   const cor = p => { const c = p.k === 'circ' ? p.cor : p.c; if (c && c !== 7) g(62, c); };
   for (const p of P) {
@@ -2267,8 +2282,9 @@ function dxfDaFolha(sh) {       // a folha montada, em mm (1:1), como uma plotag
     if (p.k === 'line') { g(0, 'LINE'); g(8, ly); cor(p); g(10, r(p.a[0])); g(20, r(H - p.a[1])); g(30, 0); g(11, r(p.b[0])); g(21, r(H - p.b[1])); g(31, 0); }
     else if (p.k === 'circ') { g(0, 'CIRCLE'); g(8, ly); cor(p); g(10, r(p.c[0])); g(20, r(H - p.c[1])); g(30, 0); g(40, r(p.r)); }
     else if (p.k === 'pl') {
-      if (p.fill && p.pts.length >= 3 && p.pts.length <= 4) { const q = p.pts, q3 = q[3] || q[2]; g(0, 'SOLID'); g(8, ly); cor(p);
+      if (p.fill && p.pts.length >= 3 && p.pts.length <= 4) { const q = p.pts, q3 = q[3] || q[2]; g(0, 'SOLID'); g(8, ly); g(62, aciDoFill(p.fill));
         [[q[0], 10], [q[1], 11], [q3, 12], [q[2], 13]].forEach(([pt, c]) => { g(c, r(pt[0])); g(c + 10, r(H - pt[1])); g(c + 20, 0); }); }
+      if (p.semBorda) continue;
       g(0, 'POLYLINE'); g(8, ly); cor(p); g(66, 1); g(70, p.closed ? 1 : 0);
       for (const pt of p.pts) { g(0, 'VERTEX'); g(8, ly); g(10, r(pt[0])); g(20, r(H - pt[1])); g(30, 0); }
       g(0, 'SEQEND'); g(8, ly);
