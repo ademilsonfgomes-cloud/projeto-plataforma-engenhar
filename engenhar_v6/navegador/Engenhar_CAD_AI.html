@@ -77,6 +77,7 @@ svg.todas svg[data-folha]{cursor:zoom-in}
 .selTela{padding:6px}
 .zoomBar{position:sticky;bottom:8px;float:right;display:flex;gap:4px;margin-top:-44px;margin-right:6px;z-index:3}
 .zoomBar .b{padding:6px 11px;background:#1b2c3fdd}
+#locTopo{scroll-margin-top:96px}
 #sbArq.over{outline:2px dashed var(--ac2);outline-offset:2px;border-radius:8px}
 #oVerBox .ed{fill:rgba(37,99,235,.04);stroke:#2563eb;stroke-width:.6;stroke-dasharray:3 2;cursor:move;opacity:.25}
 #oVerBox .ed:hover{opacity:.8}#oVerBox .ed.sel{opacity:1;fill:rgba(37,99,235,.10);stroke-width:1}#oVerBox .ed.mal{stroke:#dc2626;fill:rgba(220,38,38,.10)}
@@ -497,7 +498,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
 </script>
 <header>
  <b>▱ ENGENHAR <span class="tag">CAD AI</span></b>
- <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo"><b style="color:var(--ac2)">V7.0 · 02/12/2026</b> · tela escura, zoom e pasta da obra · tudo fica no seu computador</span>
+ <span class="mut" style="margin-left:auto;font-size:12px" id="hdrInfo"><b style="color:var(--ac2)">V7.1 · 02/12/2026</b> · tela escura, zoom e pasta da obra · tudo fica no seu computador</span>
 </header>
 <div class="toolbar" role="toolbar" aria-label="Ferramentas"><button class="tool" data-acao="impCargas" title="Abrir a planta de cargas do CYPECAD (DWG/DXF)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar cargas</span></button><button class="tool" data-acao="impObra" title="Abrir os DWG/DXF da obra (ou a pasta)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M12 16V4 M8 8l4-4 4 4"/></svg><span>Importar pranchas</span></button><button class="tool" data-acao="projetos" title="Projetos salvos: escolher um cliente/obra para abrir"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projetos</span></button><button class="tool" data-acao="salvar" title="Salvar o projeto na biblioteca e baixar o arquivo de projetos"><svg viewBox="0 0 24 24"><path d="M4 3h14l3 3v15H3V3z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>Salvar</span></button><span class="sep"></span><button class="tool" data-acao="quadro" title="Quadro de cargas em PDF"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Quadro de cargas</span></button><button class="tool" data-acao="pdfLoc" title="Prancha de locação em PDF"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF locação</span></button><button class="tool" data-acao="dxfLoc" title="Desenho da locação em DXF"><svg viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/></svg><span>DXF locação</span></button><span class="sep"></span><button class="tool" data-acao="pdfObra" title="Gerar o PDF com todas as pranchas"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z"/></svg><span>PDF da obra</span></button><button class="tool" data-acao="lista" title="Lista de pranchas (CSV)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M12 10v11"/></svg><span>Lista de pranchas</span></button><span class="sep"></span><label class="tool" style="gap:6px" title="Cor da tela de trabalho (o PDF sai sempre em fundo branco)"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H3z M8 21h8 M12 17v4"/></svg><select class="selTela" style="padding:4px"><option value="branca">Tela branca</option><option value="escura">Tela escura (AutoCAD)</option><option value="grade">Escura + quadriculado</option></select></label><span class="wsl" id="wsLabel"></span></div>
 <dialog id="dProj" style="width:min(820px,94vw);background:var(--pan);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:16px">
@@ -510,7 +511,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
  <div id="pjLista" style="max-height:55vh;overflow:auto"></div>
 </dialog>
 <div class="wrap">
-<aside><nav><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e fundação</span></button><button class="tool" data-tab="prancha" title="Prancha de locação dos pilares"><svg viewBox="0 0 24 24"><path d="M6 2v20 M18 2v20 M2 6h20 M2 18h20 M4 4h4v4H4z M16 16h4v4h-4z"/></svg><span>Planta de locação</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav>
+<aside><nav><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><button class="tool" data-tab="cargas" title="Quadro de cargas e fundação de cada pilar"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Cargas e locação</span></button><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas da obra</span></button><span class="hsep"></span><button class="tool" data-tab="obra|PILARES" title="Só as pranchas de pilares"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8z M10 5v14 M14 5v14"/></svg><span>Pilares</span></button><button class="tool" data-tab="obra|FORMA" title="Só as pranchas de forma"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 10h18 M10 3v18"/></svg><span>Formas</span></button><button class="tool" data-tab="obra|VIGAS,BALDRAME" title="Só as pranchas de vigas"><svg viewBox="0 0 24 24"><path d="M2 7h20v10H2z M5 10h14 M5 14h14"/></svg><span>Vigas</span></button><button class="tool" data-tab="obra|LAJE,FORMA" title="Armação de lajes (botão "Lajes" na linha da forma)"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4"/></svg><span>Lajes</span></button><button class="tool" data-tab="obra|ESTACAS,BLOCOS,BALDRAME,ARRIMO,LAJE_PISO" title="Só as pranchas de fundação"><svg viewBox="0 0 24 24"><path d="M9 3h6v8l6 5v5H3v-5l6-5z M3 16h18"/></svg><span>Fundação</span></button></nav>
 <div id="sbArq"><div class="sbt">PASTA DA OBRA</div><div id="pastaLista"></div></div></aside>
 <main>
 <div id="fluxoBar" class="panel" hidden style="margin:0 0 12px;border-color:#397a7c;background:#16333a;position:sticky;top:48px;z-index:4">
@@ -523,8 +524,9 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
 </section>
 
 <section id="prancha">
- <div class="panel">
+ <div class="panel" id="locTopo">
   <div class="bar">
+   <b style="font-size:16px">Planta de locação</b><span style="width:12px"></span>
    <span>Formato</span><select id="pFmt"><option value="auto">Automático</option><option>A0</option><option>A1</option><option>A2</option><option>A3</option></select>
    <span>Escala</span><select id="pEsc"><option value="auto">Automática</option><option value="50">1:50</option><option value="75">1:75</option><option value="100">1:100</option><option value="125">1:125</option><option value="150">1:150</option><option value="200">1:200</option></select>
    <span style="flex:1"></span>
@@ -3494,14 +3496,15 @@ function iniciaProjetos() {
   window.addEventListener('beforeunload', e => { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
 }
 let filtroTipo = null;
-const NOME_SEC = {cargas: 'Cargas e fundação', prancha: 'Planta de locação', obra: 'Pranchas da obra', projeto: 'Projeto e carimbo', arquivos: 'Arquivos em trabalho'};
+const NOME_SEC = {cargas: 'Cargas e locação', prancha: 'Cargas e locação', obra: 'Pranchas da obra', projeto: 'Projeto e carimbo', arquivos: 'Arquivos em trabalho'};
 function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranchas desses tipos)
+  const rolaLoc = alvo === 'prancha'; if (rolaLoc) alvo = 'cargas';      // cargas e locação ficam na mesma tela
   const [tab, f] = alvo.split('|');
   filtroTipo = f ? f.split(',') : null;
   $$('aside .tool').forEach(x => x.classList.toggle('on', x.dataset.tab === alvo));
-  $$('section').forEach(s => s.classList.toggle('on', s.id === tab));
+  $$('section').forEach(s => s.classList.toggle('on', s.id === tab || (tab === 'cargas' && s.id === 'prancha' && !!cur())));
   $('#wsLabel').textContent = NOME_SEC[tab] + (f ? ' · ' + $(`aside .tool[data-tab="${alvo}"] span`).textContent : '');
-  if (tab === 'prancha') renderSheet();
+  if (tab === 'cargas') { renderSheet(); if (rolaLoc && cur()) setTimeout(() => $('#locTopo').scrollIntoView({block: 'start'}), 50); }
   if (tab === 'obra') renderObra();
   if (tab === 'arquivos') renderArquivos();
 }
@@ -4586,6 +4589,8 @@ $('#regEscada').value = (ST.projeto.regras || {}).escada || 'fim';
 $('#regEscada').onchange = e => { ST.projeto.regras = {...(ST.projeto.regras || {}), escada: e.target.value}; save(); renderObra(); };
 if (!window.jspdf) $('#upl').innerHTML = '<span style="color:var(--warn)">Sem internet para carregar o gerador de PDF. Conecte e recarregue a página.</span>';
 renderCargas();
+// quadro de cargas e locação na mesma tela: ao mudar as cargas ou a fundação, a prancha de locação acompanha
+{ const rc0 = renderCargas; renderCargas = function () { rc0(); if ($('#cargas').classList.contains('on')) { $('#prancha').classList.toggle('on', !!cur()); if (cur()) renderSheet(); } }; }
 // Cada vez que o programa abre, começa uma obra nova (dados da empresa, responsável e notas ficam).
 // As obras salvas ficam em Projetos; os DWG de obra que não foi salva são apagados deste computador.
 (function comecaLimpo() {
