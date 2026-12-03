@@ -2468,7 +2468,8 @@ function empacota(grupos, area, pular = false) {     // pular: uma folha só, o 
       const x = sky[i].x; if (x + w > xF + 1e-6) break;
       let y = 0, fim = x + w;
       for (let j = i; j < sky.length && sky[j].x < fim - 1e-9; j++) y = Math.max(y, sky[j].y);
-      if (fim > lim(y, y + h) + 1e-6) continue;
+      // largo demais para passar ao lado do índice/notas: tenta logo abaixo deles
+      if (fim > lim(y, y + h) + 1e-6) { const y2 = (area.bloq || []).map(b => b[3] + 1).filter(v => v > y && fim <= lim(v, v + h) + 1e-6).sort((a, b) => a - b)[0]; if (y2 == null) continue; y = y2; }
       if (y + h <= area.y1 + 1e-6 && (!best || y < best.y - 1e-6 || (Math.abs(y - best.y) < 1e-6 && x < best.x))) best = {x, y};
     }
     return best;
@@ -2554,7 +2555,7 @@ function encheFolha(lista, area, maxPulos = 12) {
       const x = sky[i].x; if (x + w > xF + 1e-6) break;
       let y = 0; const fim = x + w;
       for (let j = i; j < sky.length && sky[j].x < fim - 1e-9; j++) y = Math.max(y, sky[j].y);
-      if (fim > lim(y, y + h) + 1e-6) continue;
+      if (fim > lim(y, y + h) + 1e-6) { const y2 = (area.bloq || []).map(b => b[3] + 1).filter(v => v > y && fim <= lim(v, v + h) + 1e-6).sort((a, b) => a - b)[0]; if (y2 == null) continue; y = y2; }
       if (y + h <= area.y1 + 1e-6 && (!best || y < best.y - 1e-6 || (Math.abs(y - best.y) < 1e-6 && x < best.x))) best = {x, y};
     }
     return best;
@@ -2711,17 +2712,20 @@ function empacotaConjunto(conj) {
           const rt = enche(At);
           if (rt.idx.length === rest.length) { r = rt; novas = fecha(rt.idx); }
         } }
+      let colUsada = false;
       if (!r) {
         r = enche(A1);
         novas = fecha(r.idx);
-        if (pend.length || novas.length) { r = enche(A1r); novas = fecha(r.idx); }
+        if (pend.length || novas.length) { const r1 = r; r = enche(A1r); novas = fecha(r.idx);
+          // desenho que só cabe usando a coluna do carimbo: ele vai nesta folha e as tabelas esperam a próxima
+          if (!r.idx.length && r1.idx.length) { r = r1; for (const t of fecha(r1.idx)) if (!pend.includes(t)) pend.push(t); novas = []; colUsada = true; } }
       }
       const fol = r.fol.slice();
       r.idx.forEach(k => feito.add(k));
       const cand = [...new Set([...pend, ...novas])]; pend = [];       // a mesma tabela não entra duas vezes
       const vai = []; let alt = 0, travou = false;
       for (const t of cand) {
-        if (travou) { pend.push(t); continue; }        // partes de uma tabela saem na ordem: se uma não coube, as seguintes esperam
+        if (travou || colUsada) { pend.push(t); continue; }        // partes de uma tabela saem na ordem: se uma não coube, as seguintes esperam
         t.posta = true;
         if (!cabeCol(t)) {         // tabela grande: lugar livre na folha (sem cobrir desenho); sem lugar, vai para a próxima folha
           const ocup = fol.map(o => [o.x - 3, o.y - 3, o.x + o.g.w + 3, o.y + o.g.h + 3]), w = t.g.w, hh = t.g.h;
@@ -2741,6 +2745,7 @@ function empacotaConjunto(conj) {
       if (!fol.length) { ok = false; break; }
       folhas.push(fol); fmts.push(pref);
     }
+    try { window.__dbgPack = {ok, n: folhas.length, guarda, feito: feito.size, total: grupos.length, pend: pend.length, tabs: tabelas.map(t => [!!t.posta, Math.round(t.g.w), Math.round(t.g.h)])}; } catch {}
     if (ok && folhas.length) res = {fmt: pref, folhas, fmts};
   }
   if (res && res.folhas.length) {
