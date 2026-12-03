@@ -2483,6 +2483,7 @@ function empacota(grupos, area, pular = false) {     // pular: uma folha só, o 
     let pos = acha(w, h);
     if (!pos && pular) continue;
     if (!pos) { nova(); pos = acha(w, h); }
+    if (!pos) return null;                 // não cabe nem numa folha vazia (passa pelo carimbo): tenta outro formato
     cur.push({g, x: pos.x + PAD, y: pos.y + PAD});
     ocupa(pos.x, pos.y + h, w);
   }
@@ -4089,7 +4090,8 @@ function renumAuto(vs) {
 }
 // {mapa: nome antigo -> novo, fora: excluídas, lista, modo} de um pavimento
 function numeracaoVigas(cod) {
-  const forma = itensDoNivel(cod).find(i => i.tipo === 'FORMA');
+  // a planta de forma pode vir num arquivo próprio ou na mesma folha das vigas (forma e vigas juntas)
+  const forma = itensDoNivel(cod).find(i => i.tipo === 'FORMA') || itensDoNivel(cod).find(i => (i._prims || []).some(p => p.k === 'text' && /^VIG_REF_VIGAS$/i.test(p.lay || '')));
   const todas = forma ? vigasDaForma(forma) : [], fora = vigasExcluidas(cod), ficam = todas.filter(v => !fora.has(v.nome));
   const cfg = (ST.renum || {})[cod] || {}, modo = cfg.modo || (fora.size ? 'auto' : 'original');
   let mapa = {};
@@ -4165,7 +4167,7 @@ function vigasNoGrupo(g, it) {
   const muda = Object.entries(N.mapa).some(([a, b]) => a !== b);
   if (!muda && !N.fora.size) return g;
   let prims = g.prims;
-  if (N.fora.size && it.tipo === 'FORMA') {
+  if (N.fora.size) {
     const tirar = new Set();
     for (const v of N.lista.filter(v_ => N.fora.has(v_.nome))) {
       tirar.add(v.txt);
@@ -4189,10 +4191,10 @@ function painelComNomes(q, it) { if (!q || !it) return q; const N = numeracaoVig
   return Object.entries(N.mapa).some(([a, b]) => a !== b) ? {...q, prims: q.prims.map(p => (p.k === 'text' ? {...p, s: trocaNomesVigas(p.s, N.mapa)} : p))} : q; }
 function renderNumeracao() {
   const box = $('#oNum'); if (!box) return;
-  const cods = [...new Set(OBRA.itens.filter(i => i.tipo === 'FORMA' && i.nivel).map(i => i.nivel.codigo))];
+  const cods = [...new Set(OBRA.itens.filter(i => (i.tipo === 'FORMA' || i.tipo === 'VIGAS') && i.nivel).map(i => i.nivel.codigo))];
   const blocos = cods.map(cod => {
     const N = numeracaoVigas(cod); if (!N.lista.length) return '';
-    const nome = (OBRA.itens.find(i => i.tipo === 'FORMA' && i.nivel && i.nivel.codigo === cod).nivel || {}).nome || cod;
+    const nome = (OBRA.itens.find(i => i.nivel && i.nivel.codigo === cod).nivel || {}).nome || cod;
     const novos = Object.values(N.mapa), dup = new Set(novos.filter((v, i) => novos.indexOf(v) !== i));
     const linhas = N.lista.map(v => N.fora.has(v.nome) ? `<tr class="off"><td>${v.nome}</td><td colspan="2" class="mut">excluída</td></tr>`
       : `<tr><td>${v.nome}</td><td><input data-cod="${esc(cod)}" data-v="${v.nome}" value="${N.mapa[v.nome]}" size="5" ${dup.has(N.mapa[v.nome]) ? 'style="border-color:var(--err)"' : ''}></td><td class="mut">${v.hor ? 'horizontal' : 'vertical'}</td></tr>`).join('');
@@ -4205,13 +4207,13 @@ function renderNumeracao() {
 }
 // botão "Renumerar vigas": todos os pavimentos que têm planta de forma, no padrão
 function renumeraTodas() {
-  const cods = [...new Set(OBRA.itens.filter(i => i.tipo === 'FORMA' && i.nivel).map(i => i.nivel.codigo))];
+  const cods = [...new Set(OBRA.itens.filter(i => (i.tipo === 'FORMA' || i.tipo === 'VIGAS') && i.nivel).map(i => i.nivel.codigo))];
   const comVigas = cods.filter(c => numeracaoVigas(c).lista.length);
   if (!comVigas.length) { $('#wsLabel').textContent = 'Nenhuma planta de forma com nomes de vigas para renumerar. Arraste os DWG de forma da obra.'; return; }
   ST.renum ??= {}; for (const c of comVigas) ST.renum[c] = {modo: 'auto'};
   save(); _cacheConj.clear();
   const res = comVigas.map(c => { const N = numeracaoVigas(c), n = Object.entries(N.mapa).filter(([a, b]) => a !== b).length;
-    const nome = (OBRA.itens.find(i => i.tipo === 'FORMA' && i.nivel && i.nivel.codigo === c).nivel || {}).nome || c;
+    const nome = (OBRA.itens.find(i => i.nivel && i.nivel.codigo === c).nivel || {}).nome || c;
     return `${nome}: ${n ? n + ' viga(s) com número novo' : 'já estava no padrão'}`; });
   if ($('#obra').classList.contains('on') || !$('#oVer').hidden) { renderObra(); if (!$('#oVer').hidden) { if (verTodas) verTodasFolhas(); else verFolhaN(verIdx); } }
   else { vaiPara('obra'); verTodasFolhas(); }
