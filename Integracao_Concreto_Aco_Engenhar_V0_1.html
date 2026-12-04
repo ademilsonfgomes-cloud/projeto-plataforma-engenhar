@@ -1382,6 +1382,14 @@ function genSteel(G){
     let FD=null;{const f=G.tFrente||'auto';if(f!=='auto')FD={'+x':[1,0],'-x':[-1,0],'+y':[0,1],'-y':[0,-1]}[f]||null;
       else{const sb=els.filter(e=>e.cat==='Viga'&&isSteelEl(e)&&Math.abs(e.bb.z1-zs)<80);if(sb.length&&sup.length){const px=sup.map(c=>ctr(c)[0]),py=sup.map(c=>ctr(c)[1]),bx0=Math.min(...sb.map(e=>e.bb.x0)),bx1=Math.max(...sb.map(e=>e.bb.x1)),by0=Math.min(...sb.map(e=>e.bb.y0)),by1=Math.max(...sb.map(e=>e.bb.y1));
         const ov=[[bx1-Math.max(...px),[1,0]],[Math.min(...px)-bx0,[-1,0]],[by1-Math.max(...py),[0,1]],[Math.min(...py)-by0,[0,-1]]].sort((p,q)=>q[0]-p[0])[0];if(ov[0]>500){FD=ov[1];out.frente={dir:FD,over:ov[0]};}}}}
+    if(G.onlySteel&&!MAN&&sideA.length&&sideB.length){const fB=FD?(spanX?FD[0]:FD[1])>0:sideB.length>=sideA.length,front=fB?sideB:sideA,back=fB?sideA:sideB,uBk=back.reduce((a,c)=>a+U(ctr(c)),0)/back.length;
+      pairs.length=0;out.trussBeams=new Set();
+      front.forEach(f=>{const v=Vv(ctr(f)),bp=back.find(c=>Math.abs(Vv(ctr(c))-v)<300);let a=bp;
+        if(!a){const bm=below(uBk,v);const p=P3(uBk,v,zs);a={name:bm?`viga ${bm.name.split(' (')[0]}`:'apoio sem viga',bb:{x0:p[0],x1:p[0],y0:p[1],y1:p[1],z0:zs,z1:zs},fake:1,onBeam:bm||null};if(bm)out.trussBeams.add(bm.id);else out.warns.push(`Tesoura no pilar ${f.name.split(' (')[0]}: não há pilar nem viga na linha de trás para apoiar a outra ponta.`);}
+        pairs.push(fB?[a,f]:[f,a]);});
+      // pilar do meio sob uma tesoura
+      sup.filter(c=>!front.includes(c)&&!back.includes(c)).forEach(c=>{const v=Vv(ctr(c));if(front.some(f=>Math.abs(Vv(ctr(f))-v)<300))out.warns.push(`O pilar ${c.name.split(' (')[0]} fica embaixo de uma tesoura, no meio do vão: deixar o topo dele 5 cm abaixo do banzo inferior (não apoia a tesoura) ou prever chapa de apoio intermediário.`);});
+      out.notes.push(`Cobertura sobre a parte metálica: ${pairs.length} tesouras paralelas, uma em cada pilar da frente; na linha de trás apoiadas no pilar alinhado ou na viga W dessa linha (${out.trussBeams.size} viga(s) mantida(s) para isso).`);}
     pairs.forEach((pr,pj)=>{let [a,b]=pr;if(FD&&!pr.manT&&pr.manT!==0){const A0=ctr(a),B0=ctr(b);if((B0[0]-A0[0])*FD[0]+(B0[1]-A0[1])*FD[1]<0)[a,b]=[b,a];}const pp=pr.manP||{},i=(pp.incl!=null?+pp.incl:G.incl)/100,h0=(pp.h0!=null?+pp.h0:G.h0)*1000;const ov=OV.t[pj]||{};
       if(ov.off){out.edits.push(`tesoura do par de pilares ${a.name.split(' ')[0]}–${b.name.split(' ')[0]} removida`);return;}
       const j=out.trusses.length,dv=+ov.dv||0;if(dv)out.edits.push(`tesoura ${j+1} deslocada ${dv>0?'+':''}${nf0.format(dv)} mm ao longo da obra`);
@@ -2539,8 +2547,9 @@ function ewBuild(G){const M=MODELS.est;if(!M||M.novo)return null;const st=M.els.
     concP.forEach(c=>{if(c.bb.z0>z-100||c.bb.z1<z-400)return;const q=proj([(c.bb.x0+c.bb.x1)/2,(c.bb.y0+c.bb.y1)/2],a,u,L),hw=Math.max(c.bb.x1-c.bb.x0,c.bb.y1-c.bb.y0)/2;if(q.d<hw+60&&q.t>300&&q.t<L-300&&!cuts.some(t=>Math.abs(t-q.t)<300))cuts.push(q.t);});
     cuts.sort((p,q)=>p-q);for(let k=0;k<cuts.length-1;k++){const t0=cuts[k],t1=cuts[k+1];const nmS=nm(e)+(cuts.length>2?String.fromCharCode(97+k):''),Po=(OVR.ewp||{})[nmS],PS=Po&&EW_CAT.find(q=>q.label===Po)||P;out.spans.push({el:e,nm:nmS,P:PS,P0:P,z,u,a:[a[0]+u[0]*t0,a[1]+u[1]*t0],b:[a[0]+u[0]*t1,a[1]+u[1]*t1],L:t1-t0,pl:[],ends:[]});}});
   const lvTop=out.levels[out.levels.length-1],noTop=!!(I.noTop&&lvTop&&lvTop.roof);out.noTop=noTop;
-  if(noTop){out.removed=out.spans.filter(sp=>Math.round(sp.z/10)*10===lvTop.z);out.spans=out.spans.filter(sp=>Math.round(sp.z/10)*10!==lvTop.z);lvTop.removed=new Set(out.removed.map(sp=>sp.el)).size;}
-  B.forEach(e=>{if(e.mesh)e.mesh.visible=!(noTop&&Math.round(e.bb.z1/10)*10===lvTop.z);});
+  const keepB=(STEEL&&STEEL.trussBeams)||new Set(),gone=sp=>Math.round(sp.z/10)*10===lvTop.z&&!keepB.has(sp.el.id);
+  if(noTop){out.removed=out.spans.filter(gone);out.spans=out.spans.filter(sp=>!gone(sp));lvTop.removed=new Set(out.removed.map(sp=>sp.el)).size;lvTop.kept=keepB.size;}
+  B.forEach(e=>{if(e.mesh)e.mesh.visible=!(noTop&&Math.round(e.bb.z1/10)*10===lvTop.z&&!keepB.has(e.id));});
   // apoio de cada ponta: pilar W (mesa ou alma), viga W, concreto
   const segD=(p,s)=>{const ab=[s.b[0]-s.a[0],s.b[1]-s.a[1]],t=Math.max(0,Math.min(1,((p[0]-s.a[0])*ab[0]+(p[1]-s.a[1])*ab[1])/(s.L*s.L)));return {d:Math.hypot(p[0]-s.a[0]-t*ab[0],p[1]-s.a[1]-t*ab[1]),t:t*s.L};};
   out.spans.forEach(sp=>{[[sp.a,1],[sp.b,-1]].forEach(([p,g])=>{const dir=[sp.u[0]*g,sp.u[1]*g];// dir: do apoio para dentro do vão
@@ -2584,7 +2593,9 @@ function ewBuild(G){const M=MODELS.est;if(!M||M.novo)return null;const st=M.els.
     if(sp.cant){const ci=sp.ends.findIndex(e=>e.k==='LP'||e.k==='LA');let R=wd*L,M=wd*L*L/2;sp.pl.forEach(f=>{const arm=(ci===0?f.t:sp.L-f.t)/1000;R+=f.P;M+=f.P*arm;});return {Ra:ci===0?R:0,Rb:ci===0?0:R,M,V:R,wd,ci};}
     let Ra=wd*L/2,Rb=wd*L/2,Ma=wd*L*L/8;
     sp.pl.forEach(f=>{const a=f.t/1000,b=L-a;Ra+=f.P*b/L;Rb+=f.P*a/L;Ma+=f.P*a*b/L;});return {Ra,Rb,M:Ma,V:Math.max(Ra,Rb),wd};};
-  for(let it=0;it<6;it++){const nx=new Map(out.spans.map(o=>[o,[]]));out.spans.forEach(sp=>sp.ends.forEach((e,k)=>{if(e.k!=='LV')return;const r=reac(sp);nx.get(e.sb).push({t:e.t,P:k?r.Rb:r.Ra,from:sp.nm,Pk:(k?r.Rb:r.Ra)/1.43});}));out.spans.forEach(o=>o.pl=nx.get(o));}
+  if(STEEL&&STEEL.trusses&&keepB.size){const T=STEEL.trusses.filter(t=>!t.mestra);T.forEach((t,j)=>{const nb=[T[j-1],T[j+1]].filter(Boolean).map(o=>{const p=t.at(0,0),q=o.at(0,0);return Math.hypot(p[0]-q[0],p[1]-q[1])/2000;}),bw=nb.reduce((a,v)=>a+v,0)||3,Rd=(1.4*I.gR+1.5*I.qR)*((t.L+(t.ab||0))/2000)*bw;
+      [t.at(0,0),t.at(t.L,0)].forEach(p=>{const sp=out.spans.find(o=>keepB.has(o.el.id)&&segD(p,o).d<o.P.w/2+200);if(sp)(sp.plR=sp.plR||[]).push({t:segD(p,sp).t,P:Rd,Pk:Rd/1.43,from:t.tname||'TS'});});});}
+  for(let it=0;it<6;it++){const nx=new Map(out.spans.map(o=>[o,[...(o.plR||[])]]));out.spans.forEach(sp=>sp.ends.forEach((e,k)=>{if(e.k!=='LV')return;const r=reac(sp);nx.get(e.sb).push({t:e.t,P:k?r.Rb:r.Ra,from:sp.nm,Pk:(k?r.Rb:r.Ra)/1.43});}));out.spans.forEach(o=>o.pl=nx.get(o));}
   out.spans.forEach(sp=>{const r=reac(sp),L=sp.L/1000,P=sp.P,lv=out.levels.find(l=>l.z===Math.round(sp.z/10)*10)||{};
     Object.assign(sp,r);const Lb=lv.roof?sp.L/10:0,Mrd=wMrd(P,Lb)/100,Vrd=.6*EW_FY*(P.h/10)*(P.tw/10)/1.1;
     const EI=EW_E*P.Ix*1e-4*10,wk=sp.g+sp.q;let dl=sp.cant?wk*L**4/(8*EI)*1000:5*wk*L**4/(384*EI)*1000;sp.pl.forEach(f=>{dl+=(sp.cant?f.Pk*L**3/(3*EI):f.Pk*L**3/(48*EI))*1000;});
@@ -2635,11 +2646,11 @@ function ewBuild(G){const M=MODELS.est;if(!M||M.novo)return null;const st=M.els.
   {const em=new Map();out.splices.forEach(s=>{const k=`${s.P.label}|${s.Pa.label}`;if(!em.has(k))em.set(k,{mark:'EP'+(em.size+1),rep:s,list:[]});em.get(k).list.push(s);s.mark=em.get(k).mark;});out.spliceTypes=[...em.values()];}
   out.ties=[];out.tieTypes=[];if(noTop){const zc=Math.max(...out.cols.map(q=>q.z1)),top=out.cols.filter(c=>Math.abs(c.z1-zc)<60),lines=[];
     top.forEach(c=>{let l=lines.find(l=>Math.abs(l.x-c.x)<300);if(!l){l={x:c.x,cs:[]};lines.push(l);}l.cs.push(c);});
-    lines.forEach(l=>{l.cs.sort((a,b)=>a.y-b.y);for(let k=0;k<l.cs.length-1;k++){const a=l.cs[k],b=l.cs[k+1],L=Math.hypot(b.x-a.x,b.y-a.y);if(L<9000)out.ties.push({a,b,L});}});
+    lines.forEach(l=>{l.cs.sort((a,b)=>a.y-b.y);for(let k=0;k<l.cs.length-1;k++){const a=l.cs[k],b=l.cs[k+1],L=Math.hypot(b.x-a.x,b.y-a.y),m=[(a.x+b.x)/2,(a.y+b.y)/2];if(L<9000&&!out.spans.some(o=>Math.round(o.z/10)*10===lvTop.z&&segD(m,o).d<300))out.ties.push({a,b,L});}});
     const cand=['Ue100x2.65','Ue127x2.65','Ue150x2.65','Ue150x3.00','Ue200x2.65','Ue200x3.00'].map(k=>STP[k]).filter(Boolean);
     out.ties.forEach(t=>{t.P=cand.find(P=>t.L/10/ueProps(P).ry<=200)||cand[cand.length-1];t.len=Math.round((t.L-t.a.P.h/2-t.b.P.h/2-20)/5)*5;});
     const tm=new Map();out.ties.forEach(t=>{const k=`${t.P.label}|${t.len}`;if(!tm.has(k))tm.set(k,{mark:'TT'+(tm.size+1),P:t.P,len:t.len,list:[]});tm.get(k).list.push(t);t.mark=tm.get(k).mark;});out.tieTypes=[...tm.values()];
-    out.notes.push(`Último nível (+${m2(lvTop.z)}): as ${lvTop.removed} vigas W do IFC foram retiradas; cobertura em perfis leves (tesouras em U, terças Ue) apoiada no topo dos pilares W, com ${out.ties.length} travamentos TT em perfil enrijecido (${[...new Set(out.ties.map(t=>t.P.label))].join(', ')}) ligando os pilares de cada alinhamento. Alvenaria de fechamento terminando em cinta de concreto (canaleta) no topo.`);}
+    out.notes.push(`Último nível (+${m2(lvTop.z)}): ${lvTop.removed} vigas W do IFC retiradas${lvTop.kept?` e ${lvTop.kept} mantida(s) na linha de trás para apoiar as tesouras`:''}; cobertura em perfis leves (tesouras em U, terças Ue) apoiada no topo dos pilares W, com ${out.ties.length} travamentos TT em perfil enrijecido (${[...new Set(out.ties.map(t=>t.P.label))].join(', ')}) ligando os pilares de cada alinhamento. Alvenaria de fechamento terminando em cinta de concreto (canaleta) no topo.`);}
   // marcas de fabricação: vigas e pilares iguais (perfil, comprimento, pontas)
   const cut=sp=>Math.round((sp.L-sp.ends.reduce((a,e)=>a+(e.k==='LP'||e.k==='LR'&&e.c?(e.c.P.h/2+(e.k==='LR'?e.conn.tp:10)):e.k==='LA'?e.c.P.tw/2+10:e.k==='LV'?e.sb.P.tw/2+10:e.k==='PT'?0:20),0))/5)*5;
   {const vm=new Map();out.spans.forEach(sp=>{sp.cut=cut(sp);const k=`${sp.P.label}|${sp.cut}|${sp.ends.map(e=>e.conn&&e.conn.mark).sort().join(',')}`;if(!vm.has(k))vm.set(k,{mark:'VM'+(vm.size+1),P:sp.P,len:sp.cut,list:[]});vm.get(k).list.push(sp);sp.mark=vm.get(k).mark;});out.beamTypes=[...vm.values()];}
