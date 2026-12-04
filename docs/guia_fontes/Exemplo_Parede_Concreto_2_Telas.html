@@ -43,10 +43,10 @@ L(30,64,1770,64,K,1.2);
   // aterro (oculta) — vermelha tracejada, levemente deslocada
   R(x0+5,y0+5,x1-x0-10,y1-y0-10,RED,'none',1.1,{'stroke-dasharray':'7 4'});L(x0+5,y0+5,x1-5,y1-5,RED,.9,{'stroke-dasharray':'7 4'});
   // faixas de grampos (30 cm) junto a pilares, VB e VT
-  const g=30*sc/100;for(const [xa,xb] of [[X(k*250)+10,X(k*250)+10+g],[X((k+1)*250)-10-g,X((k+1)*250)-10]])R(xa,yPanTop,xb-xa,pan,ORG,ORG,0,{'fill-opacity':.13});
-  R(X(k*250)+10,yVB-g,250-20,g,ORG,ORG,0,{'fill-opacity':.13});R(X(k*250)+10,yPanTop,250-20,g,ORG,ORG,0,{'fill-opacity':.13});
-  T((x0+x1)/2,(y0+y1)/2-6,'Q159 — FACE EXTERNA',10,BLUE,{'text-anchor':'middle','font-weight':'bold'});
-  T((x0+x1)/2,(y0+y1)/2+10,'Q246 — FACE DO ATERRO (oculta)',10,RED,{'text-anchor':'middle','font-weight':'bold'});
+  const g=60*sc/100,gv=30*sc/100;for(const [xa,xb] of [[X(k*250)+10,X(k*250)+10+g],[X((k+1)*250)-10-g,X((k+1)*250)-10]])R(xa,yPanTop,xb-xa,pan,ORG,ORG,0,{'fill-opacity':.13});
+  R(X(k*250)+10,yVB-gv,250-20,gv,ORG,ORG,0,{'fill-opacity':.13});R(X(k*250)+10,yPanTop,250-20,gv,ORG,ORG,0,{'fill-opacity':.13});
+  T((x0+x1)/2,(y0+y1)/2-6,'Q196 — FACE EXTERNA',10,BLUE,{'text-anchor':'middle','font-weight':'bold'});
+  T((x0+x1)/2,(y0+y1)/2+10,'Q196 — FACE DO ATERRO (oculta)',10,RED,{'text-anchor':'middle','font-weight':'bold'});
   T((x0+x1)/2,(y0+y1)/2+24,'1 peça por face · 2,26 × 2,36 m',9,K,{'text-anchor':'middle'});}
  // corte A-A marcador
  const xa=X(375);L(xa,yTop-18,xa,yTop-4,K,1.4);L(xa,yVBb+4,xa,yVBb+18,K,1.4);T(xa+4,yTop-10,'A',12,K,{'font-weight':'bold'});T(xa+4,yVBb+30,'A',12,K,{'font-weight':'bold'});
@@ -60,7 +60,7 @@ L(30,64,1770,64,K,1.2);
  // legenda
  const lx=X(0),ly=yVBb+175;R(lx,ly,16,10,BLUE,'none',1.3);T(lx+22,ly+9,'tela da face externa (vista)',10);
  R(lx+200,ly,16,10,RED,'none',1.1,{'stroke-dasharray':'5 3'});T(lx+222,ly+9,'tela da face do aterro (oculta)',10);
- R(lx+420,ly,16,10,ORG,ORG,0,{'fill-opacity':.25});T(lx+442,ly+9,'faixa de grampos Ø6,3 c/10 (30 cm)',10);
+ R(lx+420,ly,16,10,ORG,ORG,0,{'fill-opacity':.25});T(lx+442,ly+9,'grampos Ø6,3 c/10: 60 cm nos pilares, 30 cm na VB e na VT',10);
  T(lx,ly+28,'Terreno da face externa no topo da VB; aterro até o topo da parede.',10,GR);
 }
 
@@ -101,8 +101,8 @@ L(30,64,1770,64,K,1.2);
  dimH(xl,xr,yT-14,'20',yT);dimH(xl,xa,yVBb+22,'3',yVBb);dimH(xe,xr,yVBb+22,'3',yVBb);
  dimV(yVB-30*sc,yVB,xr+150,'30');dimV(yTb,yTb+30*sc,xr+150,'30');
  // chamadas
- lead(xa,yBrk2+30,xl-110,yBrk2+20,'TELA Q246 (Ø5,6 c/10)\nFACE DO ATERRO',RED,'end',10.5);
- lead(xe,yBrk2+70,xr+60,yBrk2+70,'TELA Q159 (Ø4,5 c/10)\nFACE EXTERNA',BLUE,'start',10.5);
+ lead(xa,yBrk2+30,xl-110,yBrk2+20,'TELA Q196 (Ø5,0 c/10)\nFACE DO ATERRO',RED,'end',10.5);
+ lead(xe,yBrk2+70,xr+60,yBrk2+70,'TELA Q196 (Ø5,0 c/10)\nFACE EXTERNA',BLUE,'start',10.5);
  lead(X(14.6),yVB-25*sc,xr+60,yVB-100,'GRAMPO "U" Ø6,3 c/10 (CA-50)\nDEIXADO NA VB · TRANSPASSE 30 cm\nCOM AS DUAS TELAS',ORG,'start',10);
  lead(X(14.6),yTb+20*sc,xr+60,yTb+52,'GRAMPO "U" Ø6,3 c/10 (CA-50)\nANCORADO NA VT · TRANSPASSE 30 cm',ORG,'start',10);
  lead(xl+2,yBrk2+60,xl-110,yBrk2+125,'ESPAÇADOR PLÁSTICO 3 cm\n(4 un/m² por face)','#2a8a4a','end',10);
@@ -127,14 +127,14 @@ L(30,64,1770,64,K,1.2);
  for(const [y,c] of [[ya,RED],[ye,BLUE]]){L(px-ext,y,px-2*sc,y,c,2);L(px+pw+2*sc,y,px+pw+ext,y,c,2);
   for(let x=px-2*sc-4;x>px-ext;x-=10*sc)C(x,y,2.1,c,c);for(let x=px+pw+2*sc+4;x<px+pw+ext;x+=10*sc)C(x,y,2.1,c,c)}
  // grampos U horizontais: laço dentro do pilar, pernas 30 cm em cada parede
- const gl=30*sc,yi=y0+5.2*sc,yo=y0+wt-5.2*sc;
+ const gl=60*sc,yi=y0+5.2*sc,yo=y0+wt-5.2*sc;
  Pth(`M${px-gl} ${yi} H${px+pw-5*sc} A 6 6 0 0 1 ${px+pw-5*sc+6} ${yi+6} V${yo-6} A 6 6 0 0 1 ${px+pw-5*sc} ${yo} H${px-gl}`,ORG,2.2);
  Pth(`M${px+pw+gl} ${yi+4} H${px+5*sc} A 6 6 0 0 0 ${px+5*sc-6} ${yi+10} V${yo-10} A 6 6 0 0 0 ${px+5*sc} ${yo-4} H${px+pw+gl}`,ORG,2.2,'none',{'stroke-dasharray':'9 3'});
- dimH(px-gl,px,y0+ph+40,'30');dimH(px+pw,px+pw+gl,y0+ph+40,'30');dimH(px,px+pw,y0+ph+40,'20');
+ dimH(px-gl,px,y0+ph+40,'60');dimH(px+pw,px+pw+gl,y0+ph+40,'60');dimH(px,px+pw,y0+ph+40,'20');
  dimV(y0,y0+wt,px-ext-12,'20');
- lead(px-120,ya,px-ext,y0-62,'TELA Q246 — FACE DO ATERRO',RED,'start',10.5);
- lead(px+pw+150,ye,px+pw+60,y0+wt+80,'TELA Q159 — FACE EXTERNA',BLUE,'start',10.5);
- lead(px-gl+20,yi,px-ext,y0+ph+66,'GRAMPOS "U" Ø6,3 c/10 (CA-50) DEIXADOS NO PILAR\n(UM PARA CADA LADO) · LAÇO ABRAÇANDO AS BARRAS\nDO PILAR · PERNAS COM 30 cm DE TRANSPASSE',ORG,'start',10);
+ lead(px-120,ya,px-ext,y0-62,'TELA Q196 — FACE DO ATERRO',RED,'start',10.5);
+ lead(px+pw+150,ye,px+pw+60,y0+wt+80,'TELA Q196 — FACE EXTERNA',BLUE,'start',10.5);
+ lead(px-gl+20,yi,px-ext,y0+ph+66,'GRAMPOS "U" Ø6,3 c/10 (CA-50) DEIXADOS NO PILAR\n(UM PARA CADA LADO) · LAÇO ABRAÇANDO AS BARRAS\nDO PILAR · PERNAS DE 60 cm (REGIÃO JUNTO AO PILAR\n+ TRANSPASSE COM A TELA)',ORG,'start',10);
  T(px-ext,y0+ph+130,'As telas terminam a 2 cm da face do pilar; a continuidade com o pilar é feita pelos grampos.',10,GR);
  T(px-ext,y0+ph+144,'Pilar de extremidade: só o grampo do lado da parede. Se pilar e parede forem concretados juntos, os grampos podem ser colocados com a tela.',10,GR);
 }
@@ -145,17 +145,17 @@ L(30,64,1770,64,K,1.2);
  const ya=y0+3.3*sc,ye=y0+t-3.3*sc;L(ox,ya,ox+w,ya,RED,2);L(ox,ye,ox+w,ye,BLUE,2);
  for(let x=ox+15;x<ox+w;x+=10*sc){C(x,ya,2.3,RED,RED);C(x,ye,2.1,BLUE,BLUE)}
  dimH(ox+15,ox+15+30,y0+t+20,'10');T(ox+80,y0+t+24,'(malha 10×10 cm nas duas telas)',10,GR);
- dimV(y0,ya,ox-14,'3');dimV(ye,y0+t,ox-14,'3');dimV(ya,ye,ox-30,'13,4');
+ dimV(y0,ya,ox-14,'3');dimV(ye,y0+t,ox-14,'3');dimV(ya,ye,ox-30,'13');
  T(ox,y0-12,'FACE DO ATERRO',10,RED,{'font-weight':'bold'});T(ox,y0+t+50,'FACE EXTERNA',10,BLUE,{'font-weight':'bold'});
 }
 
 // ===== E) QUADRO + NOTAS
 {const ox=1180,oy=960;title(ox,oy-60,'QUADRO DE TELAS — EXEMPLO (1 VÃO 2,50 × 2,40 m)','telas soldadas CA-60 · painel padrão 2,45 × 6,00 m');
- const cols=[['TELA',70],['FACE',110],['FIO / MALHA',110],['kg/m²',55],['PEÇA (m)',85],['kg',60]],rows=[['Q246','ATERRO','Ø5,6 · 10×10','3,91','2,26 × 2,36','20,9'],['Q159','EXTERNA','Ø4,5 · 10×10','2,52','2,26 × 2,36','13,4']];
+ const cols=[['TELA',70],['FACE',110],['FIO / MALHA',110],['kg/m²',55],['PEÇA (m)',85],['kg',60]],rows=[['Q196','ATERRO','Ø5,0 · 10×10','3,11','2,26 × 2,36','16,6'],['Q196','EXTERNA','Ø5,0 · 10×10','3,11','2,26 × 2,36','16,6']];
  let x=ox,y=oy-30;R(ox,y,cols.reduce((s,c)=>s+c[1],0),22,K,'#e8eef3',1);cols.forEach(([h,cw])=>{T(x+6,y+15,h,10,K,{'font-weight':'bold'});x+=cw});
  rows.forEach((r,i)=>{x=ox;y+=22;R(ox,y,cols.reduce((s,c)=>s+c[1],0),22,K,'none',.8);r.forEach((v,j)=>{T(x+6,y+15,v,10,j===0?(i?BLUE:RED):K,{'font-weight':j===0?'bold':'normal'});x+=cols[j][1]})});
  y+=22;R(ox,y,cols.reduce((s,c)=>s+c[1],0),22,K,'none',.8);T(ox+6,y+15,'Grampos "U" Ø6,3 c/10 (CA-50): pilares, VB e VT — na relação de aço',10,ORG);
- const notes=['NOTAS','1. Parede de concreto armado e = 20 cm, fck 25 MPa, travada nos pilares, na VB e na VT.','2. Telas soldadas CA-60 (NBR 7481): Q246 na face do aterro e Q159 na face externa.','   Atendem ao cálculo e à armadura mínima da NBR 6118 (17.3.5.2.1) para e = 20 cm.','3. Cobrimento de 3,0 cm nas duas faces (concreto em contato com o solo, CAA II).','4. Ligação com pilares, VB e VT por grampos "U" Ø6,3 c/10 com 30 cm de transpasse.','5. Emenda entre telas, quando necessária: transpasse mínimo de 30 cm.','6. Espaçadores plásticos de 3 cm (4 un/m² por face); distanciador em "S" entre as telas.','7. Impermeabilização e dreno na face do aterro conforme detalhe padrão.','8. Pilares, vigas e fundações: ver projeto específico.'];
+ const notes=['NOTAS','1. Parede de concreto armado e = 20 cm, fck 25 MPa, travada nos pilares, na VB e na VT.','2. Telas soldadas CA-60 (NBR 7481): Q196 (Ø5,0 c/10×10) nas duas faces.','   Placa entre pilares (vão 2,60 m) apoiada na VB e na VT: atende até ≈ 3,30 m de painel.','3. Cobrimento de 3,0 cm nas duas faces (concreto em contato com o solo, CAA II).','4. Grampos "U" Ø6,3 c/10 (CA-50): pernas de 60 cm nos pilares (resistem junto ao pilar,','   face do aterro) e de 30 cm na VB e na VT.','5. Emenda entre telas, quando necessária: transpasse mínimo de 30 cm.','6. Espaçadores plásticos de 3 cm (4 un/m² por face); distanciador em "S" entre as telas.','7. Impermeabilização e dreno na face do aterro conforme detalhe padrão.','8. Pilares, vigas e fundações: ver projeto específico.'];
  notes.forEach((n,i)=>T(ox,y+52+i*16,n,i?10.5:12,K,{'font-weight':i?'normal':'bold'}));
 }
 </script></body></html>
