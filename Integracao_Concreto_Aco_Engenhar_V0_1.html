@@ -1352,6 +1352,8 @@ function genSteel(G){
     zs=lv[0];if(lv[1]!=null&&lv[0]-lv[1]<2000)zs=lv[1];zsFrom='topo mais comum dos pilares';}
   if(!zs){out.warns.push('Não encontrei a cota de apoio da cobertura. Informe a cota no painel.');return out;}
   out.zs=zs;out.zsFrom=zsFrom;
+  // cota digitada ou do pavimento: se há pilares metálicos (aço do IFC) terminando nela, as tesouras vão só neles (paralelas), como na cota automática
+  if(!G.onlySteel&&cols.filter(c=>isSteelEl(c)&&Math.abs(c.bb.z1-zs)<40).length>=4)G.onlySteel=true;
   const sup=cols.filter(c=>Math.abs(c.bb.z1-zs)<40&&(!G.onlySteel||isSteelEl(c)));
   if(sup.length<4){out.warns.push(`Encontrei só ${sup.length} pilares terminando na cota ${m2(zs)} m. Confira a cota de apoio.`);return out;}
   const xs=sup.map(c=>ctr(c)[0]),ys=sup.map(c=>ctr(c)[1]);
