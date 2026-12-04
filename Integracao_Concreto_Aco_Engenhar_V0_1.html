@@ -195,6 +195,7 @@ svg text{font-family:var(--f-disp);font-weight:500}
         <b>Arquivo do projeto (.engenhar.json)</b>
         <div class="st" id="stProj">Guarda o modelo (IFC ou galpão novo), todos os ajustes, as edições feitas no 3D e a arrumação das pranchas.</div>
         <div class="row"><button class="primary" type="button" id="bProjS">Salvar projeto</button><button type="button" id="bProjA">Abrir projeto</button></div>
+        <div class="row"><button type="button" id="bIfcAll">Exportar IFC (toda a estrutura metálica)</button><button type="button" id="bIfcCob">Exportar IFC (só a cobertura)</button></div>
         <input type="file" id="fProj" accept=".json,application/json" hidden>
       </div>
       <h2>Arquivos IFC</h2>
@@ -1862,12 +1863,14 @@ function readG(){const g={};for(const k of Object.keys(GP)){const el=document.ge
   g[k]=el.type==='checkbox'?el.checked:(typeof GP[k]==='number'?(parseFloat(String(el.value).replace(',','.'))||GP[k]):el.value);}return g;}
 // edições manuais (por modelo): tesouras deslocadas ou removidas, perfil de terça por linha
 let OVR={t:{},tc:{}};
-const ovrKey=()=>'eng-int-ovr:'+((MODELS.est&&MODELS.est.name)||'');
-function loadOVR(){OVR={t:{},tc:{}};try{const o=JSON.parse(localStorage.getItem(ovrKey())||'null');if(o&&o.t&&o.tc)OVR=o;}catch(e){}}
+// chave do modelo pelo conteúdo do IFC (vale mesmo se o arquivo for renomeado); o nome fica como reserva
+function modelId(){const M=MODELS.est;if(!M)return '';if(M.src){if(M._hid&&M._hsrc===M.src)return M._hid;let h=2166136261;const t=M.src,st=Math.max(1,Math.floor(t.length/200000));for(let i=0;i<t.length;i+=st){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}M._hsrc=t;M._hid='h'+h.toString(36)+'_'+t.length;return M._hid;}return M.name||'';}
+const ovrKey=()=>'eng-int-ovr:'+modelId(),ovrKeyN=()=>'eng-int-ovr:'+((MODELS.est&&MODELS.est.name)||'');
+function loadOVR(){OVR={t:{},tc:{}};try{const o=JSON.parse(localStorage.getItem(ovrKey())||localStorage.getItem(ovrKeyN())||'null');if(o&&o.t&&o.tc)OVR=o;}catch(e){}}
 function saveOVR(){try{localStorage.setItem(ovrKey(),JSON.stringify(OVR));}catch(e){}}
 const nOVR=()=>Object.keys(OVR.t).length+Object.keys(OVR.tc).length;
 function editSteel(fn){fn();Object.keys(OVR.t).forEach(k=>{const o=OVR.t[k];if(!o.off&&!+o.dv)delete OVR.t[k];});saveOVR();selectSteel(null);runSteel();}
-function runSteel(){setTimeout(()=>{mqInfo();mqPlanBind();mqPlan();mqSchema();tsSchema();},0);const G=readG();G.ovr=OVR;STEEL=genSteel(G);STEEL.fdIfc=fdBuild();STEEL.ew=ewBuild(G);if(STEEL.ew){STEEL.notes.push(...STEEL.ew.notes);STEEL.warns.push(...STEEL.ew.warns);}{const b=$('#ewBox');if(b)b.hidden=!STEEL.ew;}{const bx=$('#fdBox');if(bx)bx.hidden=!MODELS.est||!!MODELS.est.novo;fdStatus();}
+function runSteel(){saveCfg();setTimeout(()=>{mqInfo();mqPlanBind();mqPlan();mqSchema();tsSchema();},0);const G=readG();G.ovr=OVR;STEEL=genSteel(G);STEEL.fdIfc=fdBuild();STEEL.ew=ewBuild(G);if(STEEL.ew){STEEL.notes.push(...STEEL.ew.notes);STEEL.warns.push(...STEEL.ew.warns);}{const b=$('#ewBox');if(b)b.hidden=!STEEL.ew;}{const bx=$('#fdBox');if(bx)bx.hidden=!MODELS.est||!!MODELS.est.novo;fdStatus();}
   if(STEEL.fdIfc){const Q=STEEL.fdIfc;STEEL.notes.push(`Fundações dos pilares (IFC): ${Q.list.length} lançadas (${Q.nIfc} reconhecidas no IFC, ${Q.list.length-Q.nIfc} propostas): ${Q.types.map(t=>`${t.name} ${t.count} un.`).join(', ')}; ${Q.vb.length} vigas baldrame do IFC na locação.`);}
   {const W=STEEL.wind||(MODELS.est?windQ(G,8000):null),el=$('#vtInfo');if(el)el.textContent=W?`Vk = ${nf1.format(W.Vk)} m/s · q = ${nf2.format(W.q)} kN/m² (S2 = ${(Math.round(W.S2*100)/100).toString().replace('.',',')} na altura da cumeeira)`:'';}if(STEEL.edits.length)STEEL.notes.unshift('Edições manuais: '+STEEL.edits.join('; ')+'.');detailSteel(STEEL,G);if(STEEL.det){STEEL.pre.push(...STEEL.det.pre);if(STEEL.det.notesUe)STEEL.notes.push(STEEL.det.notesUe);if(STEEL.det.fit)STEEL.notes.push(STEEL.det.fit);if(STEEL.det.notesShop)STEEL.notes.push(STEEL.det.notesShop);}renderSteel();renderSteelTables();renderSheet();ctxRender();}
 
@@ -3479,8 +3482,8 @@ const PLOT_NOTES=['Aço dos perfis formados a frio ZAR 250 ou CF-26 (NBR 6355); 
   'Prever travamentos provisórios durante a montagem até a fixação das terças e contraventamentos.',
   'Qualquer alteração deve ser aprovada pelo responsável técnico.'];
 let PLOT={format:'A1',orient:'landscape',bw:true,stamp:{...ENG_PLOT.DEFAULT},revs:[],logo:''},PLOT_LAST=null;
-const plotKey=()=>'eng-plot:'+((MODELS.est&&MODELS.est.name)||'');
-function loadPLOT(){try{const g=JSON.parse(localStorage.getItem('eng-plot-rt')||'{}'),o=JSON.parse(localStorage.getItem(plotKey())||'null');
+const plotKey=()=>'eng-plot:'+modelId(),plotKeyN=()=>'eng-plot:'+((MODELS.est&&MODELS.est.name)||'');
+function loadPLOT(){try{const g=JSON.parse(localStorage.getItem('eng-plot-rt')||'{}'),o=JSON.parse((localStorage.getItem(plotKey())||localStorage.getItem(plotKeyN()))||'null');
   PLOT={format:'A1',orient:'landscape',bw:true,stamp:{...ENG_PLOT.DEFAULT,responsible:g.responsible||'',crea:g.crea||'',date:new Date().toLocaleDateString('pt-BR')},revs:[],logo:g.logo||''};
   if(o){PLOT={...PLOT,...o,stamp:{...PLOT.stamp,...(o.stamp||{})}};}}catch(e){}plotForm();}
 function savePLOT(){try{localStorage.setItem(plotKey(),JSON.stringify({...PLOT,logo:undefined}));localStorage.setItem('eng-plot-rt',JSON.stringify({responsible:PLOT.stamp.responsible,crea:PLOT.stamp.crea,logo:PLOT.logo}));}catch(e){}}
@@ -3941,15 +3944,79 @@ function loadText(k,text,name,isExample,novo){
     try{const ifc=new IFC(text);if(!ifc.ents.size)throw new Error('vazio');
       if(k==='est'&&!isExample&&MODELS.est&&MODELS.est.example){ORIGIN=null;if(MODELS.arq&&MODELS.arq.example){scene.remove(MODELS.arq.group);MODELS.arq=null;}}
       if(k==='est'&&isExample)ORIGIN=null;
-      buildModel(k,ifc,name,isExample,novo);MODELS[k].src=novo?null:text;renderAll();if(k==='est'){loadOVR();loadPLOT();if(PEND){OVR=PEND.ovr||OVR;PLOT={...PLOT,...(PEND.plot||{}),logo:PLOT.logo};saveOVR();savePLOT();plotForm();PEND=null;}selectSteel(null);runSteel();}else if(STEEL)renderSteel();fit(false);}
+      buildModel(k,ifc,name,isExample,novo);MODELS[k].src=novo?null:text;renderAll();if(k==='est'){loadOVR();loadPLOT();if(PEND){OVR=PEND.ovr||OVR;PLOT={...PLOT,...(PEND.plot||{}),logo:PLOT.logo};saveOVR();savePLOT();plotForm();PEND=null;}else if(!isExample&&loadCfg())note('Configuração deste IFC recuperada (beiral, platibanda, cargas e opções da última vez).');selectSteel(null);runSteel();}else if(STEEL)renderSteel();fit(false);}
     catch(err){$('#msgs').innerHTML=`<div class="msg al">Não consegui ler “${esc(name)}”. Confira se é um arquivo IFC (texto STEP, extensão .ifc). Detalhe: ${esc(err.message)}</div>`;}
     finally{$('#loading').hidden=true;}},30);
 }
+// ---------- exportar IFC (IFC2X3) da estrutura metálica: cobertura, platibanda e estrutura W, com perfis reais
+function exportIFC(soCob){const S=STEEL;if(!S||!S.mem.length){note('Gere a estrutura metálica antes de exportar o IFC.');return;}
+  const L=[];let n=0;const E=t=>{L.push(`#${++n}=${t};`);return '#'+n;},q=v=>`'${String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"''").replace(/[^\x20-\x7e]/g,c=>{const h=c.codePointAt(0).toString(16).toUpperCase();return h.length<=4?'\\X2\\'+h.padStart(4,'0')+'\\X0\\':'';})}'`;
+  const f=v=>{const x=Math.round(v*1000)/1000;return Number.isInteger(x)?x+'.':String(x);},P3=p=>E(`IFCCARTESIANPOINT((${f(p[0])},${f(p[1])},${f(p[2])}))`),D3=d=>E(`IFCDIRECTION((${f(d[0])},${f(d[1])},${f(d[2])}))`);
+  const gid=()=>{const c='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';let s='';for(let i=0;i<22;i++)s+=c[i?Math.floor(Math.random()*64):Math.floor(Math.random()*4)];return q(s);};
+  const nome=((MODELS.est&&MODELS.est.name)||'projeto').replace(/\.ifc$/i,'');
+  const own=E(`IFCOWNERHISTORY(${E(`IFCPERSONANDORGANIZATION(${E(`IFCPERSON($,$,'Engenhar',$,$,$,$,$)`)},${E(`IFCORGANIZATION($,'Engenhar',$,$,$)`)},$)`)},${E(`IFCAPPLICATION(#2,'0.2','Engenhar Integracao Concreto-Aco','ENGENHAR')`)},$,.ADDED.,$,$,$,${Math.round(Date.now()/1000)})`);
+  const O=P3([0,0,0]),Zd=D3([0,0,1]),Xd=D3([1,0,0]),wcs=E(`IFCAXIS2PLACEMENT3D(${O},${Zd},${Xd})`);
+  const ctx=E(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${wcs},$)`);
+  const units=E(`IFCUNITASSIGNMENT((${E('IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.)')},${E('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)')},${E('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)')},${E('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)')}))`);
+  const proj=E(`IFCPROJECT(${gid()},${own},${q(nome)},'Estrutura metalica',$,$,$,(${ctx}),${units})`);
+  const lp=E(`IFCLOCALPLACEMENT($,${wcs})`),site=E(`IFCSITE(${gid()},${own},'Terreno',$,$,${lp},$,$,.ELEMENT.,$,$,$,$,$)`),bld=E(`IFCBUILDING(${gid()},${own},${q(nome)},$,$,${lp},$,$,.ELEMENT.,$,$,$)`);
+  E(`IFCRELAGGREGATES(${gid()},${own},$,$,${proj},(${site}))`);E(`IFCRELAGGREGATES(${gid()},${own},$,$,${site},(${bld}))`);
+  const stor={},storey=(nm,z)=>{const k=nm;if(!stor[k]){stor[k]={id:E(`IFCBUILDINGSTOREY(${gid()},${own},${q(nm)},$,$,${lp},$,$,.ELEMENT.,${f(z)})`),els:[]};}return stor[k];};
+  const mats={},mat=nm=>mats[nm]=mats[nm]||{id:E(`IFCMATERIAL(${q(nm)})`),els:[]};
+  const sty={},style=(k,rgb)=>sty[k]=sty[k]||E(`IFCPRESENTATIONSTYLEASSIGNMENT((${E(`IFCSURFACESTYLE(${q(k)},.BOTH.,(${E(`IFCSURFACESTYLERENDERING(${E(`IFCCOLOURRGB($,${rgb.map(f).join(',')})`)},0.,$,$,$,$,$,$,.NOTDEFINED.)`)}))`)}))`);
+  const prf={},profile=(P)=>{const k=P.key||P.label;if(prf[k])return prf[k];const nm=q(P.label||k),pos=E(`IFCAXIS2PLACEMENT2D(${E('IFCCARTESIANPOINT((0.,0.))')},$)`),lab=String(P.label||k);let id;
+    if(P.tw&&P.tf)id=E(`IFCISHAPEPROFILEDEF(.AREA.,${nm},${pos},${f(P.w||P.bf)},${f(P.h)},${f(P.tw)},${f(P.tf)},${P.r?f(P.r):'$'})`);
+    else if(/^Barra|ø/i.test(lab))id=E(`IFCCIRCLEPROFILEDEF(.AREA.,${nm},${pos},${f(Math.max(4,(P.w||10)/2))})`);
+    else if(/^2?\s*L/i.test(lab)){const t=/⅛/.test(lab)?3.2:/3\/16/.test(lab)?4.8:/¼/.test(lab)?6.35:(+(/x(\d+(?:\.\d+)?)$/.exec(k)||[])[1]||Math.max(3,(P.w||40)/12));id=E(`IFCLSHAPEPROFILEDEF(.AREA.,${nm},${pos},${f(P.h||P.w)},${f(P.w||P.h)},${f(t)},$,$,$,$,$)`);}
+    else if(/^CX|caixa|tubo/i.test(lab)||P.fam==='CX'){const t=P.t||2;id=E(`IFCRECTANGLEHOLLOWPROFILEDEF(.AREA.,${nm},${pos},${f(P.b||P.w)},${f(P.h)},${f(t)},$,$)`);}
+    else if(P.t&&(P.c||0)>0)id=E(`IFCCSHAPEPROFILEDEF(.AREA.,${nm},${pos},${f(P.h)},${f(P.b||P.w)},${f(P.t)},${f(P.c)},$,$)`);
+    else if(P.t){const d=Math.max(P.w||0,P.h||0),b=P.b||Math.min(P.w||0,P.h||0);id=E(`IFCUSHAPEPROFILEDEF(.AREA.,${nm},${pos},${f(d)},${f(b)},${f(P.t)},${f(P.t)},$,$,$,$)`);}
+    else id=E(`IFCRECTANGLEPROFILEDEF(.AREA.,${nm},${pos},${f(P.w||50)},${f(P.h||50)})`);
+    return prf[k]=id;};
+  const nrm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  // yHint: para onde vai a altura (alma) do perfil — no IFC a altura do perfil fica no eixo Y local
+  let cnt=0;const put=(cls,a,b,P,name,tag,typ,st,rgb,yHint)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],len=Math.hypot(...d);if(len<5||!P)return;const z=nrm(d),dt=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+    let y=yHint&&Math.abs(dt(z,nrm(yHint)))<.95?nrm(yHint):(Math.abs(z[2])>.95?[0,1,0]:[0,0,1]);y=nrm(y.map((v,k)=>v-dt(y,z)*z[k]));const x=nrm(cr(y,z));
+    const pl=E(`IFCLOCALPLACEMENT(${lp},${E(`IFCAXIS2PLACEMENT3D(${P3(a)},${D3(z)},${D3(x)})`)})`),solid=E(`IFCEXTRUDEDAREASOLID(${profile(P)},${wcs},${Zd},${f(len)})`);
+    E(`IFCSTYLEDITEM(${solid},(${style(typ,rgb)}),$)`);
+    const shp=E(`IFCPRODUCTDEFINITIONSHAPE($,$,(${E(`IFCSHAPEREPRESENTATION(${ctx},'Body','SweptSolid',(${solid}))`)}))`);
+    const el=E(`${cls}(${gid()},${own},${q(name)},${q(P.label)},${q(P.label)},${pl},${shp},${q(tag||'')})`);st.els.push(el);mat(P.H||P.tw?'ASTM A572 Gr.50 / A36 (laminado)':'ZAR 250 (perfil formado a frio)').els.push(el);cnt++;};
+  // cobertura (tesouras, terças, travamentos, platibanda)
+  const gp=t=>/^PL/.test(t)?['Platibanda',[.85,.45,.15]]:/^(TC|PT|TM)$/.test(t)?['Terças',[.25,.6,.3]]:/^(CC|LC|TB|CL|MF|EB|TV)$/.test(t)?['Travamentos',[.55,.55,.6]]:['Tesouras',[.2,.4,.8]];
+  const sC=storey(`Cobertura metalica +${m2(S.zs)}`,S.zs);
+  S.mem.forEach(m=>{const [g,rgb]=gp(m.type),vert=Math.abs(m.b[2]-m.a[2])>.95*Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1],m.b[2]-m.a[2]);
+    // como no 3D do programa: U das tesouras com a alma deitada (perpendicular ao plano da tesoura); montante da platibanda com a alma perpendicular à face
+    const tr=m.truss!=null&&S.trusses[m.truss],pn=tr?(()=>{const p0=tr.at(0,0),p1=tr.at(tr.L,0),u=nrm([p1[0]-p0[0],p1[1]-p0[1],0]);return [-u[1],u[0],0];})():null;
+    const fc=m.plat&&S.plat&&S.plat.faces.find(q=>q.nm===m.plat),yH=pn&&m.prof.t&&!(m.prof.c>0)?pn:m.type==='PLM'&&fc?[-fc.u[1],fc.u[0],0]:null;
+    put(vert&&/^PLM$/.test(m.type)?'IFCCOLUMN':/^(TC|PT|TM|PLT)$/.test(m.type)?'IFCBEAM':'IFCMEMBER',m.a,m.b,m.prof,`${m.mark||m.type} ${g.toLowerCase()}`,m.mark||m.type,g,sC,rgb,yH);});
+  // estrutura W (vigas e pilares) e travamentos do topo
+  const W=S.ew;if(W&&!soCob){const lv={};W.spans.forEach(sp=>{const k=Math.round(sp.z/10)*10,st=lv[k]=lv[k]||storey(`Nivel +${m2(k)}`,k),zc=sp.z-sp.P.h/2;
+      put('IFCBEAM',[sp.a[0],sp.a[1],zc],[sp.b[0],sp.b[1],zc],sp.P,`${sp.mark||'VM'} ${sp.nm}`,sp.mark,'Vigas W',st,[.6,.6,.62],[0,0,1]);});
+    W.cols.forEach(c=>{const k=Math.round(c.z0/10)*10,st=lv[k]=lv[k]||storey(`Nivel +${m2(k)}`,k);put('IFCCOLUMN',[c.x,c.y,c.z0],[c.x,c.y,c.z1],c.P,`${c.mark||'PW'} ${c.nm}`,c.mark,'Pilares W',st,[.6,.6,.62],[c.yw[0],c.yw[1],c.yw[2]||0]);});}
+  if(W&&W.ties)W.ties.forEach(t=>{if(!t.P)return;const z=Math.max(t.a.z1,t.b.z1)-t.P.h/2;put('IFCBEAM',[t.a.x,t.a.y,z],[t.b.x,t.b.y,z],t.P,`${t.mark||'TT'} travamento do topo dos pilares`,t.mark,'Travamentos',sC,[.55,.55,.6]);});
+  Object.values(stor).forEach(s=>{if(s.els.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${gid()},${own},$,$,(${s.els.join(',')}),${s.id})`);});
+  E(`IFCRELAGGREGATES(${gid()},${own},$,$,${bld},(${Object.values(stor).map(s=>s.id).join(',')}))`);
+  Object.values(mats).forEach(m=>{if(m.els.length)E(`IFCRELASSOCIATESMATERIAL(${gid()},${own},$,$,(${m.els.join(',')}),${m.id})`);});
+  const now=new Date().toISOString().slice(0,19);
+  const txt=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME(${q(nome+'.ifc')},'${now}',('Engenhar'),('Engenhar'),'Engenhar','Engenhar Integracao Concreto-Aco','');\nFILE_SCHEMA(('IFC2X3'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
+  saveFile(`${nome.replace(/[^\w-]+/g,'_')}_estrutura_metalica${soCob?'_cobertura':''}.ifc`,txt,'application/octet-stream');note(`IFC exportado: ${cnt} peças, nas mesmas coordenadas do IFC original (dá para sobrepor no visualizador).`);}
 /* ================= Projeto: salvar e abrir (um arquivo com tudo) ================= */
 let PEND=null;
-function projData(){const M=MODELS.est;if(!M)return null;const g={},f={};
+function uiCfg(){const g={},f={};
   Object.keys(GP).forEach(k=>{const el=document.getElementById('g_'+k);if(el)g[k]=el.type==='checkbox'?el.checked:el.value;});
-  document.querySelectorAll('#novoCard input,#novoCard select,#fundNv input,#fundNv select,#ewBox input').forEach(el=>{if(el.id&&el.type!=='file')f[el.id]=el.type==='checkbox'?el.checked:el.value;});
+  document.querySelectorAll('#novoCard input,#novoCard select,#fundNv input,#fundNv select,#ewBox input').forEach(el=>{if(el.id&&el.type!=='file')f[el.id]=el.type==='checkbox'?el.checked:el.value;});return {g,f};}
+// cada modelo lembra a sua configuração: abrir o mesmo IFC de novo traz beiral, platibanda, cargas etc.
+const cfgKey=()=>'eng-int-cfg:'+modelId();
+function saveCfg(){if(!MODELS.est||PEND||CFG_LOCK)return;try{localStorage.setItem(cfgKey(),JSON.stringify(uiCfg()));}catch(e){}}
+let CFG_LOCK=false;
+function loadCfg(){try{const c=JSON.parse(localStorage.getItem(cfgKey())||'null');if(c&&c.g){applyCfg(c);return true;}}catch(e){}return false;}
+function applyCfg(P){const setv=(el,v)=>{if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v;};
+  if(P.g&&P.g.tTipo!=null){setv($('#g_tTipo'),P.g.tTipo);$('#g_tTipo').dispatchEvent(new Event('change'));}
+  Object.entries(P.g||{}).forEach(([k,v])=>{if(k!=='tTipo')setv(document.getElementById('g_'+k),v);});
+  Object.entries(P.f||{}).forEach(([id,v])=>setv(document.getElementById(id),v));if(P.f&&P.f.nv_fam){nvFamOpts(true);if(P.f.nv_perf)$('#nv_perf').value=P.f.nv_perf;}
+  {const t=$('#fd_tipo').value;document.querySelectorAll('[data-fd="pile"]').forEach(x=>x.hidden=t==='sapata');document.querySelector('[data-fd="tub"]').hidden=t!=='tubulao';}
+  CFG_LOCK=true;try{['g_mLanc','g_tForma'].forEach(id=>{const e=$('#'+id);if(e)e.dispatchEvent(new Event('change'));});}finally{CFG_LOCK=false;}}
+function projData(){const M=MODELS.est;if(!M)return null;const {g,f}=uiCfg();
   return {app:'Engenhar · Integração Concreto-Aço',formato:1,salvo:new Date().toISOString(),est:{name:M.name,novo:M.novo||null,src:M.novo?null:(M.src||null),example:!!M.example},
     arq:MODELS.arq&&MODELS.arq.src&&!MODELS.arq.example?{name:MODELS.arq.name,src:MODELS.arq.src}:null,g,f,ovr:OVR,plot:{...PLOT,logo:undefined},dxf:DXF.cols?{name:DXF.name,cols:DXF.cols}:null};}
 function projSave(){const P=projData(),st=$('#stProj');if(!P){st.textContent='Abra um IFC ou crie um galpão antes de salvar.';return;}
@@ -3957,18 +4024,13 @@ function projSave(){const P=projData(),st=$('#stProj');if(!P){st.textContent='Ab
   const nm=(P.est.name||'projeto').replace(/\.ifc$/i,'').replace(/[^\w.-]+/g,'_')+'.engenhar.json';saveFile(nm,JSON.stringify(P),'application/json');st.textContent=`Projeto salvo: ${nm}`;}
 function projOpen(txt,fname){const st=$('#stProj');let P;try{P=JSON.parse(txt);}catch(e){st.textContent='Este arquivo não é um projeto do Engenhar (.engenhar.json).';return;}
   if(!P||!P.est||(!P.est.novo&&!P.est.src)){st.textContent='Este arquivo não é um projeto do Engenhar (.engenhar.json).';return;}
-  const setv=(el,v)=>{if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v;};
-  if(P.g&&P.g.tTipo!=null){setv($('#g_tTipo'),P.g.tTipo);$('#g_tTipo').dispatchEvent(new Event('change'));}
-  Object.entries(P.g||{}).forEach(([k,v])=>{if(k!=='tTipo')setv(document.getElementById('g_'+k),v);});
-  Object.entries(P.f||{}).forEach(([id,v])=>setv(document.getElementById(id),v));if(P.f&&P.f.nv_fam){nvFamOpts(true);if(P.f.nv_perf)$('#nv_perf').value=P.f.nv_perf;}
-  {const t=$('#fd_tipo').value;document.querySelectorAll('[data-fd="pile"]').forEach(x=>x.hidden=t==='sapata');document.querySelector('[data-fd="tub"]').hidden=t!=='tubulao';}
+  PEND={ovr:P.ovr,plot:P.plot,cfg:{g:P.g,f:P.f}};applyCfg(P);
   if(P.dxf){DXF.cols=P.dxf.cols;DXF.name=P.dxf.name;$('#dxSt').textContent=P.dxf.name;}
-  ['g_mLanc','g_tForma'].forEach(id=>$('#'+id).dispatchEvent(new Event('change')));
-  PEND={ovr:P.ovr,plot:P.plot};ORIGIN=null;select(null);selectSteel(null);if(MODELS.arq){scene.remove(MODELS.arq.group);MODELS.arq=null;}
+  ORIGIN=null;select(null);selectSteel(null);if(MODELS.arq){scene.remove(MODELS.arq.group);MODELS.arq=null;}
   if(P.est.novo)loadText('est',sampleNovo(P.est.novo),P.est.name,true,P.est.novo);else loadText('est',P.est.src,P.est.name,!!P.est.example);
   if(P.arq)setTimeout(()=>loadText('arq',P.arq.src,P.arq.name,false),80);
   nvSchema();st.textContent=`Projeto aberto: ${fname} (salvo em ${new Date(P.salvo||Date.now()).toLocaleString('pt-BR')}).`;}
-$('#bProjS').onclick=projSave;$('#fdA').onclick=()=>{fdAuto();$('#sel').hidden=true;runSteel();};$('#fdV').onclick=()=>setView('desenho','locacao');['fi_tipo','fi_bloco','fi_nE','fi_D','fi_B','fi_prof','fi_a'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('change',()=>{if(!(OVR.fd||[]).length)return;OVR.fd.forEach(x=>{if(x.src==='prop'&&!x.ed)x.f=fdDefault();});saveOVR();runSteel();});});$('#fdX').onclick=()=>{OVR.fd=[];saveOVR();$('#sel').hidden=true;runSteel();};$('#manM').onclick=()=>manMode(PICKT==='M'?null:'M');$('#manT').onclick=()=>manMode(PICKT==='T'?null:'T');
+$('#bProjS').onclick=projSave;$('#bIfcAll').onclick=()=>exportIFC(false);$('#bIfcCob').onclick=()=>exportIFC(true);$('#fdA').onclick=()=>{fdAuto();$('#sel').hidden=true;runSteel();};$('#fdV').onclick=()=>setView('desenho','locacao');['fi_tipo','fi_bloco','fi_nE','fi_D','fi_B','fi_prof','fi_a'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('change',()=>{if(!(OVR.fd||[]).length)return;OVR.fd.forEach(x=>{if(x.src==='prop'&&!x.ed)x.f=fdDefault();});saveOVR();runSteel();});});$('#fdX').onclick=()=>{OVR.fd=[];saveOVR();$('#sel').hidden=true;runSteel();};$('#manM').onclick=()=>manMode(PICKT==='M'?null:'M');$('#manT').onclick=()=>manMode(PICKT==='T'?null:'T');
 $('#manU').onclick=()=>{if((OVR.man||[]).length){OVR.man.pop();saveOVR();runSteel();}manMode(null);};$('#manC').onclick=()=>{OVR.man=[];saveOVR();runSteel();manMode(null);};
 $('#g_tLanc').addEventListener('change',()=>{if($('#g_tLanc').value!=='man')manMode(null);});$('#pl_mem').onclick=memCalc;$('#pl_mdesc').onclick=memDesc;$('#pl_lista').onclick=listaMaterial;$('#bDim').onclick=()=>{$('#dimSt').textContent='Calculando…';setTimeout(()=>{dimensionar();const n=dimensionarW();if(n){const st=$('#dimSt');if(st)st.textContent+=` Estrutura W: ${Object.entries(OVR.ewp||{}).map(([k,v])=>`${k} → ${v}`).join('; ')}.`;}},30);};$('#bProjA').onclick=()=>$('#fProj').click();
 $('#fProj').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>projOpen(r.result,f.name);r.readAsText(f);e.target.value='';};
