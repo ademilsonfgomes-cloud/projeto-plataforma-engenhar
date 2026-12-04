@@ -285,6 +285,8 @@ svg text{font-family:var(--f-disp);font-weight:500}
           <div class="f"><label for="g_pMesB">Banzos da treliça mestra</label><select id="g_pMesB"></select></div>
           <div class="f"><label for="g_pMesA">Montantes e diagonais da mestra</label><select id="g_pMesA"></select></div>
         </div>
+        <div class="f"><label for="g_plat">Platibanda metálica (placa cimentícia)</label><select id="g_plat"><option value="nao">Não</option><option value="sim">Sim: frente, laterais e fundo (menos onde encosta no concreto)</option></select></div>
+        <div class="f"><label for="g_platEsp">Montantes da platibanda a cada (m)</label><input id="g_platEsp" type="number" step="0.05" min="0.6" max="2" value="1.2"></div>
         <div class="f"><label for="g_calha">Calha</label><select id="g_calha"><option value="nao">Sem calha</option><option value="int">Interna: entre a parede (platibanda) e a telha</option><option value="ext">Externa: no beiral, para fora da parede</option></select></div>
         <div class="f" data-calha hidden><label for="g_cw">Espaço para a calha (cm)</label><input id="g_cw" type="number" step="5" min="20" max="80" value="35"></div>
         <div class="f" data-calha hidden><label for="g_cLado">Lados com calha</label><select id="g_cLado"><option value="ambos">Os dois lados (pontas da água)</option><option value="A">Só o lado do apoio fixo (AT1/TP fixo)</option><option value="B">Só o lado do apoio deslizante</option></select></div>
@@ -1118,9 +1120,9 @@ CFK.W=[];WTAB.forEach(([k,d,bf,tw,tf])=>{const kg=+k.split('x')[1],hw=d-2*tf,A=(
   STP[k]={key:k,lam:1,H:1,label:`W${k.slice(1).replace('.',',')}${H?' (H)':''}`,w:bf,h:d,bf,tw,tf,kgm:kg,A,Ix,Iy,Wx:Ix/(d/20),Wy:Iy/(bf/20),Zx:(bf*tf*(d-tf)+tw*hw*hw/4)/1e3,rx:Math.sqrt(Ix/A),ry:Math.sqrt(Iy/A),J:(2*bf*tf**3+hw*tw**3)/3/1e4,Cw:Iy*((d-tf)/10)**2/4};CFK.W.push(k);});
 CFK.W.sort((a,b)=>STP[a].kgm-STP[b].kgm);
 const isCan=k=>STP[k]&&STP[k].key===k;const fyOf=P=>P&&P.cf?25:P&&(P.lam||P.H||/^W/.test(P.label||''))?34.5:25;
-const TDESC={LP:'Montante do lanternim',LR:'Caibro do lanternim',MTI:'Tirante da marquise',MBS:'Banzo superior da marquise',MBI:'Banzo inferior da marquise',MMO:'Montante da marquise',MDG:'Diagonal da marquise',BI:'Banzo inferior',BS:'Banzo superior',MO:'Montante da tesoura',DG:'Diagonal da tesoura',TC:'Terça da cobertura',PT:'Montante de apoio da terça',CM:'Console da marquise',VB:'Viga de borda da marquise',TM:'Terça da marquise',TB:'Mão-francesa de travamento do banzo inferior',BX:'Prolongamento do banzo superior (beiral da calha)',MF:'Mão-francesa pilar–tesoura (pórtico)',PM:'Pilar metálico',TV:'Travessa do fechamento lateral',EB:'Escora do beiral (topo dos pilares)',LC:'Linha de corrente das terças (barra redonda)',CL:'Contraventamento lateral (barra redonda)',CC:'Contraventamento da cobertura (barra redonda)'};
-const TORD=['PM','MF','EB','CL','BI','BX','BS','MO','DG','LP','LR','TC','LC','CC','TB','PT','TV','MTI','MBS','MBI','MMO','MDG','CM','TM','VB'];
-const GP={tOn:true,tLanc:'auto',hM:1.2,pMesB:'U200x75x3.00',pMesA:'U100x50x2.65',cvOn:true,lcOn:true,telha:'aco',gTel:.10,gExtra:0,calha:'nao',cw:35,cLado:'ambos',v0:35,cat:'IV',s3:1,mfOn:false,tbN:'2',tForma:'trap',lant:'nao',lw:2,lh:.8,hA:1.5,tMod:'trap',tFrente:'auto',beiNiv:'sim',bei:1.2,alma:'pratt',zs:'',incl:10,h0:.5,pT:1.5,tTipo:'enc',fEnc:1,fab:'obra',lBar:6,nP:0,pBanzo:'U200x75x3.00',pAlma:'U100x40x2.65',pDg:'U100x40x2.65',pTerca:'Ue200x75x25x2.65',
+const TDESC={PLM:'Montante da platibanda',PLT:'Travessa da platibanda',PLF:'Mão-francesa da platibanda',LP:'Montante do lanternim',LR:'Caibro do lanternim',MTI:'Tirante da marquise',MBS:'Banzo superior da marquise',MBI:'Banzo inferior da marquise',MMO:'Montante da marquise',MDG:'Diagonal da marquise',BI:'Banzo inferior',BS:'Banzo superior',MO:'Montante da tesoura',DG:'Diagonal da tesoura',TC:'Terça da cobertura',PT:'Montante de apoio da terça',CM:'Console da marquise',VB:'Viga de borda da marquise',TM:'Terça da marquise',TB:'Mão-francesa de travamento do banzo inferior',BX:'Prolongamento do banzo superior (beiral da calha)',MF:'Mão-francesa pilar–tesoura (pórtico)',PM:'Pilar metálico',TV:'Travessa do fechamento lateral',EB:'Escora do beiral (topo dos pilares)',LC:'Linha de corrente das terças (barra redonda)',CL:'Contraventamento lateral (barra redonda)',CC:'Contraventamento da cobertura (barra redonda)'};
+const TORD=['PLM','PLT','PLF','PM','MF','EB','CL','BI','BX','BS','MO','DG','LP','LR','TC','LC','CC','TB','PT','TV','MTI','MBS','MBI','MMO','MDG','CM','TM','VB'];
+const GP={tOn:true,tLanc:'auto',hM:1.2,pMesB:'U200x75x3.00',pMesA:'U100x50x2.65',cvOn:true,lcOn:true,telha:'aco',gTel:.10,gExtra:0,calha:'nao',cw:35,cLado:'ambos',v0:35,cat:'IV',s3:1,mfOn:false,tbN:'2',tForma:'trap',lant:'nao',lw:2,lh:.8,hA:1.5,plat:'nao',platEsp:1.2,tMod:'trap',tFrente:'auto',beiNiv:'sim',bei:1.2,alma:'pratt',zs:'',incl:10,h0:.5,pT:1.5,tTipo:'enc',fEnc:1,fab:'obra',lBar:6,nP:0,pBanzo:'U200x75x3.00',pAlma:'U100x40x2.65',pDg:'U100x40x2.65',pTerca:'Ue200x75x25x2.65',
   tg:6.3,mOn:false,mLanc:'fach',side:'A',zm:4,proj:2,incM:3,mTipo:'trelica',hS:.6,hT:.15,pMB:'U100x50x2.65',pMA:'U75x40x2.00',pCon:'CX150x60x20x3.00',pTm:'Ue150x2.00'};
 // propriedades do Ue pela linha média (perfil formado a frio)
 function ueProps(P){const t=P.t,h=P.h-t,b=P.b-(P.c>0?t:t/2),c=P.c>0?P.c-t/2:0,A=t*(h+2*b+2*c),xc=t*(b*b+2*c*b)/A;
@@ -1749,6 +1751,31 @@ function genSteel(G){
         if(!FS.bloco&&FS.plate>FS.D)out.warns.push(`Fundação sem bloco: a placa de base (${FS.plate} mm) é maior que a estaca (ø${FS.D} mm). Use bloco de coroamento ou aumente o diâmetro.`);}
       out.notes.push(`Cargas por pilar para a fundação (características, estimativa): N ≈ ${nf1.format(Nk)} kN, M ≈ ${nf1.format(Mk)} kN·m e H ≈ ${nf1.format(Hk)} kN na base (vento ${nf2.format(qk)} kN/m²). Confirmar com o cálculo e a sondagem.`);}
   }
+  // ================= platibanda metálica: estrutura para as placas cimentícias em volta da cobertura =================
+  if(G.plat==='sim'&&out.trusses.filter(t=>!t.mestra).length>=2){const TT=out.trusses.filter(t=>!t.mestra),T0=TT[0],Tn=TT[TT.length-1],Bz=T0.Bz,Te=STP[G.pTerca]||{h:150},esp=Math.max(600,(+G.platEsp||1.2)*1000);
+    const sTip=t=>t.L+(t.abB||0),sBk=t=>-(t.abA||0),zBot=Math.round(T0.zb-Bz.h/2),zTop=Math.round(Math.max(...TT.map(t=>Math.max(t.zt(sBk(t)),t.zt(sTip(t)))))+Bz.h/2+Te.h+60);
+    const Pp=STP['Ue100x2.00'],Pt=STP['Ue100x2.00'],Pf=STP['Ue75x2.00'],P3=(p,z)=>[p[0],p[1],z];
+    const conc=(a,b)=>{let n=0;for(let k=0;k<=10;k++){const p=[a[0]+(b[0]-a[0])*k/10,a[1]+(b[1]-a[1])*k/10];if(els.some(e=>!isSteelEl(e)&&/Pilar|Parede|Viga/.test(e.cat)&&e.bb.z1>zs+400&&e.bb.z0<zs+1500&&p[0]>e.bb.x0-350&&p[0]<e.bb.x1+350&&p[1]>e.bb.y0-350&&p[1]<e.bb.y1+350))n++;}return n/11;};
+    const faces=[{nm:'FRENTE',a:T0.at(sTip(T0),0),b:Tn.at(sTip(Tn),0),tip:'B'},{nm:'LATERAL 1',a:T0.at(sBk(T0),0),b:T0.at(sTip(T0),0),tr:T0},{nm:'LATERAL 2',a:Tn.at(sTip(Tn),0),b:Tn.at(sBk(Tn),0),tr:Tn},{nm:'FUNDO',a:Tn.at(sBk(Tn),0),b:T0.at(sBk(T0),0),tip:'A'}];
+    const PL={faces:[],skip:[],zBot,zTop,esp,Pp,Pt,Pf};out.plat=PL;
+    faces.forEach(f=>{const L=Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]);if(L<500)return;const cf=conc(f.a,f.b);if(cf>=.5){PL.skip.push(f.nm);return;}
+      const u=[(f.b[0]-f.a[0])/L,(f.b[1]-f.a[1])/L],pt=t=>[f.a[0]+u[0]*t,f.a[1]+u[1]*t];
+      // montantes principais nas pontas das tesouras (frente e fundo) e nas extremidades; intermediários a cada "esp"
+      const main=[0,L];if(f.tip)TT.forEach(t=>{const p=t.at(f.tip==='B'?sTip(t):sBk(t),0),s=(p[0]-f.a[0])*u[0]+(p[1]-f.a[1])*u[1];if(s>1&&s<L-1)main.push(s);});
+      const ms=[...new Set(main.map(Math.round))].sort((a,b)=>a-b),all=[];ms.forEach((s,k)=>{all.push({s,main:true});if(k<ms.length-1){const g=ms[k+1]-s,n=Math.ceil(g/esp);for(let q=1;q<n;q++)all.push({s:s+g*q/n,main:false});}});
+      const inC=sv=>conc(pt(sv),pt(sv))>.5;all.forEach((p,k)=>{p.c=inC(p.s);});const posts=all.filter(p=>!p.c);if(posts.length<2){PL.skip.push(f.nm);return;}const cut=all.length-posts.length;if(cut)PL.part=(PL.part||[]).concat(`${f.nm.toLowerCase()} (${cut} montante(s) a menos junto ao concreto)`);
+      posts.forEach(p=>{const q=pt(p.s);add('PLM',Pp,P3(q,zBot),P3(q,zTop),{plat:f.nm,main:p.main});});
+      const lv=[zBot+50,Math.round((zBot+zTop)/2),zTop-50];lv.forEach(z=>{for(let k=0;k<all.length-1;k++)if(!all[k].c&&!all[k+1].c)add('PLT',Pt,P3(pt(all[k].s),z),P3(pt(all[k+1].s),z),{plat:f.nm});});
+      // mão-francesa: do topo do montante principal até o banzo superior da tesoura, 0,9 m para dentro (frente e fundo)
+      if(f.tip)TT.forEach(t=>{const s0=f.tip==='B'?sTip(t):sBk(t),si=f.tip==='B'?s0-900:s0+900,p=t.at(s0,0),zi=t.zt(si)+Bz.h/2;if(conc(p,p)>.5)return;add('PLF',Pf,P3(p,zTop-80),P3(t.at(si,0),zi),{plat:f.nm});});
+      PL.faces.push({nm:f.nm,a:f.a,b:f.b,L,u,posts,tr:f.tr||null,lv,tip:f.tip});});
+    // vento na platibanda: Cp 1,5 (face e borda livre), combinação 1,4 W
+    const W=out.wind||windQ(G,zTop),qk=W.q,Hp=(zTop-zBot)/1000,Wx=P=>{const u=ueProps(P);return u.A*u.rx*u.rx/(P.h/20);},MR=P=>Wx(P)*25/1.1/100;
+    const gap=Math.max(...PL.faces.flatMap(f=>f.posts.slice(1).map((p,k)=>p.s-f.posts[k].s)),0)/1000,spT=Math.max(...TT.slice(1).map((t,k)=>{const a=t.at(0,0),b=TT[k].at(0,0);return Math.hypot(a[0]-b[0],a[1]-b[1]);}))/1000;
+    const wT=1.4*qk*1.5*Hp/2,MdT=wT*gap*gap/8,wP=1.4*qk*1.5*Math.min(spT,gap>0?Math.max(gap,spT):spT),MdP=wP*Hp*Hp/8;
+    out.pre.push({item:`Longarina horizontal (travessa) da platibanda ${Pt.label}, vão ${m2(gap*1000)} m`,sol:`${nf2.format(MdT)} kN·m`,res:`${nf2.format(MR(Pt))} kN·m`,u:MdT/MR(Pt),obs:`vento ${nf2.format(qk)} kN/m² × Cp 1,5; faixa ${m2(Hp*500)} m (travessa do meio)`});
+    out.pre.push({item:`Montante principal da platibanda ${Pp.label}, altura ${m2(Hp*1000)} m`,sol:`${nf2.format(MdP)} kN·m`,res:`${nf2.format(MR(Pp))} kN·m`,u:MdP/MR(Pp),obs:`apoiado na tesoura embaixo e na mão-francesa no topo; faixa de ${m2(spT*1000)} m`});
+    out.notes.push(`Platibanda metálica para placa cimentícia: ${PL.faces.map(f=>f.nm.toLowerCase()).join(', ')}${PL.skip.length?` (sem estrutura em ${PL.skip.join(', ').toLowerCase()}: encosta no concreto)`:''}${PL.part?`; trechos junto ao concreto sem estrutura: ${PL.part.join(', ')}`:''}; de +${m2(zBot)} a +${m2(zTop)} m (nivelada com o topo da cobertura); montantes ${Pp.label} a cada ${m2(esp)} m no máximo, travessas ${Pt.label} em 3 níveis e mão-francesa ${Pf.label} em cada ponta de tesoura.`);}
   // ================= agrupar ligações aço-concreto =================
   const cg=new Map();
   out.nodes.forEach(nd=>{if(nd.kind==='AM')return;let key,title,desc,checks=[];
@@ -2740,6 +2767,32 @@ function drawEwTab(S){const W=S.ew;if(!W)return null;const d=Dwg.at(1),ts=d.ts;c
   const sd2=new Dwg(ts,0);let y2=0;W.beamTypes.forEach(t=>{sd2.T(0,y2,`${t.mark}: ${t.list.map(s=>s.nm).join(', ')}`,'TEXTO',{h:ts*.65});y2-=ts*1.1;});W.colTypes.forEach(t=>{sd2.T(0,y2,`${t.mark}: ${t.list.map(c=>c.nm).join(', ')}`,'TEXTO',{h:ts*.65});y2-=ts*1.1;});
   sd2.notes(0,y2-ts,['Correspondência com os nomes do projeto (CypeCAD).'],'MARCAS × PEÇAS DO PROJETO','');
   const bb=sd.bbox();d.put(sd,-bb.x0,-bb.y1);const b2=sd2.bbox();d.put(sd2,bb.x1-bb.x0+ts*8-b2.x0,-b2.y1);return d;}
+// folha da platibanda metálica: vista de cada face (desdobrada) e seção típica
+function drawPlat(S){const PL=S.plat;if(!PL||!PL.faces.length)return null;const zs=S.zs,maxL=Math.max(...PL.faces.map(f=>f.L)),d=Dwg.at(escN(maxL/280)),ts=d.ts;let oy=0;
+  
+  PL.faces.forEach((f,fi)=>{const sd=new Dwg(ts,d.esc),zB=PL.zBot-zs,zT=PL.zTop-zs,proj=p=>(p[0]-f.a[0])*f.u[0]+(p[1]-f.a[1])*f.u[1];
+    // tesoura do plano (laterais), em traço fino
+    if(f.tr)S.mem.filter(m=>m.truss===f.tr.j).forEach(m=>sd.L(proj(m.a),m.a[2]-zs,proj(m.b),m.b[2]-zs,'ANOT'));
+    // travessas e montantes da face
+    S.mem.filter(m=>m.plat===f.nm&&m.type==='PLT').forEach(m=>{const x0=Math.min(proj(m.a),proj(m.b)),x1=Math.max(proj(m.a),proj(m.b)),z=m.a[2]-zs;sd.R(x0,z-m.prof.h/2,x1-x0,m.prof.h,'ACO');});
+    S.mem.filter(m=>m.plat===f.nm&&m.type==='PLM').forEach(m=>{const x=proj(m.a);sd.R(x-m.prof.w/2,zB,m.prof.w,zT-zB,m.main?'ACO':'TERCA');});
+    sd.L(-ts*2,0,f.L+ts*2,0,'EIXO');sd.T(f.L+ts*2.4,-ts*.3,`+${m2(zs)} apoio`,'ANOT',{h:ts*.7});
+    const xs=f.posts.map(p=>p.s);sd.chain(xs,zB-ts*3,0,false);sd.D(0,zB-ts*6,f.L,zB-ts*6,0);
+    sd.D(-ts*3,zB,-ts*3,zT,0,`${nint(zT-zB)}`);f.lv.forEach(z=>{sd.L(f.L+ts*.6,z-zs,f.L+ts*2,z-zs,'ANOT');});
+    const pm=S.mem.find(m=>m.plat===f.nm&&m.type==='PLM'),pt=S.mem.find(m=>m.plat===f.nm&&m.type==='PLT');
+    if(pm)sd.T(xs[0]+ts*.6,zT+ts*.9,`montantes PLM ${pm.prof.label} (azul cheio = principal, na ponta da tesoura)`,'TEXTO',{h:ts*.65});if(pt)sd.T(xs[0]+ts*.6,zT+ts*2.1,`travessas PLT ${pt.prof.label} em 3 níveis`,'TEXTO',{h:ts*.65});
+    sd.notes(0,zB-ts*9,[`Topo +${m2(PL.zTop)} m (nivelado com a parte mais alta da cobertura); base +${m2(PL.zBot)} m.`,'Placa cimentícia parafusada nos montantes e travessas (parafuso autobrocante com arruela, a cada 20 cm); juntas sobre os montantes.',f.tr?'Montantes soldados nos banzos da tesoura deste plano.':'Montante principal em cada ponta de tesoura, com mão-francesa até o banzo superior (ver seção).'],`PL${fi+1} · PLATIBANDA · ${f.nm}`,sub());
+    const bb=sd.bbox();d.put(sd,-bb.x0,oy-bb.y1);oy-=bb.y1-bb.y0+ts*10;});
+  // seção típica na ponta da tesoura
+  {const f=PL.faces.find(q=>q.tip),T=f&&S.trusses.find(t=>!t.mestra);if(T){const sd=new Dwg(ts,d.esc),Bz=T.Bz,s0=f.tip==='B'?T.L+(T.abB||0):-(T.abA||0),g=f.tip==='B'?-1:1,X=s=>(s-s0)*-g;
+const zt=s=>T.zt(s)-S.zs,zb=T.zb-S.zs;sd.L(X(s0),zb,X(s0+g*1400),zb,'ACO');sd.L(X(s0),zt(s0),X(s0+g*1400),zt(s0+g*1400),'ACO');
+      sd.R(-PL.Pp.h,PL.zBot-S.zs,PL.Pp.h,PL.zTop-PL.zBot,'ACO');sd.L(-PL.Pp.h-15,PL.zBot-S.zs,-PL.Pp.h-15,PL.zTop-S.zs,'CHAPA');
+      sd.L(-PL.Pp.h/2,PL.zTop-S.zs-80,X(s0+g*900),zt(s0+g*900)+Bz.h/2,'ACO');f.lv.forEach(z=>sd.R(-PL.Pp.h-PL.Pt.w,z-S.zs-PL.Pt.h/2,PL.Pt.w,PL.Pt.h,'ACO'));
+      sd.T(-PL.Pp.h-ts,(PL.zBot+PL.zTop)/2-S.zs,'placa cimentícia','ANOT',{h:ts*.6,an:'end'});sd.T(X(s0+g*900)+ts*.5,zt(s0+g*900)+Bz.h/2+ts*.5,`mão-francesa ${PL.Pf.label}`,'ANOT',{h:ts*.6});
+      sd.D(-PL.Pp.h-ts*3,PL.zBot-S.zs,-PL.Pp.h-ts*3,PL.zTop-S.zs,0,`${nint(PL.zTop-PL.zBot)}`);sd.D(0,PL.zTop-S.zs+ts*1.5,X(s0+g*900),PL.zTop-S.zs+ts*1.5,0,'900');
+      sd.notes(-PL.Pp.h,zb-ts*5,[`Montante principal ${PL.Pp.label} soldado na ponta da tesoura (banzo inferior e banzo superior), filete 3 mm contorno.`,`Mão-francesa ${PL.Pf.label} do topo do montante ao banzo superior, 0,90 m para dentro; soldada nas duas pontas.`,'Travessas na face externa dos montantes; placa cimentícia parafusada por fora.'],'PLS · SEÇÃO TÍPICA DA PLATIBANDA NA PONTA DA TESOURA','');
+      const bb=sd.bbox();d.put(sd,-bb.x0,oy-bb.y1);}}
+  return d;}
 function drawLigacoes(S){
   const d=Dwg.at(10),ts=d.ts;let x=0,y=0,col=0,rowH=0;const gap=ts*10;
   S.conns.forEach(c=>{const n=c.nd,sd=new Dwg(ts,d.esc);
@@ -3316,7 +3369,7 @@ function drawCortes(S){
     'CORTES DAS PEÇAS DA TESOURA',sub());
   return d;}
 
-const SHEETS=[{id:'pranchas',label:'Pranchas (plotagem)',fn:drawPranchas},{id:'tesoura',label:'Tesoura',fn:drawTesoura},{id:'cortes',label:'Cortes da tesoura',fn:drawCortes},{id:'marquise',label:'Marquise',fn:drawMarquise},{id:'planta',label:'Planta da cobertura',fn:drawPlanta},{id:'ligacoes',label:'Ligações aço-concreto',fn:drawLigacoes},{id:'locacao',label:'Locação',fn:drawLocacao},{id:'fundacoes',label:'Fundações',fn:drawFund},{id:'baldrame',label:'Vigas baldrame',fn:drawBaldrame},{id:'pilares',label:'Pilares',fn:drawPilares},{id:'ligmet',label:'Ligações do galpão',fn:drawLigMet},{id:'vistas',label:'Vistas e contraventamento',fn:drawVistas},{id:'nos',label:'Nós das treliças',fn:drawNos},{id:'tercas',label:'Ligações das terças',fn:drawTercas},{id:'ewloc',label:'Pilares metálicos W (locação e bases)',fn:drawEwLoc},{id:'ewpl',label:'Plantas de vigamento W',fn:drawEwPlanta},{id:'ewlig',label:'Ligações W, bases e emendas',fn:drawEwLig},{id:'ewtab',label:'Quadro de perfis W',fn:drawEwTab},{id:'romaneio',label:'Romaneio'}];
+const SHEETS=[{id:'pranchas',label:'Pranchas (plotagem)',fn:drawPranchas},{id:'tesoura',label:'Tesoura',fn:drawTesoura},{id:'cortes',label:'Cortes da tesoura',fn:drawCortes},{id:'marquise',label:'Marquise',fn:drawMarquise},{id:'planta',label:'Planta da cobertura',fn:drawPlanta},{id:'ligacoes',label:'Ligações aço-concreto',fn:drawLigacoes},{id:'locacao',label:'Locação',fn:drawLocacao},{id:'fundacoes',label:'Fundações',fn:drawFund},{id:'baldrame',label:'Vigas baldrame',fn:drawBaldrame},{id:'pilares',label:'Pilares',fn:drawPilares},{id:'ligmet',label:'Ligações do galpão',fn:drawLigMet},{id:'vistas',label:'Vistas e contraventamento',fn:drawVistas},{id:'nos',label:'Nós das treliças',fn:drawNos},{id:'tercas',label:'Ligações das terças',fn:drawTercas},{id:'platib',label:'Platibanda metálica',fn:drawPlat},{id:'ewloc',label:'Pilares metálicos W (locação e bases)',fn:drawEwLoc},{id:'ewpl',label:'Plantas de vigamento W',fn:drawEwPlanta},{id:'ewlig',label:'Ligações W, bases e emendas',fn:drawEwLig},{id:'ewtab',label:'Quadro de perfis W',fn:drawEwTab},{id:'romaneio',label:'Romaneio'}];
 let SHEET='tesoura',DVB=null,DFIT=null;
 const PENAS=[['MOLDURA',7,'0,50'],['CARIMBO',7,'0,25'],['ACO',5,'0,50'],['CHAPA',30,'0,40'],['TERCA',3,'0,35'],['CONCRETO',252,'0,35'],['ARMADURA',1,'0,40'],['TEXTO',7,'0,25'],['COTA',2,'0,18'],['ANOT',251,'0,18'],['EIXO',8,'0,13'],['HACH',9,'0,09']];
 const LYR=Object.fromEntries(PENAS.map(([l,c])=>[l,c]));
@@ -3393,7 +3446,7 @@ const ENG_PLOT=(()=>{
 /* ENG_PLOT:fim */
 
 // ================= Plotagem: pranchas no padrão Engenhar =================
-const PLOT_GROUPS=[['locacao','LOCAÇÃO'],['fundacoes','FUNDAÇÕES'],['baldrame','VIGAS BALDRAME'],['pilares','PILARES'],['ewloc','PILARES METÁLICOS W'],['ewpl','PLANTAS DE VIGAMENTO'],['ewlig','LIGAÇÕES W E BASES'],['ewtab','QUADRO DE PERFIS W'],['ligacoes','BASES E LIGAÇÕES'],['ligmet','LIGAÇÕES DO GALPÃO'],['tesoura','TESOURA'],['cortes','CORTES DA TESOURA'],['nos','NÓS DAS TRELIÇAS'],['planta','PLANTA DA COBERTURA'],['tercas','LIGAÇÕES DAS TERÇAS'],['vistas','VISTAS E CONTRAVENTAMENTO'],['marquise','MARQUISE']];
+const PLOT_GROUPS=[['locacao','LOCAÇÃO'],['fundacoes','FUNDAÇÕES'],['baldrame','VIGAS BALDRAME'],['pilares','PILARES'],['ewloc','PILARES METÁLICOS W'],['ewpl','PLANTAS DE VIGAMENTO'],['ewlig','LIGAÇÕES W E BASES'],['ewtab','QUADRO DE PERFIS W'],['ligacoes','BASES E LIGAÇÕES'],['ligmet','LIGAÇÕES DO GALPÃO'],['tesoura','TESOURA'],['cortes','CORTES DA TESOURA'],['nos','NÓS DAS TRELIÇAS'],['planta','PLANTA DA COBERTURA'],['platib','PLATIBANDA METÁLICA'],['tercas','LIGAÇÕES DAS TERÇAS'],['vistas','VISTAS E CONTRAVENTAMENTO'],['marquise','MARQUISE']];
 const PLOT_NOTES=['Aço dos perfis formados a frio ZAR 250 ou CF-26 (NBR 6355); chapas e barras ASTM A36; perfis laminados conforme indicado.',
   'Estrutura conforme NBR 8800 e NBR 14762; cargas conforme NBR 6120 e NBR 6123.',
   'Soldas com eletrodo E70XX, executadas por soldador qualificado; filetes conforme os detalhes.',
@@ -3484,7 +3537,7 @@ function packDisc(disc,ids,fmt,steps,first0,nIdx,matN){const C={},gen=(g,st)=>C[
         const it=pRepack(sh,[...sh.items.map(q=>q.b).filter(q=>q!==b),nb]);if(it){sh.items=it;sh.free=it.free;steps[b.key]=st+1;any=true;}});if(!any)break;}});
   return best;}
 function plotAuto(){const fmt=PLOT_FMTS.includes(PLOT.format)?PLOT.format:'A1',R=romRows(),matN=new Set(R.P.map(r=>r.perfil)).size+1;let nIdx=10,out=[],steps={};
-  const PLOT_COB=['tesoura','cortes','nos','planta','tercas','ligacoes','ligmet','marquise'],ids=PLOT_GROUPS.map(g=>g[0]).filter(i=>PLOT.so!=='cob'||PLOT_COB.includes(i));
+  const PLOT_COB=['platib','tesoura','cortes','nos','planta','tercas','ligacoes','ligmet','marquise'],ids=PLOT_GROUPS.map(g=>g[0]).filter(i=>PLOT.so!=='cob'||PLOT_COB.includes(i));
   for(let pass=0;pass<3;pass++){out=[];steps={};
     [['FUN',ids.filter(i=>PLOT_FUN.includes(i))],['EST',ids.filter(i=>!PLOT_FUN.includes(i))]].forEach(([disc,gs])=>{out.push(...packDisc(disc,gs,fmt,steps,!out.length,nIdx,matN));});
     if(out.length<=nIdx)break;nIdx=out.length;}
@@ -3849,7 +3902,7 @@ $('#vAco').addEventListener('change',e=>{if(steelGroup)steelGroup.visible=e.targ
    document.querySelectorAll('[data-lant]').forEach(x=>x.hidden=tf==='meia'||$('#g_lant').value!=='sim');
    document.querySelectorAll('#tsCat .ci').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===tf));document.querySelectorAll('#mqCat .ci').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===v));const pts=$('#g_mLanc').value==='pts';
    document.querySelectorAll('[data-pts]').forEach(x=>x.hidden=!pts);document.querySelectorAll('[data-auto]').forEach(x=>x.hidden=true);document.querySelectorAll('[data-fach]').forEach(x=>x.hidden=$('#g_mLanc').value!=='fach');if(!pts)mqPickOn(false);if(!$('#g_mOn').checked){mqKids().forEach(x=>{if(!x.hidden){x.dataset.off='1';x.hidden=true;}});mqPickOn(false);}};
- $('#g_mTipo').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});['g_mOn','g_tOn','g_tLanc','g_hM','g_pMesB','g_pMesA','g_cvOn','g_lcOn','g_telha','g_gTel','g_gExtra','g_calha','g_cw','g_cLado','g_v0','g_cat','g_s3','g_mfOn','g_tbN'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();}));['g_tMod','g_alma','g_lant','g_tForma','g_beiNiv','g_tFrente'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();tsSchema();selectSteel(null);runSteel();}));['g_lw','g_lh'].forEach(id=>$('#'+id).addEventListener('input',tsSchema));
+ $('#g_mTipo').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});['g_mOn','g_tOn','g_tLanc','g_hM','g_pMesB','g_pMesA','g_cvOn','g_lcOn','g_telha','g_gTel','g_gExtra','g_calha','g_cw','g_cLado','g_v0','g_cat','g_s3','g_mfOn','g_tbN'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();}));['g_tMod','g_alma','g_lant','g_tForma','g_beiNiv','g_tFrente','g_plat','g_platEsp'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();tsSchema();selectSteel(null);runSteel();}));['g_lw','g_lh'].forEach(id=>$('#'+id).addEventListener('input',tsSchema));
  buildCat('tsCat',TS_CAT,icoTs,'g_tForma');buildCat('mqCat',MQ_CAT,icoMq,'g_mTipo');$('#g_bei').addEventListener('input',tsSchema);$('#g_mLanc').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});
  $('#mqPick').onclick=()=>mqPickOn(!PICK);
  $('#mqUndo').onclick=()=>{if(OVR.mq&&OVR.mq.length){OVR.mq.pop();saveOVR();runSteel();}};
@@ -4185,7 +4238,7 @@ const ICON={folder:'<path d="M3 7h6l2 2h10v10H3z"/>',sliders:'<path d="M4 6h10M1
 const RAIL=[{g:'Painéis'},{id:'p:arq',lab:'Arquivos',ic:'folder'},{id:'p:aco',lab:'Estrutura',ic:'sliders'},{id:'p:plot',lab:'Plotagem',ic:'list'},{id:'p:exib',lab:'Exibição',ic:'eye'},
   {g:'Vistas'},{id:'v:3d',lab:'Modelo 3D',ic:'cube'},{id:'v:resumo',lab:'Resumo',ic:'check'},
   {id:'s:tesoura',lab:'Tesoura',ic:'truss'},{id:'s:cortes',lab:'Cortes',ic:'cut'},{id:'s:marquise',lab:'Marquise',ic:'canopy'},{id:'s:planta',lab:'Planta',ic:'grid'},
-  {id:'s:locacao',lab:'Locação',ic:'grid'},{id:'s:fundacoes',lab:'Fundações',ic:'columns'},{id:'s:baldrame',lab:'Baldrames',ic:'purlin'},{id:'s:pilares',lab:'Pilares',ic:'columns'},{id:'s:ewloc',lab:'Pilares W',ic:'columns'},{id:'s:ewpl',lab:'Vigamento',ic:'grid'},{id:'s:ewlig',lab:'Lig. W',ic:'node'},{id:'s:ewtab',lab:'Perfis W',ic:'list'},{id:'s:ligmet',lab:'Lig. aço',ic:'node'},{id:'s:vistas',lab:'Vistas',ic:'cut'},{id:'s:ligacoes',lab:'Lig. concreto',ic:'anchor'},{id:'s:nos',lab:'Nós',ic:'node'},{id:'s:tercas',lab:'Terças',ic:'purlin'},{id:'s:romaneio',lab:'Romaneio',ic:'list'},{id:'s:pranchas',lab:'Pranchas',ic:'grid'},
+  {id:'s:locacao',lab:'Locação',ic:'grid'},{id:'s:fundacoes',lab:'Fundações',ic:'columns'},{id:'s:baldrame',lab:'Baldrames',ic:'purlin'},{id:'s:pilares',lab:'Pilares',ic:'columns'},{id:'s:platib',lab:'Platibanda',ic:'grid'},{id:'s:ewloc',lab:'Pilares W',ic:'columns'},{id:'s:ewpl',lab:'Vigamento',ic:'grid'},{id:'s:ewlig',lab:'Lig. W',ic:'node'},{id:'s:ewtab',lab:'Perfis W',ic:'list'},{id:'s:ligmet',lab:'Lig. aço',ic:'node'},{id:'s:vistas',lab:'Vistas',ic:'cut'},{id:'s:ligacoes',lab:'Lig. concreto',ic:'anchor'},{id:'s:nos',lab:'Nós',ic:'node'},{id:'s:tercas',lab:'Terças',ic:'purlin'},{id:'s:romaneio',lab:'Romaneio',ic:'list'},{id:'s:pranchas',lab:'Pranchas',ic:'grid'},
   {id:'v:concreto',lab:'Concreto',ic:'columns'}];
 const PTIT={arq:'Arquivos',aco:'Estrutura metálica',exib:'Exibição',plot:'Plotagem',fund:'Fundações',loc:'Locação'};
 let PANE='aco',VIEW='3d';
