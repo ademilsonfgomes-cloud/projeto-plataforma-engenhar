@@ -294,6 +294,7 @@ svg text{font-family:var(--f-disp);font-weight:500}
           <select id="g_tForma" hidden><option value="trap">Trapezoidal</option><option value="tri">Triangular</option><option value="meia">Uma água</option><option value="paral">Banzos paralelos</option><option value="arco">Em arco</option><option value="tes">Tesoura-tesoura</option></select></div>
         <div class="f"><label for="g_tMod">Beiral</label><select id="g_tMod"><option value="trap">Sem beiral</option><option value="bei">Com beiral (aba) dos dois lados</option><option value="beiF">Beiral só na frente (lado baixo da água)</option></select></div>
         <div class="f"><label for="g_tFrente">Frente (para onde a água cai)</label><select id="g_tFrente"><option value="auto">Automático (lado da fachada em balanço do IFC)</option><option value="+x">Lado de maior x</option><option value="-x">Lado de menor x</option><option value="+y">Lado de maior y</option><option value="-y">Lado de menor y</option></select></div>
+        <div class="f" data-bei hidden><label for="g_beiNiv">Banzo inferior do beiral</label><select id="g_beiNiv"><option value="sim">Nivelado (reto até a ponta)</option><option value="nao">Subindo até a ponta</option></select></div>
         <div class="f" data-bei hidden><label for="g_bei">a · beiral de cada lado (m)</label><input id="g_bei" type="number" step="0.1" min="0.3" value="1.2"></div>
         <div class="f" data-lantSel><label for="g_lant">Lanternim</label><select id="g_lant"><option value="nao">Sem lanternim</option><option value="sim">Com lanternim</option></select></div>
         <div class="f" data-lant hidden><label for="g_lw">largura do lanternim (m)</label><input id="g_lw" type="number" step="0.1" min="0.8" value="2"></div>
@@ -351,7 +352,7 @@ svg text{font-family:var(--f-disp);font-weight:500}
         <div class="f w"><label for="pl_tit">Título do carimbo</label><input id="pl_tit"></div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="primary" id="pl_ver">Ver pranchas</button><button type="button" id="pl_pdf">Baixar PDF</button><button type="button" id="pl_dxf">Baixar DXF das pranchas</button></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"><button type="button" id="pl_mem">Memória de cálculo (PDF)</button><button type="button" id="pl_mdesc">Memorial descritivo (PDF)</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"><button type="button" id="pl_mem">Memória de cálculo (PDF)</button><button type="button" id="pl_lista">Lista de material (PDF)</button><button type="button" id="pl_mdesc">Memorial descritivo (PDF)</button></div>
       <fieldset><legend>Dados do carimbo</legend><div class="grid2" id="plotFields"></div></fieldset>
       <fieldset><legend>Revisões</legend><ul class="note" id="pl_revs" style="margin:0 0 6px;padding-left:18px"></ul>
         <div class="f w"><label for="pl_revDesc">Descrição da nova revisão</label><input id="pl_revDesc" placeholder="ex.: tesouras com beiral de 1,2 m"></div>
@@ -1119,7 +1120,7 @@ CFK.W.sort((a,b)=>STP[a].kgm-STP[b].kgm);
 const isCan=k=>STP[k]&&STP[k].key===k;const fyOf=P=>P&&P.cf?25:P&&(P.lam||P.H||/^W/.test(P.label||''))?34.5:25;
 const TDESC={LP:'Montante do lanternim',LR:'Caibro do lanternim',MTI:'Tirante da marquise',MBS:'Banzo superior da marquise',MBI:'Banzo inferior da marquise',MMO:'Montante da marquise',MDG:'Diagonal da marquise',BI:'Banzo inferior',BS:'Banzo superior',MO:'Montante da tesoura',DG:'Diagonal da tesoura',TC:'Terça da cobertura',PT:'Montante de apoio da terça',CM:'Console da marquise',VB:'Viga de borda da marquise',TM:'Terça da marquise',TB:'Mão-francesa de travamento do banzo inferior',BX:'Prolongamento do banzo superior (beiral da calha)',MF:'Mão-francesa pilar–tesoura (pórtico)',PM:'Pilar metálico',TV:'Travessa do fechamento lateral',EB:'Escora do beiral (topo dos pilares)',LC:'Linha de corrente das terças (barra redonda)',CL:'Contraventamento lateral (barra redonda)',CC:'Contraventamento da cobertura (barra redonda)'};
 const TORD=['PM','MF','EB','CL','BI','BX','BS','MO','DG','LP','LR','TC','LC','CC','TB','PT','TV','MTI','MBS','MBI','MMO','MDG','CM','TM','VB'];
-const GP={tOn:true,tLanc:'auto',hM:1.2,pMesB:'U200x75x3.00',pMesA:'U100x50x2.65',cvOn:true,lcOn:true,telha:'aco',gTel:.10,gExtra:0,calha:'nao',cw:35,cLado:'ambos',v0:35,cat:'IV',s3:1,mfOn:false,tbN:'2',tForma:'trap',lant:'nao',lw:2,lh:.8,hA:1.5,tMod:'trap',tFrente:'auto',bei:1.2,alma:'pratt',zs:'',incl:10,h0:.5,pT:1.5,tTipo:'enc',fEnc:1,fab:'obra',lBar:6,nP:0,pBanzo:'U200x75x3.00',pAlma:'U100x40x2.65',pDg:'U100x40x2.65',pTerca:'Ue200x75x25x2.65',
+const GP={tOn:true,tLanc:'auto',hM:1.2,pMesB:'U200x75x3.00',pMesA:'U100x50x2.65',cvOn:true,lcOn:true,telha:'aco',gTel:.10,gExtra:0,calha:'nao',cw:35,cLado:'ambos',v0:35,cat:'IV',s3:1,mfOn:false,tbN:'2',tForma:'trap',lant:'nao',lw:2,lh:.8,hA:1.5,tMod:'trap',tFrente:'auto',beiNiv:'sim',bei:1.2,alma:'pratt',zs:'',incl:10,h0:.5,pT:1.5,tTipo:'enc',fEnc:1,fab:'obra',lBar:6,nP:0,pBanzo:'U200x75x3.00',pAlma:'U100x40x2.65',pDg:'U100x40x2.65',pTerca:'Ue200x75x25x2.65',
   tg:6.3,mOn:false,mLanc:'fach',side:'A',zm:4,proj:2,incM:3,mTipo:'trelica',hS:.6,hT:.15,pMB:'U100x50x2.65',pMA:'U75x40x2.00',pCon:'CX150x60x20x3.00',pTm:'Ue150x2.00'};
 // propriedades do Ue pela linha média (perfil formado a frio)
 function ueProps(P){const t=P.t,h=P.h-t,b=P.b-(P.c>0?t:t/2),c=P.c>0?P.c-t/2:0,A=t*(h+2*b+2*c),xc=t*(b*b+2*c*b)/A;
@@ -1455,13 +1456,14 @@ function genSteel(G){
         if(j===0)out.notes.push(`Lanternim de ${m2(lw)} m de largura e ${m2(hl)} m de altura na cumeeira: montantes e caibros em ${LPr.label} soldados sobre o banzo superior; abertura lateral para ventilação; terças do telhado interrompidas na abertura.`);}
       if(ab){// aba: banzo inferior sobe do apoio até a ponta (altura mínima 150 mm); montantes e diagonais
         const dTip=Math.max(60,150-Bz.h),zTipB=Math.min(...[abA?zt(-ab):1e9,zt(L+ab)])-dTip;if(zTipB<zb-1)out.warns.push(`Tesoura ${j+1}: com ${m2(ab)} m de beiral e ${nf0.format(i*100)}% de inclinação a ponta fica abaixo do banzo inferior; aumente a altura no apoio ou reduza o beiral.`);
-        const zbA=s=>s<0?zb+(Math.max(zb,zTipB)-zb)*(-s)/ab:zb+(Math.max(zb,zTipB)-zb)*(s-L)/ab;
+        const niv=G.beiNiv!==false&&G.beiNiv!=='nao',zbA=niv?(()=>zb):s=>s<0?zb+(Math.max(zb,zTipB)-zb)*(-s)/ab:zb+(Math.max(zb,zTipB)-zb)*(s-L)/ab;
+        if(niv&&j===0){const hT=Math.min(...[abA?zt(-ab):1e9,zt(L+ab)])-zb;if(hT<Bz.h+60)out.warns.push(`Beiral nivelado: a ponta fica com só ${nf0.format(hT)} mm entre os eixos dos banzos; aumente a altura no apoio ou reduza o beiral.`);}
         [[0,-1],[L,1]].filter(([s0])=>s0>0||abA).forEach(([s0,g])=>{add('BI',Bz,at(s0,zb),at(s0+g*ab,zbA(s0+g*ab)),{truss:j,aba:1});
           for(let q=1;q<=na;q++){const sq=s0+g*q*pa,sp=s0+g*(q-1)*pa;if(zt(sq)-zbA(sq)>40)add('MO',Al,at(sq,zbA(sq)),at(sq,zt(sq)),{truss:j,aba:1});
             add('DG',Dg,at(sp,zt(sp)),at(sq,zbA(sq)),{truss:j,aba:1});}});
         const hitB=Array.from({length:8},(_,q)=>-(q+.5)*ab/8).flatMap(s2=>abA?[s2,L-s2]:[L-s2]).map(s2=>{const p=at(s2,0);return els.find(e=>/Pilar|Viga|Parede/.test(e.cat)&&e.bb.z1>zs+300&&e.bb.z0<zs+h0&&inPlan(e,U(p),Vv(p),0));}).filter(Boolean);
         if(hitB.length&&j===0)out.warns.push(`Beiral: a aba da tesoura atravessa ${[...new Set(hitB.map(e=>e.name.split(' (')[0]))].join(', ')} (platibanda ou parede acima da cota de apoio). Confira a arquitetura ou use o modelo sem beiral.`);
-        if(j===0)out.notes.push(`Beiral de ${m2(ab)} m ${beiF?'só na frente (lado baixo da água)':'de cada lado'}: a tesoura continua em balanço além do apoio, com ${na} painel(is) e altura de ${nf0.format((zt(beiF?L+ab:-ab)-Math.max(zb,zTipB))+Bz.h)} mm na ponta.`);}
+        if(j===0)out.notes.push(`Beiral de ${m2(ab)} m ${beiF?'só na frente (lado baixo da água)':'de cada lado'}: a tesoura continua em balanço além do apoio, com ${na} painel(is) e altura de ${nf0.format((zt(beiF?L+ab:-ab)-(G.beiNiv!==false&&G.beiNiv!=='nao'?zb:Math.max(zb,zTipB)))+Bz.h)} mm na ponta${G.beiNiv!==false&&G.beiNiv!=='nao'?' (banzo inferior nivelado, reto até a ponta)':''}.`);}
       [[sA,ua,va,'fixo',a.onM],[sB,ub,vb,M.novo?'fixo':'deslizante',b.onM]].forEach(([se,u,v,mode,onM])=>{
         if(onM!=null){out.plates.push({c:P3(u,v,zs+tpl/2),X:P3(0,1,0),Y:P3(1,0,0),dims:[250,Math.max(150,Bz.w+40),8]});out.nodes.push({kind:'AM',mode,mIdx:onM,chord:Bz,pos:P3(u,v,zs),tj:j});return;}
         const wc=se?(spanX?(se.bb.x1-se.bb.x0):(se.bb.y1-se.bb.y0)):200,hc=se?se.bb.z1-se.bb.z0:400,stl=!M.novo&&isSteelEl(se);
@@ -3583,7 +3585,56 @@ function memCalc(){const B=docBase(),{S,nv,G,T,c,W,ti}=B;if(!S||!S.mem.length||!
       ...W.baseTypes.map(t=>[t.mark,`placa ${t.rep.Bp} x ${t.rep.Lp} x ${nf1.format(t.rep.tp)} mm, 4 chumbadores químicos ø16 (${t.list.length} un.)`,nf1.format(Math.max(...t.list.map(q=>q.Nd))),`${nf0.format(Math.max(...t.list.map(q=>q.c.base.treq/q.c.base.tp))*100)}%`])]]});}
   secs.push({h:'Limitações e responsabilidade',p:['Coeficientes de vento simplificados (não substituem o estudo completo da NBR 6123 para geometrias especiais, aberturas dominantes ou relevo); análise de 1ª ordem; flambagem distorcional não verificada; fundações dimensionadas por critérios mínimos.','Este documento não dispensa a análise, a conferência e a ART do responsável técnico.']});
   docPDF(`memoria_de_calculo_${B.nome}.pdf`,'Memória de cálculo',secs);}
-function memDesc(){const B=docBase(),{S,nv,G,T,ti}=B;if(!S||!S.mem.length){note('Gere a estrutura antes.');return;}const R=romRows(),by=t=>S.mem.filter(m=>m.type===t),lab=t=>[...new Set(by(t).map(m=>m.prof.label))].join(', ');
+// ---------- lista de material e memorial (projeto completo ou só a cobertura)
+const W_MARK=/^(PW|VM|BP|LP|LA|LV|LC|LR|EP)\d/;
+function matData(){const S=STEEL,R=romRows(),cob=PLOT.so==='cob',W=S.ew;
+  const P=R.P.filter(r=>!cob||!W_MARK.test(r.mark)),A=R.A.filter(r=>!cob||!W_MARK.test(r.mark)),C=R.C,B=(R.B||[]).filter(b=>!cob||!/vigas W|pilares W|bases dos pilares/.test(b.desc));
+  const byP={};P.forEach(r=>{const q=byP[r.perfil]=byP[r.perfil]||{L:0,kg:0,n:0};q.L+=r.len*r.qty;q.kg+=r.kg;q.n+=r.qty;});
+  const kgP=P.reduce((a,r)=>a+r.kg,0),kgC=C.reduce((a,r)=>a+r.kg,0)+A.reduce((a,r)=>a+r.kg,0);
+  // área de pintura: perímetro do perfil x comprimento
+  const per=pr=>{if(!pr)return 0;if(pr.lam||pr.H)return (2*pr.h+4*pr.w)/1000;const c=pr.c||0;return (2*(pr.h||0)+4*(pr.b||pr.w||0)+4*c)/1000;};
+  let pint=0;S.mem.forEach(m=>{pint+=per(m.prof)*m.len/1000;});if(!cob&&W){W.spans.forEach(sp=>pint+=(2*sp.P.h+4*sp.P.w)/1000*sp.cut/1000);W.cols.forEach(c=>pint+=(2*c.P.h+4*c.P.w)/1000*c.len/1000);}
+  // telha: área inclinada entre a primeira e a última tesoura, com beiral
+  const T=S.trusses.filter(t=>!t.mestra);let telha=0,comp=0;if(T.length>1){const p0=T[0].at(0,0),p1=T[T.length-1].at(0,0);comp=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);const larg=T.reduce((a,t)=>a+(t.L+(t.abA||0)+(t.abB||0)),0)/T.length;telha=comp*larg*Math.sqrt(1+(T[0].i||0)**2)/1e6;}
+  const cal=(S.gutters||[]).reduce((a,g)=>a+g.L,0)/1000,cps=(S.gutters||[]).reduce((a,g)=>a+g.outs.length,0);
+  return {S,R,cob,W,P,A,C,B,byP,kgP,kgC,pint,telha,comp,cal,cps,T};}
+function listaMaterial(){if(!STEEL||!STEEL.mem.length){note('Gere a estrutura antes.');return;}const B0=docBase(),D=matData(),secs=[],nf=v=>nf1.format(v);
+  secs.push({h:'1. Objeto',p:[`Lista de material ${D.cob?'da cobertura metálica':'da estrutura metálica'} (${B0.nome.replace(/_/g,' ')}): perfis, chapas, parafusos, chumbadores, consumíveis e cobertura. Quantidades tiradas do modelo; perdas indicadas onde aplicável.`]});
+  const kgm=r=>r.qty&&r.len?r.kg/(r.qty*r.len/1000):0;
+  secs.push({h:'2. Perfis por peça (comprimento de corte e peso)',t:[[['Marca',.08],['Peça',.24],['Perfil',.2],['Qtd.',.06],['Comp. (mm)',.1],['kg/m',.08],['kg un.',.1],['kg total',.14]],[...D.P.map(r=>[r.mark,r.desc,r.perfil,String(r.qty),nint(r.len),nf2.format(kgm(r)),nf(r.qty?r.kg/r.qty:0),nf(r.kg)]),['TOTAL','','',String(D.P.reduce((a,r)=>a+r.qty,0)),'','','',nf0.format(D.kgP)]]]});
+  secs.push({h:'3. Resumo por perfil (compra)',t:[[['Perfil',.28],['kg/m',.1],['Peças',.08],['Comp. total (m)',.16],['Barras 6 m (+5%)',.16],['kg',.12],['kg c/ perda',.1]],
+    [...Object.entries(D.byP).sort((a,b)=>b[1].kg-a[1].kg).map(([k,q])=>[k,nf2.format(q.L?q.kg/(q.L/1000):0),String(q.n),nf(q.L/1000),String(Math.ceil(q.L*1.05/6000)),nf0.format(q.kg),nf0.format(q.kg*1.05)]),['TOTAL DOS PERFIS','','','','',nf0.format(D.kgP),nf0.format(D.kgP*1.05)]]]});
+  secs.push({h:'4. Chapas de ligação',t:[[['Marca',.1],['Descrição',.38],['Dimensões (mm)',.2],['Qtd.',.07],['kg un.',.11],['kg total',.14]],[...[...D.C,...D.A].map(r=>[r.mark,r.desc,r.dims,String(r.qty),nf(r.qty?r.kg/r.qty:0),nf(r.kg)]),['TOTAL DAS CHAPAS','','','','',nf0.format(D.kgC)]]]});
+  const fix=[...D.B.map(b=>[b.desc,String(b.qty)]),...D.C.filter(r=>r.anc&&/\d/.test(r.anc)).map(r=>[`${r.anc} (${r.mark})`,''])];
+  secs.push({h:'5. Parafusos, chumbadores e barras',t:[[['Item',.82],['Qtd.',.18]],fix]});
+  const kg=D.kgP+D.kgC;
+  secs.push({h:'6. Cobertura, consumíveis e pintura',t:[[['Item',.6],['Quantidade',.4]],[
+    ['Telha (área inclinada, com beiral)',`${nf(D.telha)} m² (comprar ~${nf0.format(D.telha*1.1)} m² com sobreposições)`],
+    ...(D.cal?[['Calha (comprimento; peça do projeto de cobertura)',`${nf(D.cal)} m`],['Saídas de calha / condutores',`${D.cps} un.`]]:[]),
+    ['Rufo / fechamento no lado alto (fundo)',`${nf(D.comp/1000)} m`],
+    ['Eletrodo E70XX (~2% do peso de aço)',`${nf0.format(kg*.02)} kg`],
+    ['Área de pintura (perfis)',`${nf(D.pint)} m²`],['Fundo anticorrosivo + 2 demãos de acabamento (rendimento ~8 m²/L por demão)',`fundo ~${nf0.format(D.pint/8)} L; acabamento ~${nf0.format(2*D.pint/8)} L`],
+    ['PESO TOTAL DE AÇO (perfis + chapas, sem soldas)',`${nf0.format(kg)} kg`]]]});
+  secs.push({h:'Observações',p:['Comprimentos de corte já descontadas as folgas das ligações; conferir medidas no local antes da fabricação.','Perdas: 5% nos perfis (barras de 6 m) e 10% na telha. Parafusos com porca e arruela; chumbadores químicos com a resina do fabricante indicado.']});
+  docPDF(`lista_de_material_${B0.nome}${D.cob?'_cobertura':''}.pdf`,'Lista de material',secs);}
+function memDescCob(){if(!STEEL||!STEEL.mem.length){note('Gere a estrutura antes.');return;}const B0=docBase(),{S,G,T,ti}=B0,D=matData(),by=t=>S.mem.filter(m=>m.type===t),lab=t=>[...new Set(by(t).map(m=>m.prof.label))].join(', '),secs=[];
+  const ab=T?(T.abB||T.ab||0):0,nds=S.nodes.filter(n=>n.kind==='TP'||n.kind==='AT'||n.kind==='AP');
+  secs.push({h:'1. Objeto',p:[`Memorial descritivo da cobertura metálica: ${S.trusses.length} tesouras ${T&&T.fmT==='meia'?'de uma água':'treliçadas'} de ${m2(T?T.L:0)} m de vão${ab?`, com beiral em balanço de ${m2(ab)} m ${T.abA?'nos dois lados':'na frente'} e banzo inferior nivelado`:''}, apoiadas na cota +${m2(S.zs)} m; terças, linhas de corrente, travamentos e contraventamentos, em perfis formados a frio.`]});
+  secs.push({h:'2. Normas',p:['ABNT NBR 8800:2008, NBR 14762:2010, NBR 6355:2012, NBR 6120:2019, NBR 6123:1988 e NBR 8681:2003. Fabricação e montagem conforme NBR 8800.']});
+  secs.push({h:'3. Materiais',t:[[['Material',.3],['Especificação',.7]],[['Perfis formados a frio','Aço ZAR 250 ou CF-26 (fy 250 MPa), dobrados a frio conforme NBR 6355'],['Chapas e barras','ASTM A36'],['Parafusos','ASTM A325 nas ligações principais; ASTM A307 nas terças; porca e arruela'],['Chumbadores','Químicos (barra roscada + resina) no concreto existente'],['Soldas','Eletrodo E70XX, soldador qualificado'],['Telha',`${(TELHAS[G.telha]||TELHAS.aco)[0]}`],['Pintura','Limpeza St 2/St 3, fundo anticorrosivo e duas demãos de acabamento']]]});
+  const el=[];el.push(['Tesouras',`${S.trusses.length} un. (${ti.map(t=>`${t.name}: ${t.js.length}`).join(', ')}); banzos ${lab('BS')}; montantes e diagonais ${[...new Set([...by('MO'),...by('DG')].map(m=>m.prof.label))].join(', ')}; inclinação ${nf0.format((T?T.i:0)*100)}%`]);
+  el.push(['Terças',`${lab('TC')}, em barras de até ${m2((+G.lBar||6)*1000)} m com emendas soldadas`]);if(by('LC').length)el.push(['Linhas de corrente',lab('LC')]);if(by('CC').length)el.push(['Contraventamento da cobertura',`X em ${lab('CC')} com esticador`]);if(by('TB').length)el.push(['Travamento do banzo inferior',lab('TB')]);
+  if(S.ew&&S.ew.ties&&S.ew.ties.length)el.push(['Travamento do topo dos pilares',`${S.ew.ties.length} peças (${[...new Set(S.ew.ties.map(t=>t.P.label))].join(', ')}), chapa soldada no pilar e 2 parafusos A325 ø12,5 por ponta`]);
+  el.push(['Apoios das tesouras',`${nds.filter(n=>n.kind==='TP').length} apoios no topo de pilar/viga metálica (chapa de topo + 2 parafusos A325 ø16, lado fixo e lado deslizante com furo oblongo)${nds.some(n=>n.kind==='AT')?`; ${nds.filter(n=>n.kind==='AT').length} em viga de concreto (chapa com chumbadores químicos)`:''}`]);
+  if(S.gutters&&S.gutters.length)el.push(['Calha',`espaço para calha ${S.gutters[0].ext?'externa, na ponta do beiral':'interna'} com ${nf1.format(D.cal)} m e ${D.cps} saídas para condutor (calha, rufo e condutores do projeto de cobertura)`]);
+  secs.push({h:'4. Elementos',t:[[['Elemento',.28],['Descrição',.72]],el]});
+  secs.push({h:'5. Ações consideradas',p:[`Peso próprio da estrutura (+10% de ligações), telha ${nf2.format(+G.gTel||.1)} kN/m², sobrecarga de cobertura 0,25 kN/m² (NBR 8800, anexo B) e vento pela NBR 6123 (V0 = ${G.v0} m/s). Combinações da NBR 8681; verificações da NBR 14762 na memória de cálculo.`]});
+  secs.push({h:'6. Quantitativos',p:[`Perfis: ${nf0.format(D.kgP)} kg; chapas: ${nf0.format(D.kgC)} kg; total ${nf0.format(D.kgP+D.kgC)} kg de aço (sem soldas). Telha: ${nf1.format(D.telha)} m². Área de pintura: ${nf1.format(D.pint)} m². Detalhe completo na lista de material.`]});
+  secs.push({h:'7. Fabricação, montagem e proteção',p:['Peças cortadas e soldadas na fábrica conforme as pranchas; furos por puncionamento ou broca, sem maçarico. Montagem: posicionar e nivelar as tesouras nos apoios, fixar o lado fixo, deixar o deslizante com aperto final só após a montagem das terças; instalar terças, linhas de corrente e contraventamentos (esticadores) e conferir prumo e esquadro antes do aperto final.',
+    'Travamentos provisórios até a fixação das terças e dos contraventamentos. Retocar a pintura nas soldas de campo. Tolerâncias conforme NBR 8800.']});
+  secs.push({h:'8. Observações',p:['Cotas e quantidades conferem com as pranchas e a lista de material emitidas pelo programa; conferir as medidas no local antes da fabricação.','Qualquer alteração deve ser aprovada pelo responsável técnico.']});
+  docPDF(`memorial_descritivo_${B0.nome}_cobertura.pdf`,'Memorial descritivo',secs);}
+function memDesc(){if(PLOT.so==='cob')return memDescCob();const B=docBase(),{S,nv,G,T,ti}=B;if(!S||!S.mem.length){note('Gere a estrutura antes.');return;}const R=romRows(),by=t=>S.mem.filter(m=>m.type===t),lab=t=>[...new Set(by(t).map(m=>m.prof.label))].join(', ');
   const secs=[];
   secs.push({h:'1. Objeto',p:[`Memorial descritivo da estrutura metálica ${nv?`do galpão de ${m2(nv.vao*1000)} x ${m2(nv.comp*1000)} m, pé-direito ${m2(nv.pd*1000)} m, com pilares metálicos${nv.alv>0?`, alvenaria até ${m2(nv.alv*1000)} m e fechamento em telha acima`:' e fechamento em telha'}`:`da cobertura sobre a estrutura de concreto (${B.M.name})`}.`]});
   secs.push({h:'2. Normas',p:['NBR 8800, NBR 14762, NBR 6355, NBR 6120, NBR 6123, NBR 8681'+(S.fund||S.fdIfc?', NBR 6118, NBR 6122':'')+'. Fabricação e montagem conforme NBR 8800 (tolerâncias, soldas e parafusos).']});
@@ -3613,7 +3664,7 @@ function memDesc(){const B=docBase(),{S,nv,G,T,ti}=B;if(!S||!S.mem.length){note(
     'Prever travamentos provisórios durante a montagem até a fixação das terças e dos contraventamentos. Tolerâncias de fabricação e montagem conforme NBR 8800.']});
   secs.push({h:'8. Observações',p:['Todas as cotas e quantidades conferem com as pranchas e o romaneio emitidos pelo programa; conferir as medidas no local antes da fabricação.','Qualquer alteração deve ser aprovada pelo responsável técnico.']});
   docPDF(`memorial_descritivo_${B.nome}.pdf`,'Memorial descritivo',secs);}
-function plotDXF(){const P=buildPlot();if(!P){note('Gere a estrutura metálica antes de plotar.');return;}let ox=0;const L=P.sheets.map(sh=>{const it={d:sh.D,ox,oy:0};ox+=sh.w+80;return it;});saveFile('pranchas.dxf',dxfOf(L),'application/dxf');}
+function plotDXF(){const P=buildPlot();if(!P){note('Gere a estrutura metálica antes de plotar.');return;}let ox=0;const L=P.sheets.map(sh=>{const it={d:sh.D,ox,oy:0};ox+=sh.w+80;return it;});saveFile(`pranchas${PLOT.so==='cob'?'_cobertura':''}.dxf`,dxfOf(L),'application/dxf');}
 // ---------- painel de plotagem
 function plotForm(){const f=$('#plotFields');if(!f)return;if(!f.dataset.ok){f.innerHTML=ENG_PLOT.FIELDS.map(([k,t])=>`<div class="f w"><label for="st_${k}">${t}</label><input id="st_${k}" data-k="${k}"></div>`).join('');f.dataset.ok=1;
     f.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;PLOT.stamp[k]=e.target.value;savePLOT();if(SHEET==='pranchas'&&VIEW==='desenho')renderSheet();});}
@@ -3665,7 +3716,7 @@ function pmDrop(h,nx,ny){const V=PLOT_VIEW,cx=nx+h.w/2;let s=V.sheets.findIndex(
 // tira pranchas vazias e renumera
 function pmRenum(){const used=[...new Set(Object.values(PLOT.lay).map(p=>p.s))].sort((a,b)=>a-b),map={};used.forEach((s,i)=>map[s]=i);Object.values(PLOT.lay).forEach(p=>p.s=map[p.s]);if(PLOT.layS)PLOT.layS=used.map(s=>PLOT.layS[s]||{});}
 function dxfOf(list){
-  const o=[],w=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toFixed(3),st=s=>s.replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
+  const o=[],w=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toFixed(3),st=s=>s.replace(/[·•]/g,'-').replace(/[øØ⌀]/g,'%%c').replace(/°/g,'%%d').replace(/±/g,'%%p').replace(/×/g,'x').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/≈/g,'~').replace(/→/g,'->').replace(/←/g,'<-').replace(/▲/g,'').replace(/[−–—]/g,'-').replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
   w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(0,'ENDSEC');w(0,'SECTION');w(2,'TABLES');
   w(0,'TABLE');w(2,'LTYPE');w(70,2);w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,'0.0');
   w(0,'LTYPE');w(2,'CENTER');w(70,0);w(3,'Center');w(72,65);w(73,4);w(40,'20.0');w(49,'12.0');w(49,'-3.0');w(49,'2.0');w(49,'-3.0');w(0,'ENDTAB');
@@ -3741,7 +3792,7 @@ function bindSheets(){
   $('#pmOpt').onclick=()=>{if(!STEEL||!STEEL.mem.length)return;delete PLOT.lay;delete PLOT.layFmt;savePLOT();renderSheet();if(PLOT_LAST){plotFreeze(PLOT_LAST);savePLOT();}note(`Pranchas rearrumadas sem vazios: ${PLOT_LAST?PLOT_LAST.sheets.length:0} prancha(s). Arraste os desenhos para ajustar.`);};
   $('#pmAuto').onclick=()=>{delete PLOT.lay;delete PLOT.layFmt;savePLOT();renderSheet();};
   $('#dDxf').onclick=()=>{const s=SHEETS.find(x=>x.id===SHEET);if(!s.fn||!STEEL)return;const d=paper(s.fn(STEEL));if(d)saveFile(`${SHEET}.dxf`,dxfOf([{d,ox:0,oy:0}]),'application/dxf');};
-  $('#dDxfAll').onclick=()=>{if(STEEL&&STEEL.mem.length)saveFile('estrutura_metalica_completo.dxf',dxfAll(),'application/dxf');};
+  $('#dDxfAll').onclick=()=>{if(!(STEEL&&STEEL.mem.length))return;if(SHEET==='pranchas'){plotDXF();return;}saveFile('estrutura_metalica_completo.dxf',dxfAll(),'application/dxf');};
   $('#dCopy').onclick=()=>{if(!STEEL||!STEEL.mem.length)return;const s=SHEETS.find(x=>x.id===SHEET),t=s.fn?dxfOf([{d:paper(s.fn(STEEL)),ox:0,oy:0}]):dxfAll();
     try{navigator.clipboard.writeText(t).then(()=>note('DXF copiado. Cole num arquivo de texto e salve com a extensão .dxf.'),()=>note('A cópia foi bloqueada neste navegador.'));}catch(e){note('A cópia foi bloqueada neste navegador.');}};
 }
@@ -3798,7 +3849,7 @@ $('#vAco').addEventListener('change',e=>{if(steelGroup)steelGroup.visible=e.targ
    document.querySelectorAll('[data-lant]').forEach(x=>x.hidden=tf==='meia'||$('#g_lant').value!=='sim');
    document.querySelectorAll('#tsCat .ci').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===tf));document.querySelectorAll('#mqCat .ci').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===v));const pts=$('#g_mLanc').value==='pts';
    document.querySelectorAll('[data-pts]').forEach(x=>x.hidden=!pts);document.querySelectorAll('[data-auto]').forEach(x=>x.hidden=true);document.querySelectorAll('[data-fach]').forEach(x=>x.hidden=$('#g_mLanc').value!=='fach');if(!pts)mqPickOn(false);if(!$('#g_mOn').checked){mqKids().forEach(x=>{if(!x.hidden){x.dataset.off='1';x.hidden=true;}});mqPickOn(false);}};
- $('#g_mTipo').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});['g_mOn','g_tOn','g_tLanc','g_hM','g_pMesB','g_pMesA','g_cvOn','g_lcOn','g_telha','g_gTel','g_gExtra','g_calha','g_cw','g_cLado','g_v0','g_cat','g_s3','g_mfOn','g_tbN'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();}));['g_tMod','g_alma','g_lant','g_tForma'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();tsSchema();selectSteel(null);runSteel();}));['g_lw','g_lh'].forEach(id=>$('#'+id).addEventListener('input',tsSchema));
+ $('#g_mTipo').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});['g_mOn','g_tOn','g_tLanc','g_hM','g_pMesB','g_pMesA','g_cvOn','g_lcOn','g_telha','g_gTel','g_gExtra','g_calha','g_cw','g_cLado','g_v0','g_cat','g_s3','g_mfOn','g_tbN'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();}));['g_tMod','g_alma','g_lant','g_tForma','g_beiNiv','g_tFrente'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();tsSchema();selectSteel(null);runSteel();}));['g_lw','g_lh'].forEach(id=>$('#'+id).addEventListener('input',tsSchema));
  buildCat('tsCat',TS_CAT,icoTs,'g_tForma');buildCat('mqCat',MQ_CAT,icoMq,'g_mTipo');$('#g_bei').addEventListener('input',tsSchema);$('#g_mLanc').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});
  $('#mqPick').onclick=()=>mqPickOn(!PICK);
  $('#mqUndo').onclick=()=>{if(OVR.mq&&OVR.mq.length){OVR.mq.pop();saveOVR();runSteel();}};
@@ -3846,7 +3897,7 @@ function projOpen(txt,fname){const st=$('#stProj');let P;try{P=JSON.parse(txt);}
   nvSchema();st.textContent=`Projeto aberto: ${fname} (salvo em ${new Date(P.salvo||Date.now()).toLocaleString('pt-BR')}).`;}
 $('#bProjS').onclick=projSave;$('#fdA').onclick=()=>{fdAuto();$('#sel').hidden=true;runSteel();};$('#fdV').onclick=()=>setView('desenho','locacao');['fi_tipo','fi_bloco','fi_nE','fi_D','fi_B','fi_prof','fi_a'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('change',()=>{if(!(OVR.fd||[]).length)return;OVR.fd.forEach(x=>{if(x.src==='prop'&&!x.ed)x.f=fdDefault();});saveOVR();runSteel();});});$('#fdX').onclick=()=>{OVR.fd=[];saveOVR();$('#sel').hidden=true;runSteel();};$('#manM').onclick=()=>manMode(PICKT==='M'?null:'M');$('#manT').onclick=()=>manMode(PICKT==='T'?null:'T');
 $('#manU').onclick=()=>{if((OVR.man||[]).length){OVR.man.pop();saveOVR();runSteel();}manMode(null);};$('#manC').onclick=()=>{OVR.man=[];saveOVR();runSteel();manMode(null);};
-$('#g_tLanc').addEventListener('change',()=>{if($('#g_tLanc').value!=='man')manMode(null);});$('#pl_mem').onclick=memCalc;$('#pl_mdesc').onclick=memDesc;$('#bDim').onclick=()=>{$('#dimSt').textContent='Calculando…';setTimeout(()=>{dimensionar();const n=dimensionarW();if(n){const st=$('#dimSt');if(st)st.textContent+=` Estrutura W: ${Object.entries(OVR.ewp||{}).map(([k,v])=>`${k} → ${v}`).join('; ')}.`;}},30);};$('#bProjA').onclick=()=>$('#fProj').click();
+$('#g_tLanc').addEventListener('change',()=>{if($('#g_tLanc').value!=='man')manMode(null);});$('#pl_mem').onclick=memCalc;$('#pl_mdesc').onclick=memDesc;$('#pl_lista').onclick=listaMaterial;$('#bDim').onclick=()=>{$('#dimSt').textContent='Calculando…';setTimeout(()=>{dimensionar();const n=dimensionarW();if(n){const st=$('#dimSt');if(st)st.textContent+=` Estrutura W: ${Object.entries(OVR.ewp||{}).map(([k,v])=>`${k} → ${v}`).join('; ')}.`;}},30);};$('#bProjA').onclick=()=>$('#fProj').click();
 $('#fProj').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>projOpen(r.result,f.name);r.readAsText(f);e.target.value='';};
 function bindFile(btn,inp,k){$(btn).onclick=()=>$(inp).click();$(inp).onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>loadText(k,r.result,f.name,false);r.readAsText(f);e.target.value='';};}
 bindFile('#bEst','#fEst','est');bindFile('#bArq','#fArq','arq');
