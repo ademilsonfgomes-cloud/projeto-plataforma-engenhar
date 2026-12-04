@@ -346,6 +346,7 @@ svg text{font-family:var(--f-disp);font-weight:500}
       <div>
         <div class="f"><label for="pl_fmt">Formato</label><select id="pl_fmt"><option>A0</option><option selected>A1</option><option>A2</option><option>A3</option></select></div>
         <div class="f"><label for="pl_or">Orientação</label><select id="pl_or"><option value="landscape">Horizontal (paisagem)</option><option value="portrait">Vertical (retrato)</option></select></div>
+        <div class="f"><label for="pl_so">Conteúdo das pranchas</label><select id="pl_so"><option value="">Projeto completo</option><option value="cob">Só a cobertura metálica</option></select></div>
         <div class="f"><label for="pl_bw">Saída do PDF</label><select id="pl_bw"><option value="pb">Preto e branco (impressão)</option><option value="cor">Colorido</option></select></div>
         <div class="f w"><label for="pl_tit">Título do carimbo</label><input id="pl_tit"></div>
       </div>
@@ -3481,7 +3482,7 @@ function packDisc(disc,ids,fmt,steps,first0,nIdx,matN){const C={},gen=(g,st)=>C[
         const it=pRepack(sh,[...sh.items.map(q=>q.b).filter(q=>q!==b),nb]);if(it){sh.items=it;sh.free=it.free;steps[b.key]=st+1;any=true;}});if(!any)break;}});
   return best;}
 function plotAuto(){const fmt=PLOT_FMTS.includes(PLOT.format)?PLOT.format:'A1',R=romRows(),matN=new Set(R.P.map(r=>r.perfil)).size+1;let nIdx=10,out=[],steps={};
-  const ids=PLOT_GROUPS.map(g=>g[0]);
+  const PLOT_COB=['tesoura','cortes','nos','planta','tercas','ligacoes','ligmet','marquise'],ids=PLOT_GROUPS.map(g=>g[0]).filter(i=>PLOT.so!=='cob'||PLOT_COB.includes(i));
   for(let pass=0;pass<3;pass++){out=[];steps={};
     [['FUN',ids.filter(i=>PLOT_FUN.includes(i))],['EST',ids.filter(i=>!PLOT_FUN.includes(i))]].forEach(([disc,gs])=>{out.push(...packDisc(disc,gs,fmt,steps,!out.length,nIdx,matN));});
     if(out.length<=nIdx)break;nIdx=out.length;}
@@ -3498,8 +3499,8 @@ function plotFromLay(){const L=PLOT.lay,steps=PLOT.laySteps||{},meta=PLOT.layS||
 function plotFreeze(P){const L={};P.sheets.forEach((s,i)=>s.items.forEach(it=>{L[it.key]={s:i,x:it.x,y:it.y};}));PLOT.lay=L;PLOT.layFmt=PLOT.format+'|'+PLOT.orient;PLOT.layV=2;
   PLOT.layS=P.sheets.map(s=>({fmt:s.fmt,disc:s.disc}));PLOT.laySteps={...(P.steps||{})};}
 function buildPlot(){if(!STEEL||!STEEL.mem.length)return null;const base=ENG_PLOT.sheet(PLOT.format,PLOT.orient),Q=plotLayOk()?plotFromLay():plotAuto(),packed=Q.sheets,N=packed.length;
-  const R=romRows(),byP={};R.P.forEach(r=>{byP[r.perfil]=(byP[r.perfil]||0)+r.kg;});
-  const matRows=Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,nf0.format(v)]);matRows.push(['Chapas de ligação',nf0.format(R.kgC)]);
+  const R=romRows(),byP={};R.P.filter(r=>PLOT.so!=='cob'||!/^(PW|VM)\d/.test(r.mark)).forEach(r=>{byP[r.perfil]=(byP[r.perfil]||0)+r.kg;});
+  const matRows=Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,nf0.format(v)]);const cob=PLOT.so==='cob',kC=cob?R.kgCc+R.A.filter(r=>!/^(BP|LP|LA|LV|LC|LR|EP)\d/.test(r.mark)).reduce((s2,r)=>s2+r.kg,0):R.kgC,kP=Object.values(byP).reduce((s2,v)=>s2+v,0);matRows.push(['Chapas de ligação',nf0.format(kC)]);
   const cnt={};packed.forEach(ps=>{cnt[ps.disc]=(cnt[ps.disc]||0)+1;ps.no=`${ps.disc}-${String(cnt[ps.disc]).padStart(2,'0')}`;ps.groups=[...new Set(ps.items.map(it=>it.b.group))];});
   const list=packed.map(ps=>({title:`${ps.no} · ${ps.groups.join(' · ')} (${ps.fmt})`,scale:[...new Set(ps.items.map(it=>it.b.scale))].join(' / ')}));
   const sheets=packed.map((ps,i)=>{const S=ps.S,D=new Dwg(2.5,0),dr=plotDr(D,0);ENG_PLOT.frame(dr,S);
@@ -3507,7 +3508,7 @@ function buildPlot(){if(!STEEL||!STEEL.mem.length)return null;const base=ENG_PLO
     ENG_PLOT.notes(dr,S.strip.x,S.strip.y,S.strip.w,S.stamp.y-4-S.strip.y,ps.nl);
     ENG_PLOT.stamp(dr,S,{...PLOT.stamp,logo:PLOT.logo||''},{format:ps.fmt,content:`${ps.no} · ${ps.groups.join(' · ')}`,no:i+1,total:N});
     if(i===0){const tx=S.strip.x-10-S.tableW;let cy=S.area.y;cy+=ENG_PLOT.index(dr,tx,cy,S.tableW,list)+4;
-      cy+=ENG_PLOT.table(dr,tx,cy,S.tableW,'RESUMO DE MATERIAL',[['PERFIL / ITEM',.7],['PESO (kg)',.3,'end']],matRows,`TOTAL: ${nf0.format(R.kgP+R.kgC)} kg (sem soldas)`)+4;
+      cy+=ENG_PLOT.table(dr,tx,cy,S.tableW,'RESUMO DE MATERIAL',[['PERFIL / ITEM',.7],['PESO (kg)',.3,'end']],matRows,`TOTAL: ${nf0.format(kP+kC)} kg (sem soldas)`)+4;
       if(PLOT.revs.length)ENG_PLOT.revTable(dr,tx,cy,S.tableW,PLOT.revs);}
     const over=ps.items.filter(it=>it.over).map(it=>it.b.name);
     return {D,w:S.w,h:S.h,fmt:ps.fmt,disc:ps.disc,no:ps.no,fill:plotFill(ps),title:`${ps.no} · ${ps.groups.join(' · ')}`,over,A:ps.rects[0],items:ps.items.map(it=>({key:it.b.key,name:it.b.name,x:it.x,y:it.y,w:it.b.w,h:it.b.h,over:!!it.over}))};});
@@ -3616,11 +3617,11 @@ function plotDXF(){const P=buildPlot();if(!P){note('Gere a estrutura metálica a
 // ---------- painel de plotagem
 function plotForm(){const f=$('#plotFields');if(!f)return;if(!f.dataset.ok){f.innerHTML=ENG_PLOT.FIELDS.map(([k,t])=>`<div class="f w"><label for="st_${k}">${t}</label><input id="st_${k}" data-k="${k}"></div>`).join('');f.dataset.ok=1;
     f.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;PLOT.stamp[k]=e.target.value;savePLOT();if(SHEET==='pranchas'&&VIEW==='desenho')renderSheet();});}
-  ENG_PLOT.FIELDS.forEach(([k])=>{const i=$('#st_'+k);if(i)i.value=PLOT.stamp[k]||'';});$('#pl_fmt').value=PLOT.format;$('#pl_or').value=PLOT.orient;$('#pl_bw').value=PLOT.bw?'pb':'cor';$('#pl_tit').value=PLOT.stamp.title||'';
+  ENG_PLOT.FIELDS.forEach(([k])=>{const i=$('#st_'+k);if(i)i.value=PLOT.stamp[k]||'';});$('#pl_fmt').value=PLOT.format;$('#pl_or').value=PLOT.orient;$('#pl_bw').value=PLOT.bw?'pb':'cor';$('#pl_so').value=PLOT.so||'';$('#pl_tit').value=PLOT.stamp.title||'';
   $('#pl_revs').innerHTML=PLOT.revs.length?PLOT.revs.map(r=>`<li>R${r.rev} · ${esc(r.date)} · ${esc(r.desc)}</li>`).join(''):`<li>Sem revisões registradas (revisão atual: ${esc(PLOT.stamp.revision||'00')}).</li>`;
   $('#pl_logoSt').textContent=PLOT.logo?'Logo próprio carregado.':'Logo padrão da Engenhar.';}
 function bindPlot(){const re=()=>{savePLOT();if(SHEET==='pranchas'&&VIEW==='desenho')renderSheet();};
-  $('#pl_fmt').onchange=e=>{PLOT.format=e.target.value;re();};$('#pl_or').onchange=e=>{PLOT.orient=e.target.value;re();};$('#pl_bw').onchange=e=>{PLOT.bw=e.target.value==='pb';re();};
+  $('#pl_fmt').onchange=e=>{PLOT.format=e.target.value;re();};$('#pl_or').onchange=e=>{PLOT.orient=e.target.value;re();};$('#pl_bw').onchange=e=>{PLOT.bw=e.target.value==='pb';re();};$('#pl_so').onchange=e=>{PLOT.so=e.target.value;delete PLOT.lay;re();};
   $('#pl_tit').oninput=e=>{PLOT.stamp.title=e.target.value;re();};
   $('#pl_revAdd').onclick=()=>{const d=$('#pl_revDesc').value.trim();if(!PLOT.revs.length)PLOT.revs.push({rev:String(PLOT.stamp.revision||'00').padStart(2,'0'),date:PLOT.stamp.date||new Date().toLocaleDateString('pt-BR'),desc:'Emissão inicial'});
     const n=String(Math.max(...PLOT.revs.map(r=>+r.rev||0))+1).padStart(2,'0'),dt=new Date().toLocaleDateString('pt-BR');PLOT.revs.push({rev:n,date:dt,desc:d||'Revisão geral'});PLOT.stamp.revision=n;PLOT.stamp.date=dt;$('#pl_revDesc').value='';plotForm();re();};
