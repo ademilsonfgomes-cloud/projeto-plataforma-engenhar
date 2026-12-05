@@ -2922,9 +2922,9 @@ const WALLS={};
   tmp.innerHTML=`<line x1="${P0.x*S}" y1="${P0.y*S}" x2="${q.x*S}" y2="${q.y*S}" stroke="#ff7a1a" stroke-width="${3*k}" stroke-dasharray="${8*k} ${4*k}"/><circle cx="${P0.x*S}" cy="${P0.y*S}" r="${4*k}" fill="#ff7a1a"/><text x="${q.x*S+10*k}" y="${q.y*S-8*k}" fill="#ffd166" font-size="${12*k}" font-weight="700">${nf(L,2)} m</text>`;});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&P0)cancel();if(e.key==='F8'&&window.TOOL==='cargas'){e.preventDefault();window.ORTO=!window.ORTO;const b=tb2&&tb2();if(b&&!b.hidden){b.innerHTML=toolBarHtml();toolBarBind();}}});
 })();</script>
-<style>#capWin{position:fixed;z-index:92;width:300px;background:#fbfcfe;border:2px solid #f4a62a;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#16263a;font-size:12px;overflow:hidden}
+<style>#capWin{position:fixed;z-index:92;width:290px;padding-bottom:4px;background:#fbfcfe;border:2px solid #f4a62a;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#16263a;font-size:12px;overflow:hidden}
 #capWin .ch{display:flex;align-items:center;gap:6px;padding:6px 9px;background:#f4a62a;color:#1b1300;cursor:grab;user-select:none}#capWin .ch b{flex:1;font-size:13px}
-#capWin .cr{display:flex;align-items:center;gap:5px;margin:6px 9px;flex-wrap:wrap}#capWin input{background:#fff;color:#16263a;width:52px;height:23px;padding:1px 4px;border:1px solid #b9c6d3;border-radius:4px;font-size:12px}
+#capWin .cr{display:flex;align-items:center;gap:4px;margin:5px 9px;flex-wrap:wrap}#capWin i{font-style:normal}#capWin input{background:#fff;color:#16263a;width:52px;height:23px;padding:1px 4px;border:1px solid #b9c6d3;border-radius:4px;font-size:12px}
 #capWin button{cursor:pointer;font-size:12px;padding:2px 9px;height:25px;border-radius:4px;border:1px solid #b9c6d3;background:#fff;color:#16263a}#capWin .pri{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
 #capWin .x{background:transparent;border:0;font-weight:700}#capWin .t{color:#5b6b7c;font-size:11px}#capWin .ok{color:#137333;font-weight:600}#capWin .bad{color:#b3261e;font-weight:600}</style>
 <div id="capWin" hidden></div>
@@ -2936,27 +2936,24 @@ const WALLS={};
  function render(msg){const c=ctx();if(!c){W.hidden=true;return;}const {cc,cap,R,P}=c,lk=window.isLocked&&isLocked();
   const pu=R&&R.PU?R.PU.find(q=>Math.abs(q.cx-cc.x)<1e-6&&Math.abs(q.cy-cc.y)<1e-6):null,fails=cap&&R?(((R.man||[]).find(m=>m.cap===cap)||{fails:[]}).fails||[]):[];
   const X=cap?cm(cap.x1-cap.x0):Math.round((Math.ceil((cc.bx+0.4)/c.a)*c.a+c.b)*100),Y=cap?cm(cap.y1-cap.y0):Math.round((Math.ceil((cc.by+0.4)/c.a)*c.a+c.b)*100);
-  W.innerHTML=`<div class="ch"><b>${esc2(nm(cc))} · capitel</b><span class="t" style="color:#3a2a00">${cm(cc.bx)}×${cm(cc.by)}</span><button class="x" id="cwX">✕</button></div>`+
-   `<div class="cr">${cap?`<span><b>${cap.id}</b> ${cm(cap.x1-cap.x0)} × ${cm(cap.y1-cap.y0)} cm · h = ${Math.round(P.hc)} cm${cap.cols.length>1?` · pilares ${cap.cols.map(nm).join(', ')}`:''}</span>`:'<span class="bad">sem capitel</span>'}</div>`+
-   (pu?`<div class="cr"><span class="t">punção:</span><span class="${pu.okFinal?'ok':'bad'}">${pu.okFinal?'OK':'não passa'}</span>${pu.studs&&pu.okFinal?'<span class="t">(com armadura de punção)</span>':''}</div>`:'')+
-   (fails.length?`<div class="cr bad" style="font-weight:400">${fails.map(f=>esc2(f.why||'')).filter(Boolean).slice(0,2).join(' · ')||'nervuras de saída não passam'}</div>`:'')+
-   `<div class="cr"><button class="pri" id="cwPre">⚙ Pré-dimensionar</button><span class="t">pela punção e pelas nervuras de saída</span></div>`+
-   `<div class="cr"><span class="t">ou digite:</span> X <input id="cwXv" value="${X}"> × Y <input id="cwYv" value="${Y}"> cm <button id="cwAp">Aplicar</button></div>`+
-   `<div class="cr t">Arredonda para fôrmas inteiras (intereixo ${String(P.a).replace('.',',')} cm), centrado no pilar. Espessura do capitel: ${Math.round(P.hc)} cm.</div>`+
-   (cap?`<div class="cr"><button id="cwDel">🗑 Excluir capitel</button></div>`:'')+(msg?`<div class="cr t" style="color:#1f6feb">${msg}</div>`:'')+(lk?'<div class="cr bad">🔒 pavimento travado</div>':'');
+  const st=pu?`<span class="${pu.okFinal?'ok':'bad'}">punção ${pu.okFinal?'OK':'não passa'}</span>${pu.studs&&pu.okFinal?' <span class="t">(c/ armadura)</span>':''}`:'';
+  W.innerHTML=`<div class="ch"><b>${cap?cap.id+' · ':''}${esc2(nm(cc))}</b><span class="t" style="color:#3a2a00;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cap?'capitel '+(cap.cols.length>1?cap.cols.map(nm).join('+'):''):'sem capitel'} · pilar ${cm(cc.bx)}×${cm(cc.by)}</span>${cap?'<button class="x" id="cwDel" title="excluir capitel (Delete)">🗑</button>':''}<button class="x" id="cwX">✕</button></div>`+
+   `<div class="cr"><i class="t">X</i><input id="cwXv" value="${X}"><i class="t">×&nbsp;Y</i><input id="cwYv" value="${Y}"><i class="t">cm</i><button class="pri" id="cwPre" title="pré-dimensionar pela punção e pelas nervuras de saída">⚙ pré</button></div>`+
+   `<div class="cr" style="margin-top:2px">${st}${fails.length?` <span class="bad" style="font-weight:400">· ${esc2(fails.map(f=>f.why||'').filter(Boolean)[0]||'nervuras de saída não passam')}</span>`:''}<span class="t" style="margin-left:auto">h ${Math.round(P.hc)} · a ${String(P.a).replace('.',',')}</span></div>`+
+   `<div class="cr t" style="margin-top:0">${msg||(lk?'🔒 pavimento travado':'Muda na hora (Enter) · fôrmas inteiras, centrado no pilar')}</div>`;
   W.querySelector('#cwX').onclick=close;if(lk)W.querySelectorAll('button:not(.x),input').forEach(e=>e.disabled=true);
   const go=(t,fn,done)=>{render(t+'…');setTimeout(()=>{let r=null;try{r=fn();}catch(e){console.error(e);}calculateAll();if(typeof draw==='function')draw();render(typeof r==='string'?r:done);},30);};
   const pre=W.querySelector('#cwPre');if(pre)pre.onclick=()=>go('Pré-dimensionando',()=>{const c2=ctx(),cols=c2.cap&&c2.cap.cols.length?c2.cap.cols:[c2.cc],uid=c2.m?c2.m.uid:Math.max(0,...(c2.k.capsMan||[]).map(q=>q.uid))+1,m=capManAuto(c2.fl,c2.k,cols,uid);if(!m)return;c2.k.capsMan=[...(c2.k.capsMan||[]).filter(q=>q.uid!==uid),m];window.SELCAP=m.uid;},'Pré-dimensionado pela punção e pelas nervuras de saída.');
-  const ap=W.querySelector('#cwAp');if(ap)ap.onclick=()=>{const x=parseFloat(W.querySelector('#cwXv').value.replace(',','.')),y=parseFloat(W.querySelector('#cwYv').value.replace(',','.'));if(!(x>0&&y>0))return;
+  const ap={click:()=>{}};const apply=()=>{const x=parseFloat(W.querySelector('#cwXv').value.replace(',','.')),y=parseFloat(W.querySelector('#cwYv').value.replace(',','.'));if(!(x>0&&y>0))return;
    go('Calculando com '+x+' × '+y+' cm',()=>{const c2=ctx(),{a,b,G,cc,k}=c2,nx=Math.max(1,Math.round((x/100-b)/a)),ny=Math.max(1,Math.round((y/100-b)/a)),i0=Math.round((cc.x-G.x0)/a-nx/2),j0=Math.round((cc.y-G.y0)/a-ny/2);
-    const uid=c2.m?c2.m.uid:Math.max(0,...(k.capsMan||[]).map(q=>q.uid))+1;k.capsMan=[...(k.capsMan||[]).filter(q=>q.uid!==uid),{uid,i0,i1:i0+nx,j0,j1:j0+ny}];window.SELCAP=uid;const fx=Math.round((nx*a+b)*100),fy=Math.round((ny*a+b)*100);return (fx!==Math.round(x)||fy!==Math.round(y))?`Você digitou ${x} × ${y}: em fôrmas inteiras ficou ${fx} × ${fy} cm (${nx}×${ny} intereixos). Calculado.`:`Calculado com ${fx} × ${fy} cm.`;});};
-  W.querySelectorAll('#cwXv,#cwYv').forEach(e=>e.addEventListener('keydown',ev=>{if(ev.key==='Enter')ap.click();}));
+    const uid=c2.m?c2.m.uid:Math.max(0,...(k.capsMan||[]).map(q=>q.uid))+1;k.capsMan=[...(k.capsMan||[]).filter(q=>q.uid!==uid),{uid,i0,i1:i0+nx,j0,j1:j0+ny}];window.SELCAP=uid;const fx=Math.round((nx*a+b)*100),fy=Math.round((ny*a+b)*100);return (fx!==Math.round(x)||fy!==Math.round(y))?`Você digitou ${x} × ${y}: em fôrmas inteiras ficou ${fx} × ${fy} cm (${nx}×${ny} intereixos). Calculado.`:`Calculado com ${fx} × ${fy} cm.`;});};ap.click=apply;W.querySelectorAll('#cwXv,#cwYv').forEach(e=>e.addEventListener('change',apply));
+  W.querySelectorAll('#cwXv,#cwYv').forEach(e=>e.addEventListener('keydown',ev=>{if(ev.key==='Enter')e.blur();}));
   const dl=W.querySelector('#cwDel');if(dl)dl.onclick=()=>go('Excluindo',()=>{const c2=ctx();if(c2.m)c2.k.capsMan=(c2.k.capsMan||[]).filter(q=>q.uid!==c2.m.uid);window.SELCAP=null;},'Capitel excluído: as cubetas ocupam o espaço.');
   if(!W.dataset.placed){W.dataset.placed=1;if(!(window.winPosApply&&winPosApply(W,'capWin'))){let x=CUR.x+24,y=CUR.y-20;if(x+310>innerWidth)x=CUR.x-320;if(y+330>innerHeight)y=innerHeight-340;W.style.left=Math.max(8,x)+'px';W.style.top=Math.max(56,y)+'px';}}}
  function close(){CUR=null;W.hidden=true;delete W.dataset.placed;}
  window.openCapWin=(fi,ci,x,y)=>{CUR={fi,ci,x,y};delete W.dataset.placed;W.hidden=false;render();};
  window.closeCapWin=close;
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!W.hidden)close();});
+ document.addEventListener('keydown',e=>{if(W.hidden)return;if(e.key==='Escape')close();const tg=e.target&&e.target.tagName;if(e.key==='Delete'&&tg!=='INPUT'){const d=W.querySelector('#cwDel');if(d){e.preventDefault();d.click();}}});
  if(window.winBind)winBind('capWin','.ch');
  // ao fechar a ferramenta, fecha a janela
  {const _o=capToolOff;capToolOff=function(){close();return _o.apply(this,arguments);};}
