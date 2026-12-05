@@ -1138,16 +1138,16 @@ function lisaPuncao(L){const {fl,P,M,R,D}=L,c=C(),fck=N(c.fck),m=mat(),cn=N(c.cn
     const tau=(Cn,uu)=>F/1000/(uu*d)+Kt(bx/by)*My/1000/((Cn.Wx||1e-9)*d)+Kt(by/bx)*Mx/1000/((Cn.Wy||1e-9)*d);   // MPa
     const tC=F/1000/(Math.max(C0.u,1e-6)*d),tRd2=0.27*(1-fck/250)*m.fcd,t1=tau(C1,C1.u),tRd1=0.13*k1*Math.cbrt(100*rho*fck);
     const r={col:col.name,cap:cap?cap.id:'—',tipo,F,Mx,My,d,h,u0:C0.u,u1:C1.u,tC,tRd2,okC:tC<=tRd2,t1,tRd1,rho,need:t1>tRd1,studs:null,okFinal:true,cx:col.x,cy:col.y,bx,by};
-    const obrig=!r.need&&P.estab!=='nao';if(r.need||obrig){r.obrig=obrig;const o=(P.pz||{})[col.name.split(' ')[0]]||{},rnd=v=>Math.floor(v*100/2.5+1e-6)*2.5/100,srA=rnd(0.75*d),s0A=Math.min(0.5*d,rnd(0.5*d));
+    const obrig=!r.need&&P.estab!=='nao';if(r.need||obrig){r.obrig=obrig;const o=(P.pz||{})[col.name.split(' ')[0]]||{},pk=o.punc||P.punc,rnd=v=>Math.floor(v*100/2.5+1e-6)*2.5/100,srA=rnd(0.75*d),s0A=Math.min(0.5*d,rnd(0.5*d));
       const srX=+o.srX>0?+o.srX/100:srA,srY=+o.srY>0?+o.srY/100:srA,s0=+o.s0>0?+o.s0/100:s0A,sr=Math.max(srX,srY),tc=0.10*k1*Math.cbrt(100*rho*fck),zzx=o.zzx||P.zzx,zzc=o.zzc||P.zzc||'zz';
       const Asw=Math.max(r.need?Math.max(0,(t1-tc)*C1.u*d/(1.5*(d/sr)*fyw)):0,P.estab!=='nao'?0.5*F/1000*sr/(1.5*d*fyw):0)*1e4; // cm² por contorno; mínimo: 50% de FSd sem a parcela do concreto (NBR 6118 19.5.3.5)
-      const nlU=+o.nl>=4?(+o.nl)+(+o.nl)%2:0;let nl=nlU||Math.max(8,Math.ceil(cont(col.x,col.y,bx,by,s0).u/(2*d)));nl+=nl%2;const arr=o.arr||P.arr||'radial';let nx=+o.nx>=1?+o.nx:3,ny=+o.ny>=1?+o.ny:3;if(arr==='cruz')nl=2*(nx+ny);const DL=(P.punc!=='pino'?[6.3,8,10,12.5]:[8,10,12.5,16]).filter(f=>f<=h*10/20+1e-9);// φ ≤ h/20 (NBR 6118 20.4)
+      const nlU=+o.nl>=4?(+o.nl)+(+o.nl)%2:0;let nl=nlU||Math.max(8,Math.ceil(cont(col.x,col.y,bx,by,s0).u/(2*d)));nl+=nl%2;const arr=o.arr||P.arr||'radial';let nx=+o.nx>=1?+o.nx:3,ny=+o.ny>=1?+o.ny:3;if(arr==='cruz')nl=2*(nx+ny);const DL=(pk!=='pino'?[6.3,8,10,12.5]:[8,10,12.5,16]).filter(f=>f<=h*10/20+1e-9);// φ ≤ h/20 (NBR 6118 20.4)
       if(!DL.length)DL.push(6.3);let dm=+o.d>0?+o.d:null;if(!dm){for(const f of DL){if(nl*Math.PI*(f/10)**2/4>=Asw){dm=f;break;}}
       if(!dm){dm=DL.at(-1);if(arr==='cruz'){if(!(+o.nx)&&!(+o.ny))while(2*(nx+ny)*Math.PI*(dm/10)**2/4<Asw&&nx<15){nx+=2;ny+=2;}nl=2*(nx+ny);}else if(!nlU){nl=Math.ceil(Asw/(Math.PI*(dm/10)**2/4));nl+=nl%2;}}}
       let nr=2,Cpp=null;for(;nr<=40;nr++){const rr=s0+(nr-1)*sr+2*d;Cpp=cont(col.x,col.y,bx,by,rr);const tt=tau(Cpp,Cpp.u);if(tt<=tRd1)break;}if(obrig)nr=Math.max(nr,Math.floor((2*d-s0)/sr+1e-9)+1); // mínima: linhas dentro de 2d da face
       const rOut=s0+(nr-1)*sr+2*d,capOk=!cap||[0,1,2,3].every(k=>{const ang=k*Math.PI/2,px=col.x+Math.cos(ang)*(bx/2+s0+(nr-1)*sr),py=col.y+Math.sin(ang)*(by/2+s0+(nr-1)*sr);return inP(cap.poly,px,py)||!inDom(px,py);});
       const Aprov=nl*Math.PI*(dm/10)**2/4,tpp=Cpp?tau(Cpp,Cpp.u):0;
-      r.studs={obrig,zzc,arr,nx:arr==='cruz'?nx:0,ny:arr==='cruz'?ny:0,kind:P.punc,hz:(h-N(c.c)-cn)/100,d:dm,nl,n:nr,nr,sr,srX,srY,s0,Asw,Aprov,fyw,tc,tpp,capOk,rOut,zzx,over:Object.keys(o).some(q=>o[q]!==''&&o[q]!=null),auto:{srA,s0A}};
+      r.studs={obrig,zzc,arr,nx:arr==='cruz'?nx:0,ny:arr==='cruz'?ny:0,kind:pk,hz:(h-N(c.c)-cn)/100,d:dm,nl,n:nr,nr,sr,srX,srY,s0,Asw,Aprov,fyw,tc,tpp,capOk,rOut,zzx,over:Object.keys(o).some(q=>o[q]!==''&&o[q]!=null),auto:{srA,s0A}};
       const cm=v=>String(Math.round(v*1000)/10).replace('.',',');
       r.studs.chk=[[`passo X = ${cm(srX)} ≤ 0,75d = ${cm(0.75*d)} cm`,srX<=0.75*d+1e-9],[`passo Y = ${cm(srY)} ≤ 0,75d = ${cm(0.75*d)} cm`,srY<=0.75*d+1e-9],[`1ª perna = ${cm(s0)} ≤ 0,5d = ${cm(0.5*d)} cm`,s0<=0.5*d+1e-9],
         [`Ø${String(dm).replace('.',',')} ≤ h/20 = ${String(h/2).replace('.',',')} mm`,dm<=h/2+1e-9],[`A<sub>sw</sub> por contorno: ${nl} × Ø${String(dm).replace('.',',')} = ${f2(Aprov)} ≥ ${f2(Asw)} cm²`,Aprov>=Asw-1e-9],
@@ -1162,7 +1162,7 @@ function lisaPuncao(L){const {fl,P,M,R,D}=L,c=C(),fck=N(c.fck),m=mat(),cn=N(c.cn
             const t=((a[0]-col.x-dx)*ey-(a[1]-col.y-dy)*ex)/den,u=((a[0]-col.x-dx)*uy-(a[1]-col.y-dy)*ux)/den;if(t>0&&u>=-1e-9&&u<=1+1e-9)best=Math.max(best,t);}if(best>0)tE=best;}
           const Lr=tE-tF-cvm,av=Math.max(0,Math.floor((Lr-s0)/lsr+1e-6)+1),need=Math.ceil((nr-1)*sr/lsr-1e-6)+1,legs=zzx==='capitel'?av:Math.min(need,av);lines.push({ang,dx,dy,legs,tF,av,sr:lsr,need});}
         // barras inteiriças: cada par de linhas opostas é UMA barra que atravessa o pilar pelo meio (sobe, vira, desce… de um lado, cruza o pilar, continua do outro)
-        const bars=[];if(P.punc==='zz')for(let j=0;j<nl/2;j++){const A=lines[j],B=lines[j+nl/2],cross=A.tF+B.tF+2*s0;bars.push({ang:A.ang,sr:A.sr,legsA:A.legs,legsB:B.legs,tFA:A.tF,tFB:B.tF,legs:A.legs+B.legs,
+        const bars=[];if(pk==='zz')for(let j=0;j<nl/2;j++){const A=lines[j],B=lines[j+nl/2],cross=A.tF+B.tF+2*s0;bars.push({ang:A.ang,sr:A.sr,legsA:A.legs,legsB:B.legs,tFA:A.tF,tFB:B.tF,legs:A.legs+B.legs,
           len:(A.legs+B.legs)*((h-N(c.c)-cn)/100)+Math.max(0,A.legs-1)*A.sr+Math.max(0,B.legs-1)*B.sr+(A.legs&&B.legs?cross:(A.tF+B.tF+s0+(A.legs||B.legs?0:s0)))+0.20});}
         // zigue-zague contínuo também no trecho sobre o pilar (como o modelo): pernas com passo ≤ s_r entre a 1ª perna de um lado e a do outro (não contam na punção)
         if(zzc==='zz'){const hz=(h-N(c.c)-cn)/100;for(const b of bars){if(!(b.legsA&&b.legsB))continue;const cr=b.tFA+b.tFB+2*s0,nC=Math.max(1,Math.ceil(cr/b.sr-1e-6)-1);b.legsC=nC;b.cstep=cr/(nC+1);b.len+=nC*hz;}}
@@ -1856,7 +1856,7 @@ const VIEWS={forma:{view:'forma',title:'PLANTA DE FORMAS',sub:'Lajes, vigas e pi
   negativa:{view:'negall',title:'ARMAÇÃO NEGATIVA',sub:'Armadura superior: negativos compatibilizados (vigas internas), negativos de borda (vigas externas) e armadura de distribuição sob os negativos. Dobras nas pontas de h − 2·c<sub>neg</sub> (cobrimento do negativo em cima e na ponta da dobra).'}};
 function wrapTxt(s,n){const out=[];let cur='';String(s).split(/\s+/).forEach(w=>{if((cur+' '+w).trim().length>n){if(cur)out.push(cur);cur=w;}else cur=(cur+' '+w).trim();});if(cur)out.push(cur);return out;}
 function relRows(list){return relGroup(list).map(o=>['CA50',o.pos.slice(1),String(Number(o.d).toFixed(1)).replace('.',','),String(o.n),nint(o.len*100),nint(o.n*o.len*100)]);}
-window.__drawLaje=id=>drawLaje(id);function drawLaje(id){if(!hasCalc())return null;const V=VIEWS[id],D=last.D;
+window.__drawLaje=id=>drawLaje(id);window.__sheet=id=>SHEETS.find(s=>s.id===id).fn();function drawLaje(id){if(!hasCalc())return null;const V=VIEWS[id],D=last.D;
   const minx=Math.min(...rooms.map(r=>r.x)),maxx=Math.max(...rooms.map(r=>r.x+r.w)),miny=Math.min(...rooms.map(r=>r.y)),maxy=Math.max(...rooms.map(r=>r.y+r.h));
   const d=Dwg.at(MODEL?(MODEL.plotEsc||50):escN(Math.max(maxx-minx,maxy-miny)*U2MM/180)),ts=d.ts;
   svgToDwg(V.view==='forma'?formaPlanSvg():tqsSvg(D,V.view),d,V.view==='forma'?{}:{FORMA:'FORMAFUNDO',PILAR:'FORMAFUNDO',CONCRETO:'FORMAFUNDO'});
@@ -1883,7 +1883,7 @@ window.__drawLaje=id=>drawLaje(id);function drawLaje(id){if(!hasCalc())return nu
   return d;}
 // capitéis: detalhe típico por tipo (planta) com conectores e colapso progressivo — desenho próprio (m → mm)
 function lisaCapDetail(){if(!last||!last.FL||!last.FL.length)return null;const L=last.FL[0];if(!L.PU)return null;const DD=Dwg.at(25),ts=DD.ts,k=1000;
-  const tipos=[];for(const r of L.PU){const cp=L.fl.caps.find(q=>q.id===r.cap);if(!cp)continue;const key=[nint((cp.x1-cp.x0)*100),nint((cp.y1-cp.y0)*100),nint(r.bx*100),nint(r.by*100),r.studs?`${r.studs.zzc||''}${r.studs.arr||''}${r.studs.nl}x${r.studs.n}Ø${r.studs.d}s${r.studs.srX}/${r.studs.srY}/${r.studs.s0}`:'-'].join('|');
+  const tipos=[];for(const r of L.PU){const cp=L.fl.caps.find(q=>q.id===r.cap);if(!cp)continue;const key=[nint((cp.x1-cp.x0)*100),nint((cp.y1-cp.y0)*100),nint(r.bx*100),nint(r.by*100),r.studs?`${r.studs.kind}${r.studs.zzc||''}${r.studs.arr||''}${r.studs.nl}x${r.studs.n}Ø${r.studs.d}s${r.studs.srX}/${r.studs.srY}/${r.studs.s0}`:'-'].join('|');
     let t=tipos.find(q=>q.key===key);if(!t){t={key,r,cp,list:[]};tipos.push(t);}t.list.push(`${r.cap}/${r.col.split(' ')[0]}`);}
   let X=0,Y=0,rowH=0;const BLK=[];tipos.forEach((t,i)=>{const d=Dwg.at(25),n0=0,{r,cp}=t,w=(cp.x1-cp.x0)*k,hh=(cp.y1-cp.y0)*k,ox=0,oy=0,cx=ox+(r.cx-cp.x0)*k,cy=oy-(r.cy-cp.y0)*k;
     d.R(ox,oy-hh,w,hh,'FORMA');d.hatch(cx-r.bx*k/2,cy-r.by*k/2,r.bx*k,r.by*k,'PILAR');
@@ -1919,7 +1919,7 @@ function lisaCapDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
         else if(st.kind==='pente'){xx=ex+(n-1)*st.sr*k;d.L(ex-ga,et,xx+ga,et,'ARMADURA');for(let q=0;q<n;q++){const x=ex+q*st.sr*k;d.P([[x,et],[x,eb],[x+ga,eb]],'ARMADURA',false);}}
         else{xx=ex+(n-1)*st.sr*k;d.L(ex-ga,eb,xx+ga,eb,'ARMADURA');d.L(ex-ga,eb-ts*.3,xx+ga,eb-ts*.3,'ARMADURA');for(let q=0;q<n;q++){const x=ex+q*st.sr*k;d.L(x,eb,x,et,'ARMADURA');d.L(x-ga*.8,et,x+ga*.8,et,'ARMADURA');}}
         d.L(ex-ts*2,et-ts*.4,xx+ts*2,et-ts*.4,'ANOT');d.L(ex-ts*2,eb+ts*.4,xx+ts*2,eb+ts*.4,'ANOT');
-        d.D(ex,eb,ex,et,-ts*2.4,nint(st.hz*100));if(n>1)d.D(ex,et,ex+st.sr*k,et,ts*1.2,nint(st.sr*100));
+        d.D(ex,eb,ex,et,-ts*2.4,nint(st.hz*100));{const xf=ex-st.s0*k;d.L(xf,eb-ts*1.5,xf,et+ts*1.5,'EIXO');d.T(xf-ts*.4,et+ts*1.8,'face do pilar','ANOT',{h:ts*.6,an:'end'});d.D(xf,eb,ex,eb,-ts*1.2,nint(st.s0*100));if(st.kind==='pino')d.T(ex,eb-ts*1.2,'trilho (chapa) com pinos soldados','ANOT',{h:ts*.6});}if(n>1)d.D(ex,et,ex+st.sr*k,et,ts*1.2,nint(st.sr*100));
         d.T(ex-ts*2,eb-ts*2.2,puncTxt(st),'TEXTO',{h:ts*.8});elW=Math.max(xx+ts*3-ox-w,ts*30);}}
     if(r.ccp.bar){const b=r.ccp.bar;for(let j=0;j<b.n;j++){const off=(j-(b.n-1)/2)*Math.max(60,b.d*4);d.L(ox-ts,cy+off,ox+w+ts,cy+off,'ARMADURA');d.L(cx+off,oy-hh-ts,cx+off,oy+ts,'ARMADURA');}
       {const D0=last.D.all,mX=D0.find(o=>o.kind==='ncapm'&&o.cap===cp&&o.dir==='X'),mY=D0.find(o=>o.kind==='ncapm'&&o.cap===cp&&o.dir==='Y'),cvk=0.025*k,ml=o=>`${o.pos} ${o.n}Ø${String(o.d).replace('.',',')} c/${o.s} inf. C=${Math.round(o.len*100)}${o.emd?' + '+o.emd.n+' '+o.emd.pos+' C='+Math.round(o.emd.len*100)+' (traspasse '+Math.round(o.emd.lap*100)+')':''} (malha do capitel)`;
@@ -2940,6 +2940,7 @@ const WALLS={};
   W.innerHTML=`<div class="ch"><b>${cap?cap.id+' · ':''}${esc2(nm(cc))}</b><span class="t" style="color:#3a2a00;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cap?'capitel '+(cap.cols.length>1?cap.cols.map(nm).join('+'):''):'sem capitel'} · pilar ${cm(cc.bx)}×${cm(cc.by)}</span>${cap?'<button class="x" id="cwDel" title="excluir capitel (Delete)">🗑</button>':''}<button class="x" id="cwX">✕</button></div>`+
    `<div class="cr"><i class="t">X</i><input id="cwXv" value="${X}"><i class="t">×&nbsp;Y</i><input id="cwYv" value="${Y}"><i class="t">cm</i><button class="pri" id="cwPre" title="pré-dimensionar pela punção e pelas nervuras de saída">⚙ pré</button></div>`+
    `<div class="cr" style="margin-top:2px">${st}${fails.length?` <span class="bad" style="font-weight:400">· ${esc2(fails.map(f=>f.why||'').filter(Boolean)[0]||'nervuras de saída não passam')}</span>`:''}<span class="t" style="margin-left:auto">h ${Math.round(P.hc)} · a ${String(P.a).replace('.',',')}</span></div>`+
+   (pu&&pu.studs?`<div class="cr"><i class="t">punção</i><select id="cwPk" style="height:23px;font-size:12px;border:1px solid #b9c6d3;border-radius:4px;background:#fff;color:#16263a">${[['','padrão ('+(PUNC_NOME[P.punc]||P.punc)+')'],['zz','zigue-zague'],['aberto','estribo aberto'],['pente','pente'],['pino','conector tipo pino (stud)']].map(([v,t])=>`<option value="${v}"${(((P.pz||{})[nm(cc)]||{}).punc||'')===v?' selected':''}>${t}</option>`).join('')}</select></div><div class="cr t" style="margin-top:0">${esc2(puncAbbr(pu.studs))}${pu.studs.obrig?' · mínima obrigatória':''}</div>`:'')+
    `<div class="cr t" style="margin-top:0">${msg||(lk?'🔒 pavimento travado':'Muda na hora (Enter) · fôrmas inteiras, centrado no pilar')}</div>`;
   W.querySelector('#cwX').onclick=close;if(lk)W.querySelectorAll('button:not(.x),input').forEach(e=>e.disabled=true);
   const go=(t,fn,done)=>{render(t+'…');setTimeout(()=>{let r=null;try{r=fn();}catch(e){console.error(e);}calculateAll();if(typeof draw==='function')draw();render(typeof r==='string'?r:done);},30);};
@@ -2948,6 +2949,7 @@ const WALLS={};
    go('Calculando com '+x+' × '+y+' cm',()=>{const c2=ctx(),{a,b,G,cc,k}=c2,nx=Math.max(1,Math.round((x/100-b)/a)),ny=Math.max(1,Math.round((y/100-b)/a)),i0=Math.round((cc.x-G.x0)/a-nx/2),j0=Math.round((cc.y-G.y0)/a-ny/2);
     const uid=c2.m?c2.m.uid:Math.max(0,...(k.capsMan||[]).map(q=>q.uid))+1;k.capsMan=[...(k.capsMan||[]).filter(q=>q.uid!==uid),{uid,i0,i1:i0+nx,j0,j1:j0+ny}];window.SELCAP=uid;const fx=Math.round((nx*a+b)*100),fy=Math.round((ny*a+b)*100);return (fx!==Math.round(x)||fy!==Math.round(y))?`Você digitou ${x} × ${y}: em fôrmas inteiras ficou ${fx} × ${fy} cm (${nx}×${ny} intereixos). Calculado.`:`Calculado com ${fx} × ${fy} cm.`;});};ap.click=apply;W.querySelectorAll('#cwXv,#cwYv').forEach(e=>e.addEventListener('change',apply));
   W.querySelectorAll('#cwXv,#cwYv').forEach(e=>e.addEventListener('keydown',ev=>{if(ev.key==='Enter')e.blur();}));
+  const pk=W.querySelector('#cwPk');if(pk)pk.onchange=()=>go('Calculando',()=>{const c2=ctx(),pz=c2.k.pz=c2.k.pz||{},o=pz[nm(c2.cc)]=pz[nm(c2.cc)]||{};if(pk.value)o.punc=pk.value;else delete o.punc;},'Armadura de punção trocada.');
   const dl=W.querySelector('#cwDel');if(dl)dl.onclick=()=>go('Excluindo',()=>{const c2=ctx();if(c2.m)c2.k.capsMan=(c2.k.capsMan||[]).filter(q=>q.uid!==c2.m.uid);window.SELCAP=null;},'Capitel excluído: as cubetas ocupam o espaço.');
   if(!W.dataset.placed){W.dataset.placed=1;if(!(window.winPosApply&&winPosApply(W,'capWin'))){let x=CUR.x+24,y=CUR.y-20;if(x+310>innerWidth)x=CUR.x-320;if(y+330>innerHeight)y=innerHeight-340;W.style.left=Math.max(8,x)+'px';W.style.top=Math.max(56,y)+'px';}}}
  function close(){CUR=null;W.hidden=true;delete W.dataset.placed;}
