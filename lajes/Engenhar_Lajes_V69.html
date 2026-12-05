@@ -245,7 +245,7 @@ function neighbors(rooms,r,eps=0.01){const L=[];
   if(Math.abs(a.y+a.h-r.y)<eps&&ox[1]>ox[0]+eps)L.push({e:2,a,seg:[ox[0],r.y,ox[1],r.y]});
   if(Math.abs(a.y-r.y-r.h)<eps&&ox[1]>ox[0]+eps)L.push({e:3,a,seg:[ox[0],r.y+r.h,ox[1],r.y+r.h]});}
  return L;}
-const samePano=(a,b)=>a!==b&&a.src!=null&&a.src===b.src;
+const pBase=n=>String(n||'').replace(/\s*\(parte\)\s*$/,'');const samePano=(a,b)=>a!==b&&(a.src!=null&&a.src===b.src||/\(parte\)\s*$/.test(a.name||'')&&/\(parte\)\s*$/.test(b.name||'')&&pBase(a.name)===pBase(b.name));
 function borders(rooms,r){const nb=neighbors(rooms,r).filter(v=>!samePano(v.a,r));return [0,1,2,3].map(e=>nb.some(v=>v.e===e)?'C':'S');}
 
 // Escolha com bitola fixa (null se o espaçamento ficar abaixo do mínimo)
@@ -748,12 +748,14 @@ function rects(Q){const xs=[...new Set(Q.map(p=>p[0]))].sort((a,b)=>a-b),ys=[...
     return out;};
   const A=sweep(true),B=sweep(false);return B.length<A.length?B:A;}
 // cobertura de um lado do retângulo por vigas (eixo paralelo junto à face) — devolve trechos e o eixo médio
-function sideInfo(rc,e,beams,rcs,self){const vert=e<2,c=e===0?rc.x0:e===1?rc.x1:e===2?rc.y0:rc.y1,a0=vert?rc.y0:rc.x0,a1=vert?rc.y1:rc.x1,out=(e===0||e===2)?-1:1,L=a1-a0;
+function sideInfo(rc,e,beams,rcs,self,cols){const vert=e<2,c=e===0?rc.x0:e===1?rc.x1:e===2?rc.y0:rc.y1,a0=vert?rc.y0:rc.x0,a1=vert?rc.y1:rc.x1,out=(e===0||e===2)?-1:1,L=a1-a0;
   const seg=[];let axis=0,wsum=0,bw=0;
   for(const b of beams){const bl=Math.hypot(b.x2-b.x1,b.y2-b.y1),tol=Math.max(.02,.02*bl),bv=Math.abs(b.x1-b.x2)<=tol,bh=Math.abs(b.y1-b.y2)<=tol;if(vert?!bv:!bh)continue;
     const bc=vert?(b.x1+b.x2)/2:(b.y1+b.y2)/2,d=(bc-c)*out;if(d<-.02||d>b.b/2+.06)continue;
     const s0=Math.max(a0,Math.min(vert?b.y1:b.x1,vert?b.y2:b.x2)),s1=Math.min(a1,Math.max(vert?b.y1:b.x1,vert?b.y2:b.x2));if(s1-s0<.01)continue;
     seg.push([s0,s1,'V']);axis+=bc*(s1-s0);wsum+=s1-s0;bw=Math.max(bw,b.b);}
+  for(const k of cols||[]){const xs=k.poly.map(q=>q[0]),ys=k.poly.map(q=>q[1]),kx0=Math.min(...xs),kx1=Math.max(...xs),ky0=Math.min(...ys),ky1=Math.max(...ys);
+    const hit=vert?(c>=kx0-.06&&c<=kx1+.06):(c>=ky0-.06&&c<=ky1+.06);if(!hit)continue;const s0=Math.max(a0,vert?ky0:kx0),s1=Math.min(a1,vert?ky1:kx1);if(s1-s0>.01)seg.push([s0,s1,'V']);}
   // painéis vizinhos colados (mesma laje dividida, ou lajes sem viga entre elas)
   for(const o of rcs){if(o===self)continue;const oc=e===0?o.x1:e===1?o.x0:e===2?o.y1:o.y0;if(Math.abs(oc-c)>.03)continue;
     const s0=Math.max(a0,vert?o.y0:o.x0),s1=Math.min(a1,vert?o.y1:o.x1);if(s1-s0>.01)seg.push([s0,s1,'N']);}
@@ -802,15 +804,16 @@ function floor(st,MM){const warn=[],skipped=[],rooms=[],beams=st.beams.map(b=>({
     const nm=String(sl.otype||'').match(/(\d{3,4})\s*\(\s*(\d+(?:[.,]\d+)?)\s*\+\s*(\d+(?:[.,]\d+)?)\s*\)/),hc=Math.round(sl.h*1000)/10;
     const nerv=sl.kind==='Nervurada'?(nm?(()=>{const na=+nm[1]/10,hn=+nm[2].replace(',','.'),key=typeof atexKeyOf==='function'?atexKeyOf(na,hn):'',A=key?atexByKey(key):null;return {na,nhn:hn,nhf:+nm[3].replace(',','.'),nbw:A?A.r[3]:12,forma:key,src:'IFC ('+sl.otype+')'+(A?' · nervura do catálogo '+A.M.m:'')};})():{na:60,nhn:Math.max(10,hc-5),nhf:5,nbw:10,src:'padrão (tipo não identificado no IFC)'}):null;
     const R=rects(Q),hcm=Math.round(sl.h*1000)/10;
-    for(let ch=true;ch&&R.length>1;){ch=false;for(const t of R){const tw=Math.min(t.x1-t.x0,t.y1-t.y0),tl=Math.max(t.x1-t.x0,t.y1-t.y0);if(tw>=.6)continue;let best=null;
-      for(const o of R){if(o===t)continue;let ov=0;if(Math.abs(t.y1-o.y0)<.03||Math.abs(t.y0-o.y1)<.03)ov=Math.min(t.x1,o.x1)-Math.max(t.x0,o.x0);else if(Math.abs(t.x1-o.x0)<.03||Math.abs(t.x0-o.x1)<.03)ov=Math.min(t.y1,o.y1)-Math.max(t.y0,o.y0);
-        if(ov>=.8*tl&&(!best||ov>best.ov))best={o,ov};}
-      if(best){const o=best.o;o.x0=Math.min(o.x0,t.x0);o.x1=Math.max(o.x1,t.x1);o.y0=Math.min(o.y0,t.y0);o.y1=Math.max(o.y1,t.y1);R.splice(R.indexOf(t),1);ch=true;break;}}}
+    {const O=R.map(t=>({...t})),T=new Map();R.forEach((t,i)=>{const tw=Math.min(t.x1-t.x0,t.y1-t.y0),tl=Math.max(t.x1-t.x0,t.y1-t.y0);if(tw>=.6)return;let best=null;
+      O.forEach((o,k)=>{if(k===i||Math.min(o.x1-o.x0,o.y1-o.y0)<.6)return;let ov=0;const t=O[i];if(Math.abs(t.y1-o.y0)<.03||Math.abs(t.y0-o.y1)<.03)ov=Math.min(t.x1,o.x1)-Math.max(t.x0,o.x0);else if(Math.abs(t.x1-o.x0)<.03||Math.abs(t.x0-o.x1)<.03)ov=Math.min(t.y1,o.y1)-Math.max(t.y0,o.y0);
+        if(ov>=.8*tl&&(!best||ov>best.ov))best={k,ov};});if(best)T.set(i,best.k);});
+     for(const [i,k] of T){const o=R[k],t=O[i];o.x0=Math.min(o.x0,t.x0);o.x1=Math.max(o.x1,t.x1);o.y0=Math.min(o.y0,t.y0);o.y1=Math.max(o.y1,t.y1);}
+     [...T.keys()].sort((a,b)=>b-a).forEach(i=>R.splice(i,1));}
     R.forEach((rc,k)=>panels.push({...rc,sl,id:R.length>1?short+String.fromCharCode(97+k):short,part:R.length>1,hcm,colsIn,nerv,zm:/zonas?\s+maci/i.test(sl.desc+' '+sl.otype)}));});
   // nomes únicos
   const seen={};panels.forEach(p=>{if(seen[p.id]){let k=2;while(seen[p.id+'_'+k])k++;p.id+='_'+k;}seen[p.id]=1;});
   // lados: viga (vai para o eixo), vizinho colado ou livre
-  panels.forEach(p=>{p.sides=[0,1,2,3].map(e=>sideInfo(p,e,beams,panels,p));});
+  panels.forEach(p=>{p.sides=[0,1,2,3].map(e=>sideInfo(p,e,beams,panels,p,colsF));});
   panels.forEach(p=>{const s=p.sides,ax=[s[0].beam>=.5?s[0].axis:p.x0,s[1].beam>=.5?s[1].axis:p.x1,s[2].beam>=.5?s[2].axis:p.y0,s[3].beam>=.5?s[3].axis:p.y1].map(r2);
     p.ax={x0:ax[0],x1:ax[1],y0:ax[2],y1:ax[3]};p.free=s.map(v=>Math.max(0,1-v.beam-v.nb)>.3);});
   // painéis colados sem viga: o lado de um acompanha o eixo do outro (mantém a continuidade)
