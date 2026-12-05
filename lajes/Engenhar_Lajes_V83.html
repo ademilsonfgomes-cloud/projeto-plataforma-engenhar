@@ -458,7 +458,7 @@ function detailing(R,rooms,scale){const c=C(),bw=N(c.bw)/100,cv=N(c.c)/100,m=mat
    const seg=e===0?[r.x,r.y,r.x,r.y+r.h]:e===1?[r.x+r.w,r.y,r.x+r.w,r.y+r.h]:e===2?[r.x,r.y,r.x+r.w,r.y]:[r.x,r.y+r.h,r.x+r.w,r.y+r.h];
    const o=mk({kind:'borda',slab:r.id,room:r,e,where:r.id+' '+EDGE[e],d:bar.d,s:bar.s,n:Math.ceil((Le-bw)/(bar.s/100)-1e-9),len:up5(ext+(bw-cv)+2*leg),straight:ext+(bw-cv),leg,ext,asMin,seg});pos.push(o);
    const db=distFew(bar.as,[ext]);dists.push(mk({kind:'dist',ref:o,where:r.id+' '+EDGE[e],d:db.d,s:db.s,n:db.n,len:up5(Le-bw),req:db.req,over:db.over}));});}
- balDetail(R,pos,dists,mk,bw,cv);mergePanoPos(R,pos,mk,bw,cv,scale,rooms.filter(r=>R.P[r.id]&&R.P[r.id].B&&!R.P[r.id].balErr));capaDetail(R,pos,mk,bw,cv);lisaDetail(R,pos,dists,mk);if(String(C().negx||'sim')==='sim')crossNeg(R,pos,dists,scale,bw);if(String(C().negalt||'sim')==='sim')altNeg(pos);applyOvr(pos,dists);
+ balDetail(R,pos,dists,mk,bw,cv);mergePanoPos(R,pos,mk,bw,cv,scale,rooms.filter(r=>R.P[r.id]&&!R.P[r.id].err&&!R.P[r.id].nerv&&(R.P[r.id].L||(R.P[r.id].B&&!R.P[r.id].balErr))));capaDetail(R,pos,mk,bw,cv);lisaDetail(R,pos,dists,mk);if(String(C().negx||'sim')==='sim')crossNeg(R,pos,dists,scale,bw);if(String(C().negalt||'sim')==='sim')altNeg(pos);applyOvr(pos,dists);
  for(const o of [...pos])if((o.kind==='pos'||o.kind==='neg')&&o.len>12.0001){const lap=Math.max(1.8*(o.lb||lbBasic(o.d)),15*o.d,200)/1000,L2=up5(o.len-12+lap);
   const e=mk({kind:'emenda',slab:o.slab,slabs:o.slabs,room:o.room,dir:o.dir,where:(o.slabs?o.slabs.join('+'):o.slab||o.where||'')+' '+(o.dir||''),d:o.d,s:o.s,n:o.n,len:L2,lap,main:o});o.len=12;mk(o);o.emd=e;pos.splice(pos.indexOf(o)+1,0,e);}const all=[...pos,...dists];unifyPos(all,+(C().uni||0));{let k=0;const seen=new Map();all.forEach(o=>{if(o.uniG){if(!seen.has(o.uniG))seen.set(o.uniG,'N'+(++k));o.pos=seen.get(o.uniG);}else o.pos='N'+(++k);});}
  const byD={};for(const o of all){const k=o.d;byD[k]=byD[k]||{d:k,m:0,kg:0};byD[k].m+=o.n*o.len;byD[k].kg+=o.kg;}
@@ -623,7 +623,7 @@ function tqsSvg(D,view){const s0=SCALE,bw=D.bw*s0,hb=bw/2,cvu=D.cv*s0,K='#111',f
  const pc=0.2*s0;for(const k of cols){const[x,y]=k.split(',').map(Number);g+=`<rect x="${x-pc/2}" y="${y-pc/2}" width="${pc}" height="${pc}" fill="#9a9a9a" stroke="${K}" stroke-width="0.6"/>`;}
  return g;})();
  const tagAt={pos:[.6,.68],neg:[.5,.5],dist:[.5,.5],negall:[.5,.5]}[view];
- for(const r of rooms){const p=last.P[r.id];g+=T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]-4,r.id,'middle',0,11,'font-weight="700"')+T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]+8,p.L?'h='+p.h:cfg[r.id].type,'middle',0,fs2);}
+ for(const r of rooms){if(r.part)continue;const p=last.P[r.id];g+=T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]-4,r.id,'middle',0,11,'font-weight="700"')+T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]+8,p.L?'h='+p.h:cfg[r.id].type,'middle',0,fs2);}
  const drawn=[],place=(dir,c0,a0,a1)=>{let c=c0;while(drawn.some(d=>d.dir===dir&&Math.abs(d.c-c)<4&&d.a0<a1&&d.a1>a0))c+=6;drawn.push({dir,c,a0,a1});return c;};
  const ex=hb-cvu,W=1.6,R='#000';
  if(view==='pos'){
@@ -1562,7 +1562,7 @@ function formaPlanSvg(){if(!MODEL)return null;const K='#111',fs=8.6,f2s=7,TX=[];
   g+=cubetasSvg(K);g+=lisaTqs('forma',T,0,'',K,null);
   for(const s of formaSegs())g+=`<line x1="${s[0]}" y1="${s[1]}" x2="${s[2]}" y2="${s[3]}" stroke="${K}" stroke-width="0.75" data-ly="FORMA"/>`;
   for(const c of MODEL.cols)g+=`<polygon points="${c.poly.map(p=>p.join(',')).join(' ')}" fill="#9a9a9a" stroke="${K}" stroke-width="0.75" data-ly="PILAR"/>`;
-  for(const r of rooms){const cx=r.x+r.w/2,cy=r.y+r.h/2,hh=cfg[r.id]&&cfg[r.id].h;T(cx,cy-1,r.id,'middle',0,11,'font-weight="700"');T(cx,cy+9,`h=${hh||r.hcm||''}${r.bal?' · balanço':''}${r.kind==='Nervurada'&&!r.skip&&cfg[r.id]?` · nervurada ${cfg[r.id].nhn}+${cfg[r.id].nhf} a=${cfg[r.id].na}`:''}`,'middle',0,f2s);}
+  for(const r of rooms){if(r.part)continue;const cx=r.x+r.w/2,cy=r.y+r.h/2,hh=cfg[r.id]&&cfg[r.id].h;T(cx,cy-1,r.id,'middle',0,11,'font-weight="700"');T(cx,cy+9,`h=${hh||r.hcm||''}${r.bal?' · balanço':''}${r.kind==='Nervurada'&&!r.skip&&cfg[r.id]?` · nervurada ${cfg[r.id].nhn}+${cfg[r.id].nhf} a=${cfg[r.id].na}`:''}`,'middle',0,f2s);}
   for(const q of MODEL.beams){const nm=shortName(q.name);if(!nm)continue;const dx=q.x2-q.x1,dy=q.y2-q.y1,mx=(q.x1+q.x2)/2,my=(q.y1+q.y2)/2;
     if(Math.abs(dx)>=Math.abs(dy))T(mx,my-q.bu/2-2.5,nm,'middle',0,f2s);else T(mx-q.bu/2-2.5,my,nm,'middle',-90,f2s);}
   for(const c of MODEL.cols){const xs=c.poly.map(p=>p[0]),ys=c.poly.map(p=>p[1]);T(Math.max(...xs)+2,Math.min(...ys)-2,shortName(c.name),'start',0,f2s);}
@@ -2745,10 +2745,10 @@ const RMV={};
  const ovl=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0);
  const okType=r=>!r.skip&&!r.nerv&&r.kind!=='Nervurada';
  // trecho comum entre duas lajes (A antes de B na direção X ou Y)
- function shared(A,B,tol){if(Math.abs(A.x+A.w-B.x)<tol){const o=ovl(A.y,A.y+A.h,B.y,B.y+B.h);if(o>tol)return {v:true,c:B.x,s0:Math.max(A.y,B.y),s1:Math.min(A.y+A.h,B.y+B.h),eA:1,eB:0};}
-  if(Math.abs(A.y+A.h-B.y)<tol){const o=ovl(A.x,A.x+A.w,B.x,B.x+B.w);if(o>tol)return {v:false,c:B.y,s0:Math.max(A.x,B.x),s1:Math.min(A.x+A.w,B.x+B.w),eA:3,eB:2};}return null;}
+ function shared(A,B,tol){const S0=tol/.03;if(Math.abs(A.x+A.w-B.x)<tol){const o=ovl(A.y,A.y+A.h,B.y,B.y+B.h);if(o>.3*S0)return {v:true,c:B.x,s0:Math.max(A.y,B.y),s1:Math.min(A.y+A.h,B.y+B.h),eA:1,eB:0};}
+  if(Math.abs(A.y+A.h-B.y)<tol){const o=ovl(A.x,A.x+A.w,B.x,B.x+B.w);if(o>.3*S0)return {v:false,c:B.y,s0:Math.max(A.x,B.x),s1:Math.min(A.x+A.w,B.x+B.w),eA:3,eB:2};}return null;}
  function cover(sg,BM,tol){let L=0;for(const q of BM){const vq=Math.abs(q.x2-q.x1)<Math.abs(q.y2-q.y1);if(vq!==sg.v)continue;const c=vq?(q.x1+q.x2)/2:(q.y1+q.y2)/2;if(Math.abs(c-sg.c)>q.h+tol)continue;
-   const a=vq?Math.min(q.y1,q.y2):Math.min(q.x1,q.x2),b=vq?Math.max(q.y1,q.y2):Math.max(q.x1,q.x2),o=ovl(a,b,sg.s0,sg.s1);if(o>0)L+=o;}return L/(sg.s1-sg.s0);}
+   const a=vq?Math.min(q.y1,q.y2):Math.min(q.x1,q.x2),b=vq?Math.max(q.y1,q.y2):Math.max(q.x1,q.x2),o=ovl(a,b,sg.s0,sg.s1);if(o>0)L+=o;}for(const c of (cover.cols||[])){const [a0,a1,b0,b1]=sg.v?[c.x0,c.x1,c.y0,c.y1]:[c.y0,c.y1,c.x0,c.x1];if(sg.c<a0-tol||sg.c>a1+tol)continue;const o=ovl(b0,b1,sg.s0,sg.s1);if(o>0)L+=o;}return L/(sg.s1-sg.s0);}
  function cutBeams(BM,segs,tol){let out=BM;for(const s of segs){const v=Math.abs(s.x2-s.x1)<Math.abs(s.y2-s.y1),c=v?(s.x1+s.x2)/2:(s.y1+s.y2)/2,s0=v?Math.min(s.y1,s.y2):Math.min(s.x1,s.x2),s1=v?Math.max(s.y1,s.y2):Math.max(s.x1,s.x2);
    out=out.flatMap(q=>{const vq=Math.abs(q.x2-q.x1)<Math.abs(q.y2-q.y1);if(vq!==v)return [q];const cq=vq?(q.x1+q.x2)/2:(q.y1+q.y2)/2,hh=q.h!=null?q.h:(q.bu||0)/2;if(Math.abs(cq-c)>hh+tol)return [q];
     const a=vq?Math.min(q.y1,q.y2):Math.min(q.x1,q.x2),b=vq?Math.max(q.y1,q.y2):Math.max(q.x1,q.x2);if(ovl(a,b,s0,s1)<=0)return [q];
@@ -2764,16 +2764,21 @@ const RMV={};
    _from:[...(A._from||[sigA]),...(B._from||[sigB])],merged:[...(A.merged||[A.id]),...(B.merged||[B.id])]});
   list.splice(list.indexOf(B),1);}
  window.panoFix=function(list,F,tx,ty,S,key){const tol=.03*S;let BM=F.beams.map(q=>({x1:tx(q.x1),y1:ty(q.y1),x2:tx(q.x2),y2:ty(q.y2),h:q.b*S/2}));BM=cutBeams(BM,rmvSegs(key,S),tol);
-  const log=[];let changed=false;const RS=rmvSegs(key,S),SC=(typeof CFGS!=='undefined'&&CFGS[key])||null,SV=SC?(r=>{const m=svFor(SC,[r]);return m&&m[r.id];}):null;
+  cover.cols=(F.cols||[]).map(c=>{const xs=c.poly.map(q=>tx(q[0])),ys=c.poly.map(q=>ty(q[1]));return {x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};});const log=[];let changed=false;const RS=rmvSegs(key,S),SC=(typeof CFGS!=='undefined'&&CFGS[key])||null,SV=SC?(r=>{const m=svFor(SC,[r]);return m&&m[r.id];}):null;
   for(let it=0;it<200;it++){let did=false;
-   for(const A of list){if(did)break;for(const B of list){if(A===B||!okType(A)||!okType(B)||!!A.bal!==!!B.bal)continue;const sg=shared(A,B,tol);if(!sg||cover(sg,BM,tol)>=.5)continue;
+   for(const A of list){if(did)break;for(const B of list){if(A===B||!okType(A)||!okType(B))continue;const sg=shared(A,B,tol);if(!sg||cover(sg,BM,tol)>=.5)continue;
      const rect=sg.v?(Math.abs(A.y-B.y)<tol&&Math.abs(A.h-B.h)<tol):(Math.abs(A.x-B.x)<tol&&Math.abs(A.w-B.w)<tol);
      const forced=RS.some(q=>{const v=Math.abs(q.x2-q.x1)<Math.abs(q.y2-q.y1);if(v!==sg.v)return false;const c=v?q.x1:q.y1,a0=v?Math.min(q.y1,q.y2):Math.min(q.x1,q.x2),a1=v?Math.max(q.y1,q.y2):Math.max(q.x1,q.x2);return Math.abs(c-sg.c)<tol&&ovl(a0,a1,sg.s0,sg.s1)>tol;});
      let same=true;if(!forced&&SV){const ca=SV(A),cb=SV(B);if(ca&&cb)same=['type','h','g','q','uso'].every(k=>String(ca[k]??'')===String(cb[k]??''))&&!(ca.areas&&ca.areas.length)&&!(cb.areas&&cb.areas.length);}
-     if(rect&&(forced||same)){log.push(A.id+'+'+B.id);merge(list,A,B,sg);did=changed=true;break;}
+     if(rect&&(forced||same)&&!!A.bal===!!B.bal){log.push(A.id+'+'+B.id);merge(list,A,B,sg);did=changed=true;break;}
      const g=A.src||B.src||('P'+A.id);if(A.src!==g||B.src!==g){const old=[A.src,B.src].filter(v=>v&&v!==g);for(const r of list)if(old.includes(r.src))r.src=g;A.src=B.src=g;log.push(A.id+'~'+B.id);}}}
    if(!did)break;}
-  if(changed){let k=0;for(const r of list)if(/^L\d+$/.test(r.id))r.id='L'+(++k);}
+  const grp=new Map();for(const r of list)if(r.src){if(!grp.has(r.src))grp.set(r.src,[]);grp.get(r.src).push(r);}
+  if(changed||grp.size){let k=0;const seen=new Map();
+   for(const r of list){const m=/^L(\d+)([a-z]?)$/.exec(r.id);if(!m)continue;
+    if(r.src&&grp.has(r.src)){if(seen.has('g'+r.src))continue;seen.set('g'+r.src,1);const G=grp.get(r.src),main=G.reduce((a,b)=>b.w*b.h>a.w*a.h?b:a),n='L'+(++k);main.id=n;main.part=false;let j=1;for(const q of G)if(q!==main){q.id=n+'.'+(++j);q.part=true;}}
+    else if(m[2]){const kb='b'+m[1];if(!seen.has(kb))seen.set(kb,++k);r.id='L'+seen.get(kb)+m[2];}
+    else r.id='L'+(++k);}}
   window.PANOLOG=log;return log;};
  window.beamFix=function(key){if(!MODEL)return;const S=SCALE,segs=rmvSegs(key,S);if(!segs.length)return;MODEL.beams=cutBeams(MODEL.beams,segs,.03*S);delete MODEL._segs;};
  // ===== UI: clicar no trecho da viga, Delete exclui e une as lajes =====
