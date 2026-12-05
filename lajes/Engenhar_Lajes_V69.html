@@ -1748,7 +1748,7 @@ function svgToDwg(svgStr,d,map={}){const doc=new DOMParser().parseFromString(svg
       if(rect&&(el.getAttribute('fill')||'none')!=='none'){const x0=Math.min(...xs),y1=Math.max(...ys);d.hatch(X(x0),Y(y1),(Math.max(...xs)-x0)*k,(y1-Math.min(...ys))*k,ly);}
       else d.P(P.map(q=>[X(q[0]),Y(q[1])]),ly,tg==='polygon');}
     else if(tg==='circle'){d.C(X(el.getAttribute('cx')),Y(el.getAttribute('cy')),(+el.getAttribute('r'))*k,'COTA');}
-    else if(tg==='path'){const tk=(el.getAttribute('d')||'').match(/[MLHVZ]|-?[\d.]+(?:e-?\d+)?/gi)||[];let i=0,cx=0,cy=0,sx=0,sy=0,cmd='';const ly='ARMADURA';
+    else if(tg==='path'){const tk=(el.getAttribute('d')||'').match(/[MLHVZ]|-?[\d.]+(?:e-?\d+)?/gi)||[];let i=0,cx=0,cy=0,sx=0,sy=0,cmd='';const ly=el.getAttribute('data-ly')||'ARMADURA';
       while(i<tk.length){if(/^[MLHVZ]$/i.test(tk[i]))cmd=tk[i++].toUpperCase();
         if(cmd==='M'){cx=+tk[i++];cy=+tk[i++];sx=cx;sy=cy;cmd='L';}
         else if(cmd==='L'){const nx=+tk[i++],ny=+tk[i++];d.L(X(cx),Y(cy),X(nx),Y(ny),ly);cx=nx;cy=ny;}
