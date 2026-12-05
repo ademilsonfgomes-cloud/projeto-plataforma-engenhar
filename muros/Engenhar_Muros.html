@@ -921,7 +921,7 @@ function elevationBeamZones(P){
 }
 function drawWallElevations(parent){
  if(!elevationEnabled||!wallFinished||wallPoints.length<2)return;
- const S=elevationSettings,sc=.78,ids=pillarIds();
+ const S=elevationSettings,sc=.78,ids=pillarIds(),PSall=panelCfg().conc?panelSteel():null;
  const pts=wallPoints.map(p=>({x:wallStart.x+wallOffset.x+p.x*sc,y:wallStart.y+wallOffset.y+p.y*sc}));
  const bottom=Math.max(...pts.map(p=>p.y));
  const maxSheetRight=sheets.length?Math.max(...sheets.map(sh=>sh.x+sheetDims(sh).w)):0;
@@ -942,7 +942,7 @@ function drawWallElevations(parent){
   const cm=v=>String(Math.round(v*10)/10).replace('.',',');
   const PC=panelCfg(),conc=PC.conc,tlE=PC.tela==='auto'?(calcPanelTela||telaOf('Q196')):telaOf(PC.tela);
   t(x,8*U,`ELEVAÇÃO DO ARRIMO ${wallNum(i)} — VISTA PELA FACE ${panelCfg().conc?'DA OBRA (LADO OPOSTO AO ATERRO)':'EXTERNA'}`,gold,15,{'font-weight':'bold','data-role':'title'});
-  t(x,15*U,'',cyan,10,{'data-scale-label':conc?`PAREDE DE CONCRETO e = ${PC.panelT} cm · TELAS ${tlE.id} NAS DUAS FACES · GRAMPOS Ø${String(PC.gDia).replace('.',',')} c/${PC.gSp} · ESC. 1:{s} · COTAS EM cm · NÍVEIS EM m`:`ALVENARIA DE BLOCOS GRAUTEADOS · FIADAS DE ${course} cm · ESC. 1:{s} · COTAS EM cm · NÍVEIS EM m`});
+  t(x,15*U,'',cyan,10,{'data-scale-label':conc?`PAREDE DE CONCRETO MACIÇO e = ${PC.panelT} cm · TELAS ${tlE.id} NAS DUAS FACES · GRAMPOS Ø${String(PC.gDia).replace('.',',')} c/${PC.gSp} · ESC. 1:{s} · COTAS EM cm · NÍVEIS EM m`:`ALVENARIA DE BLOCOS GRAUTEADOS · FIADAS DE ${course} cm · ESC. 1:{s} · COTAS EM cm · NÍVEIS EM m`});
   // Linha superior da alvenaria (abaixo da VT), com os vértices do perfil.
   const topLine=(x0,x1,off)=>{const ps=[x0,...P.nodes.map(q=>q.x).filter(v=>v>x0&&v<x1),x1];return ps.map(v=>[X(v),Y(T(v)-off)])};
   const zones=elevationBeamZones(P),inBeam=z=>zones.some(([z0,z1])=>z>z0+.1&&z<z1-.1);
@@ -954,24 +954,30 @@ function drawWallElevations(parent){
    for(let k=0;k<n-1;k++){const x0=xs[k],x1=xs[k+1],zb0=spanBase[k]+bh,PT=panelTop(P,k);
     if(PT.nb>0){anyBlk=true;const zc=PT.zc,xa=x0+colW/2,xb=x1-colW/2;
      el('polygon',{points:[[X(x0),Y(zb0)],[X(x1),Y(zb0)],[X(x1),Y(zc)],[X(x0),Y(zc)]].map(q=>q.join(',')).join(' '),stroke:ink,'stroke-width':1,fill:'#9fb6c4','fill-opacity':.16},g);
-     // vedação em bloco vazado: fiadas de 20 cm, juntas desencontradas
+     // V306 — vedação em alvenaria: blocos desenhados (fiadas de 20 cm, blocos de 40 cm, juntas desencontradas)
      el('rect',{x:X(xa),y:Y(PT.zvt),width:(xb-xa)*sc,height:(PT.zvt-zc)*sc,fill:'#c9b48a','fill-opacity':.10,stroke:ink,'stroke-width':.8},g);
-     const fine=20*sc/U>=3;for(let r=0;r<PT.nb;r++){const z0=zc+r*20;if(r>0)ln(X(xa),Y(z0),X(xb),Y(z0),'#a8cadb',.4);if(fine)for(let xx=xa+(r%2?20:40);xx<xb-1;xx+=40)ln(X(xx),Y(z0),X(xx),Y(Math.min(z0+20,PT.zvt)),'#a8cadb',.4)}
-     const hs=Math.max(12,4*U/sc);for(let xx=xa-(PT.zvt-zc);xx<xb;xx+=hs){const p0=[Math.max(xa,xx),zc+Math.max(0,xa-xx)],p1=[Math.min(xb,xx+(PT.zvt-zc)),Math.min(PT.zvt,zc+(Math.min(xb,xx+(PT.zvt-zc))-xx))];if(p1[0]>p0[0])ln(X(p0[0]),Y(p0[1]),X(p1[0]),Y(p1[1]),'#a5b5c4',.35,{'data-layer':'secundarias'})}
-     {const wmm=(xb-xa)*sc/U,hmm=(PT.zvt-zc)*sc/U,lb=['VEDAÇÃO EM BLOCO VAZADO — NÃO É ARRIMO','VEDAÇÃO EM BLOCO','VEDAÇÃO'].find(q=>q.length*2*.82+3<=wmm);if(lb&&hmm>=3.5){text(X((xa+xb)/2),Y((zc+PT.zvt)/2)+.8*U,lb,ink,TF(2),g,{'text-anchor':'middle','data-pt':'1','font-weight':'bold','data-anchor':'1'})}}
+     for(let r=0;r<PT.nb;r++){const z0=zc+r*20;if(r>0)ln(X(xa),Y(z0),X(xb),Y(z0),'#c9b48a',.5);for(let xx=xa+(r%2?20:40);xx<xb-1;xx+=40)ln(X(xx),Y(z0),X(xx),Y(Math.min(z0+20,PT.zvt)),'#c9b48a',.5)}
+     {const wmm=(xb-xa)*sc/U,hmm=(PT.zvt-zc)*sc/U,lb=['VEDAÇÃO EM ALVENARIA','ALVENARIA'].find(q=>q.length*1.6*.74+2<=wmm);if(lb&&hmm>=3){const yy=Y((zc+PT.zvt)/2)+.6*U,tw=lb.length*1.6*.74*U;el('rect',{x:X((xa+xb)/2)-tw/2-1*U,y:yy-2.4*U,width:tw+2*U,height:3.2*U,fill:'#c9b48a','fill-opacity':.35,stroke:'none'},g);text(X((xa+xb)/2),yy,lb,ink,TF(1.6),g,{'text-anchor':'middle','data-pt':'1','font-weight':'bold','data-anchor':'1'})}}
      ln(X(xa),Y(zc),X(xb),Y(zc),ink,1.2)}
     else el('polygon',{points:[[X(x0),Y(zb0)],[X(x1),Y(zb0)],...topLine(x0,x1,topH).reverse()].map(q=>q.join(',')).join(' '),stroke:ink,'stroke-width':1,fill:'#9fb6c4','fill-opacity':.16},g);
     // nível do solo (empuxo) no vão
-    if(PT.H!=null){const zs=zb0+PT.H,yS=Y(Math.min(zs,PT.zvt+topH));ln(X(x0)+2,yS,X(x1)-2,yS,earth,1,{'stroke-dasharray':'10 4'});text(X(x0+colW/2)+1.5*U,yS-.8*U,`H=${(PT.H/100).toFixed(2).replace('.',',')}`,earth,TF(1.8),g,{'data-pt':'1','data-anchor':'1'})}
+    if(PT.H!=null){const zs=zb0+PT.H,yS=Y(Math.min(zs,PT.zvt+topH));ln(X(x0)+2,yS,X(x1)-2,yS,earth,1,{'stroke-dasharray':'10 4'});{const hx=X(x0+colW/2)+1.5*U,hy=yS+2.6*U;el('rect',{x:hx-.5*U,y:hy-2.2*U,width:9.5*U,height:2.8*U,fill:'#9fb6c4','fill-opacity':.55,stroke:'none'},g);text(hx,hy,`H=${(PT.H/100).toFixed(2).replace('.',',')}`,earth,TF(1.8),g,{'data-pt':'1','data-anchor':'1','font-weight':'bold'})}}
     const a0=x0+colW/2+2,a1=x1-colW/2-2,zt=PT.zc-2,zb=zb0+2;if(a1-a0<10||zt-zb<10)continue;
     const band=(xa,xb,za,zc)=>{if(xb-xa>1&&zc-za>1)el('rect',{x:X(xa),y:Y(zc),width:(xb-xa)*sc,height:(zc-za)*sc,fill:steel,'fill-opacity':.16,stroke:'none','data-layer':'hachura'},g)};
     band(x0+colW/2,Math.min(x0+colW/2+gP,x1-colW/2),zb0,zt+2);band(Math.max(x1-colW/2-gP,x0+colW/2),x1-colW/2,zb0,zt+2);
     band(x0+colW/2,x1-colW/2,zb0,Math.min(zb0+gV,zt+2));if(S.top&&PT.nb===0)band(x0+colW/2,x1-colW/2,Math.max(zb0,zt+2-gV),zt+2);
-    el('rect',{x:X(a0),y:Y(zt),width:(a1-a0)*sc,height:(zt-zb)*sc,stroke:cE,'stroke-width':1.3,fill:'none','data-layer':'estribos'},g);ln(X(a0),Y(zb),X(a1),Y(zt),cE,1,{'data-layer':'estribos'});
-    const e=3;el('rect',{x:X(a0+e),y:Y(zt-e),width:(a1-a0-2*e)*sc,height:(zt-zb-2*e)*sc,stroke:cS,'stroke-width':1.1,fill:'none','stroke-dasharray':'7 4','data-layer':'estribos'},g);ln(X(a0+e),Y(zt-e),X(a1-e),Y(zb+e),cS,.9,{'stroke-dasharray':'7 4','data-layer':'estribos'});
-    const cxm=X((a0+a1)/2),cym=Y((zb+zt)/2),big=(zt-zb)*sc/U>=14&&(a1-a0)*sc/U>=40;
-    text(cxm,cym-(big?3.2:-1)*U,(a1-a0)*sc/U>=30?`${tlE.id} (2 FACES)`:tlE.id,cE,TF(2.2),g,{'text-anchor':'middle','font-weight':'bold','data-pt':'1','data-anchor':'1'});
-    if(big)text(cxm,cym+3.2*U,`${Math.round(a1-a0)} × ${Math.round(zt-zb)}`,ink,TF(2),g,{'text-anchor':'middle','data-pt':'1'});
+    // V306 — tela desenhada com a malha real (quadriculado c/ tl.sp), interrompida sob o rótulo
+    el('rect',{x:X(a0),y:Y(zt),width:(a1-a0)*sc,height:(zt-zb)*sc,stroke:cE,'stroke-width':1.1,fill:'none','data-layer':'estribos'},g);
+    const cxm=X((a0+a1)/2),cym=Y((zb+zt)/2),big=(zt-zb)*sc/U>=14&&(a1-a0)*sc/U>=40,lb1=(a1-a0)*sc/U>=30?`${tlE.id} (2 FACES)`:tlE.id,lb2=big?`${Math.round(a1-a0)} × ${Math.round(zt-zb)}`:'';
+    const bwT=(Math.max(lb1.length*2.2,lb2.length*2,15*1.7)*.8+3)*U,bhT=(big?10:5)*U,bx0=cxm-bwT/2,bx1=cxm+bwT/2,by0=cym-bhT/2-(big?0:.5*U),by1=cym+bhT/2;
+    const seg=(p,q0,q1,v)=>{// p = posição fixa, q0..q1 trecho, v = vertical?
+     const parts=v?(p>bx0&&p<bx1?[[q0,Math.min(q1,by0)],[Math.max(q0,by1),q1]]:[[q0,q1]]):(p>by0&&p<by1?[[q0,Math.min(q1,bx0)],[Math.max(q0,bx1),q1]]:[[q0,q1]]);
+     for(const [u0,u1] of parts)if(u1-u0>.5)v?ln(p,u0,p,u1,cE,.3,{'data-layer':'estribos','stroke-opacity':.75}):ln(u0,p,u1,p,cE,.3,{'data-layer':'estribos','stroke-opacity':.75})};
+    for(let xx=a0+tlE.sp;xx<a1-.5;xx+=tlE.sp)seg(X(xx),Y(zt),Y(zb),true);
+    for(let zz=zb+tlE.sp;zz<zt-.5;zz+=tlE.sp)seg(Y(zz),X(a0),X(a1),false);
+    text(cxm,cym-(big?1.6:-1)*U,lb1,cE,TF(2.2),g,{'text-anchor':'middle','font-weight':'bold','data-pt':'1','data-anchor':'1'});
+    if(big)text(cxm,cym+3.6*U,lb2,ink,TF(2),g,{'text-anchor':'middle','data-pt':'1'});
+    if((zt-zb)*sc/U>=20&&(a1-a0)*sc/U>=26)text(cxm,Y(zb)-1.8*U,'CONCRETO MACIÇO',ink,TF(1.7),g,{'text-anchor':'middle','data-pt':'1','font-weight':'bold'});
     if(zt-zb>bestH){bestH=zt-zb;bestK=k}}
    // Marcas dos cortes: A–A no meio do vão mais alto; B–B junto ao primeiro pilar intermediário.
    {const xa=X((xs[bestK]+xs[bestK+1])/2),yt=Y(Math.max(T(xs[bestK]),T(xs[bestK+1]))),yb=Y(spanBase[bestK]);ln(xa,yt-6*U,xa,yt-1.5*U,ink,1.6);ln(xa,yb+1.5*U,xa,yb+6*U,ink,1.6);
@@ -1068,7 +1074,7 @@ function drawWallElevations(parent){
   {const zL=spanBase[n-2],ztL=T(L),xr=X(L);
    dimV(Y(ztL),Y(zL+bh),xr+9*U,xr,cm(ztL-zL-bh),g);dimV(Y(zL+bh),Y(zL),xr+9*U,xr,cm(bh),g);dimV(Y(ztL),Y(zL),xr+18*U,xr,cm(ztL-zL),g);
    const levelR=(yy,cmv)=>{const lx=xr+36*U;ln(lx,yy,lx+20*U,yy,gold,.7);path(`M${lx+6*U} ${yy} l${-1.8*U} ${-3*U} h${3.6*U} z`,gold,gold,.6,g);text(lx+9*U,yy-1.2*U,levelFmt(cmv),gold,TF(2.5),g,{'font-weight':'bold','data-pt':'1'})};
-   levelR(Y(ztL),ztL);levelR(Y(zL+bh),zL+bh)}
+   if(!concL){levelR(Y(ztL),ztL);levelR(Y(zL+bh),zL+bh)}}
   // Terreno: aterro no tardoz acompanha o topo (ou nível informado); face externa por vão.
   const ntList=[],ntT=(yy,str,...r)=>concL?ntList.push(str):t(X(L)+60*U,yy,str,...r);
   const soilV=levelIn(d.wallSoilLevel),frontV=levelIn(d.wallFrontLevel);
@@ -1086,12 +1092,148 @@ function drawWallElevations(parent){
   if(conc&&PC.onlyPanel&&S.found)t(x,ny,'– – –  BLOCO E ESTACA HÉLICE CONTÍNUA EM CADA PILAR (APENAS CONTORNO) — VER PROJETO DE FUNDAÇÃO',gold,8),ny+=6*U;
   if(cutBlocks)t(x,ny,`BLOCOS DA ÚLTIMA FIADA CORTADOS NA INCLINAÇÃO DO TOPO (${cutBlocks} UN.) — OU COMPLEMENTO EM CONCRETO`,'#c9d7df',8),ny+=6*U;
   t(x,ny,'COMPRIMENTOS GEOMÉTRICOS PRELIMINARES — CONFERIR ANCORAGENS E EMENDAS',gold,8);
-  stackY+=Math.max(380,ny+30*U);
+  // V306 — corte A–A, ligação com o pilar, borda livre e notas deste arrimo, logo à direita da elevação.
+  let secBot=0;if(PSall){const Wq=PSall.walls.find(w=>w.i===i);if(Wq){const sg=el('g',{'data-wall-section':String(i)},g);secBot=drawWallSectionBlock(sg,Wq,PSall,X(L)+30*U,22*U,U,TF);
+   for(const n of sg.querySelectorAll('[stroke]')){if(n.hasAttribute('data-layer'))continue;const st=n.getAttribute('stroke');if(['#82b1ff','#ff8a80','#f0a65a'].includes(st))n.setAttribute('data-layer','armaduras');else if(st==='#eaa85d'||st==='#74d8a4')n.setAttribute('data-layer','secundarias')}}}
+  stackY+=Math.max(380,ny+30*U,secBot+20*U);
  }
  if(panelCfg().conc)drawPanelDetails(parent,{x:left-25,y:stackY});
 }
-// V304 — Detalhes da parede de concreto (CT1): corte A–A, ligação com o pilar (B–B),
-// posição das telas, quadro de telas (peças pelos vãos reais) e notas.
+// V306 — Peças da parede de concreto (telas, grampos, barras) e volumes, por arrimo. Uma única fonte para
+// as elevações (cortes de cada arrimo), a prancha de detalhes (tabela de dobramento, quadro de telas e volumes).
+function panelSteel(){
+ const PC=panelCfg(),S=elevationSettings,tl=PC.tela==='auto'?(calcPanelTela||telaOf('Q196')):telaOf(PC.tela),t=PC.panelT;
+ const pieces=new Map(),gram=new Map(),walls=[];let hpMax=0,edgeSpans=0;
+ const addG=(kind,segs,dia,shape,sp,q,where,wi)=>{segs=segs.map(v=>Math.round(v));const len=segs.reduce((a,b)=>a+b,0),key=dia+'|'+len+'|'+shape;let e=gram.get(key);
+  if(!e){e={key,kind,len,dia,shape,sp,segs,qty:0,where:new Set(),walls:new Map()};gram.set(key,e)}e.qty+=q;e.where.add(where);e.walls.set(wi,(e.walls.get(wi)||0)+q);return e};
+ for(let i=0;i<wallSegments.length;i++){const P=wallProfile(i);if(!P)continue;const pc=Math.max(10,Number(P.d.wallColX)||20),py=Math.max(10,Number(P.d.wallColY)||40),bw=Math.max(10,Number(P.d.wallBeamWidth)||20),topH=S.top?P.bh:0;
+  const W={i,num:wallNum(i),P,pc,py,bw,len:P.L,vol:0,volVB:0,volVT:0,alv:0,edge:0,keys:{},maxH:null,kA:0,hA:-1};walls.push(W);
+  for(let k=0;k<P.n-1;k++){const x0=P.xs[k],x1=P.xs[k+1],zb=P.spanBase[k]+P.bh,PT=panelTop(P,k),cutTop=PT.nb>0;let hm=0;
+   if(cutTop)hm=PT.zc-zb;else{for(let x=x0;x<=x1;x+=5)hm=Math.max(hm,P.T(x)-topH-zb);hm=Math.max(hm,P.T(x1)-topH-zb)}hpMax=Math.max(hpMax,hm);
+   if(hm>W.hA){W.hA=hm;W.kA=k}if(PT.H!=null)W.maxH=Math.max(W.maxH??0,PT.H);
+   const Wp=Math.round(x1-x0-pc-4),Hp=Math.round(hm-4);if(Wp>5&&Hp>5){const key=Wp+'x'+Hp;pieces.set(key,{W:Wp,H:Hp,q:(pieces.get(key)?.q||0)+2})}
+   const clear=x1-x0-pc;W.vol+=clear*hm*t/1e6;if(cutTop){W.alv+=clear*(PT.zvt-PT.zc)/1e4}
+   const legP=PC.gPil+pc-5,legV=PC.gViga+P.bh-5,base=t-10;
+   for(const xx of [x0,x1]){const hp=cutTop?hm:P.T(xx)-topH-zb;if(hp>5)W.keys.pil=addG('pil',[legP,base,legP],PC.gDia,'barra dobrada',PC.gSp,Math.max(2,Math.floor(hp/PC.gSp)),'PILARES',i).key}
+   W.keys.vb=addG('viga',[legV,base,legV],PC.gDia,'barra dobrada',PC.gSp,Math.max(2,Math.floor(clear/PC.gSp)),'VB',i).key;
+   if(S.top&&!cutTop){W.keys.vt=addG('viga',[legV,base,legV],PC.gDia,'barra dobrada',PC.gSp,Math.max(2,Math.floor(clear/PC.gSp)),'VT',i).key}
+   if(cutTop){edgeSpans++;W.edge++;W.keys.borda=addG('borda',[30,base,30],PC.gDia,'barra dobrada',20,Math.max(2,Math.floor(clear/20)),'BORDA LIVRE',i).key;
+    const kb=addG('bar',[clear+2*(pc-5)],8,'reta',0,2,'BORDA LIVRE',i).key;(W.keys.bars=W.keys.bars||new Set()).add(kb)}}
+  W.volVB=P.L*bw*P.bh/1e6;W.volVT=S.top?P.L*bw*P.bh/1e6:0}
+ const ord={pil:0,viga:1,borda:2,bar:3};
+ const list=[...gram.values()].sort((a,b)=>ord[a.kind]-ord[b.kind]||b.len-a.len||a.dia-b.dia);list.forEach((e,j)=>e.pos='N'+(j+1));
+ const posOf=key=>gram.get(key)?.pos||'';
+ return {PC,S,tl,t,pieces,list,gram,posOf,walls,hpMax,edgeSpans};
+}
+// V306 — À direita de cada elevação: corte A–A do próprio arrimo (duas telas, ligação com VB e VT),
+// ligação com o pilar (B–B, em planta), topo do concreto × vedação (quando houver) e notas do arrimo. Escala 1:25.
+function drawWallSectionBlock(g,W,PS,x0,y0,U,TF){
+ const {PC,S,tl,t}=PS,P=W.P,bh=P.bh,bw=Math.max(t,W.bw),bo=(bw-t)/2,s=.4*U,ink='#d7e8f3',gold='#f5c845',cyan='#64d1f3',steel='#f0a65a',earth='#eaa85d',cE='#82b1ff',cS='#ff8a80',grn='#74d8a4',conc='#9fb6c4';
+ const T=(x,y,str,color=ink,cap=2,attrs={})=>text(x,y,String(str),color,TF(cap),g,{'data-pt':'1','data-anchor':'1',...attrs});
+ const ln=(x1,y1,x2,y2,color=ink,w=1,attrs={})=>line(x1,y1,x2,y2,color,w,g,attrs);
+ const rc=(x,y,w,h,attrs)=>el('rect',{x,y,width:w,height:h,...attrs},g);
+ const dot=(x,y,c,r=.6)=>circle(x,y,r*s,c,c,.3,g);
+ const dS=v=>String(v).replace('.',','),lv=z=>levelFmt(z);
+ const leader=(x1,y1,x2,y2,c)=>{ln(x1,y1,x2,y2,c,.5);circle(x1,y1,.4*U,c,c,.3,g)};
+ const brk=(x1,y,x2)=>{const m=(x1+x2)/2,a=1.2*U;path(`M${x1-1.5*U} ${y} H${m-a} L${m-a/2} ${y-a} L${m+a/2} ${y+a} L${m+a} ${y} H${x2+1.5*U}`,ink,'none',.6,g)};
+ const brkV=(x,y1,y2)=>{const m=(y1+y2)/2,a=1.2*U;path(`M${x} ${y1-1.5*U} V${m-a} L${x-a} ${m-a/2} L${x+a} ${m+a/2} L${x} ${m+a} V${y2+1.5*U}`,ink,'none',.6,g)};
+ const fw=tl.dia/10,c=3,xw1=c+fw/2,xw2=t-c-fw/2,xg1=c+fw+.32,xg2=t-c-fw-.32,gD=dS(PC.gDia),pos=k=>k?PS.posOf(k):'';
+ const k=W.kA,PT=panelTop(P,k),zb=PT.zb,zB0=P.spanBase[k],zvt=PT.zvt,zTop=zvt+(S.top?bh:0),zc=PT.zc,H=PT.H;
+ // ---- corte A–A ----
+ T(x0,y0,`CORTE A–A — ARRIMO ${W.num} · CONCRETO MACIÇO`,gold,3.5,{'font-weight':'bold'});
+ T(x0,y0+4.5*U,`ESC. 1:25 · vão ${pillarLabelOf(W.i,k)}–${pillarLabelOf(W.i,k+1)}${H!=null?` · solo H = ${(H/100).toFixed(2).replace('.',',')} m`:''}`,ink,2);
+ const cx=x0+30*U,yt=y0+12*U,X=v=>cx+v*s,Y=z=>yt+(zTop-z)*s;
+ // concreto: VB, parede, VT
+ rc(X(-bo),Y(zb),bw*s,bh*s,{fill:conc,'fill-opacity':.25,stroke:ink,'stroke-width':1});
+ rc(X(0),Y(zc),t*s,(zc-zb)*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':1});
+ if(S.top)rc(X(-bo),Y(zTop),bw*s,(zTop-zvt)*s,{fill:conc,'fill-opacity':.25,stroke:ink,'stroke-width':1});
+ if(zc<zvt-1){for(let r=0;r*20<zvt-zc-1;r++){rc(X(0.5),Y(Math.min(zvt,zc+(r+1)*20)),(t-1)*s,(Math.min(20,zvt-zc-r*20)-1)*s,{fill:'#c9b48a','fill-opacity':.12,stroke:ink,'stroke-width':.6})}}
+ // armadura das vigas (esquemática)
+ for(const [za,zz] of [[zB0,zb],...(S.top?[[zvt,zTop]]:[])]){rc(X(-bo+2.5),Y(zz)+2.5*s,(bw-5)*s,(zz-za-5)*s,{fill:'none',stroke:ink,'stroke-width':.5,rx:.5*s});for(const xx of [-bo+4,t+bo-4])for(const zz2 of [za+4,zz-4])dot(X(xx),Y(zz2),ink,.9)}
+ // aterro (lado de fora) e piso do subsolo (lado da obra)
+ const zS=H!=null?Math.min(zb+H,zTop):zTop;
+ for(let z=zb-bh;z<zS-1;z+=12)ln(X(-bo)-9*U,Y(z)+0,X(-bo)-1*U,Y(Math.min(zS,z+10)),earth,.4);
+ ln(X(-bo)-12*U,Y(zS),X(-bo),Y(zS),earth,1,{'stroke-dasharray':'6 3'});T(X(-bo)-1*U,Y(zS)+3*U,`ATERRO${H!=null?` H=${(H/100).toFixed(2).replace('.',',')}`:''}`,earth,1.8,{'font-weight':'bold','text-anchor':'end'});
+ ln(X(t+bo),Y(zb),X(t+bo)+10*U,Y(zb),earth,1);for(let xx=X(t+bo)+1.5*U;xx<X(t+bo)+10*U;xx+=2.2*U)ln(xx,Y(zb),xx-1.5*U,Y(zb)+1.5*U,earth,.4);
+ ln(X(-bo)-2*U,Y(zB0),X(t+bo)+2*U,Y(zB0),ink,.5,{'stroke-dasharray':'3 2'});
+ // telas: duas faces, fios horizontais em ponto a cada malha
+ const zT0=zb+2,zT1=zc-2;
+ for(const [xw,col] of [[xw1,cS],[xw2,cE]]){ln(X(xw),Y(zT0),X(xw),Y(zT1),col,1.1);for(let z=zT0+3;z<zT1-1;z+=tl.sp)dot(X(xw+(xw===xw1?.9:-.9)),Y(z),col,.55)}
+ // grampos U: VB (laço na viga, pernas subindo) e VT (laço na viga, pernas descendo)
+ const r=(xg2-xg1)/2*s,uB=Y(zB0+4)-r,uT=Y(zTop-4)+r,lB=Y(zb+PC.gViga),lT=Y(zvt-PC.gViga);
+ path(`M${X(xg1)} ${lB} V${uB} A${r} ${r} 0 0 0 ${X(xg2)} ${uB} V${lB}`,steel,'none',1.3,g);
+ if(S.top&&zc>=zvt-1)path(`M${X(xg1)} ${lT} V${uT} A${r} ${r} 0 0 1 ${X(xg2)} ${uT} V${lT}`,steel,'none',1.3,g);
+ // espaçadores e distanciador
+ for(const z of [zb+25,zc-25]){path(`M${X(0)} ${Y(z)-.9*U} l${1.2*U} ${.9*U} l${-1.2*U} ${.9*U} Z`,grn,grn,.3,g);path(`M${X(t)} ${Y(z)-.9*U} l${-1.2*U} ${.9*U} l${1.2*U} ${.9*U} Z`,grn,grn,.3,g)}
+ {const z=zb+(zc-zb)*.28;path(`M${X(xw1)} ${Y(z)+1.5*s} L${X(xw1+2)} ${Y(z)} H${X(xw2-2)} L${X(xw2)} ${Y(z)+1.5*s}`,grn,'none',.7,g)}
+ // cotas e níveis
+ dimH(X(0),X(t),Y(zTop)-3*U,Y(zTop),String(t),g);
+ dimV(Y(zb),lB,X(t+bo)+3*U,X(t+bo),String(PC.gViga),g);if(S.top&&zc>=zvt-1)dimV(lT,Y(zvt),X(t+bo)+3*U,X(t+bo),String(PC.gViga),g);
+ const lvL=(z,desc)=>{const xx=x0+1*U,yy=Y(z);ln(xx,yy,x0+13*U,yy,gold,.5);path(`M${xx+9*U} ${yy} l${-1.3*U} ${-2.2*U} h${2.6*U} z`,gold,gold,.4,g);T(xx,yy-1*U,lv(z),gold,1.8,{'font-weight':'bold'});T(xx,yy+2.8*U,desc,gold,1.6)};
+ lvL(zTop,S.top?'TOPO VT':'TOPO');if(S.top)lvL(zvt,'FUNDO VT');if(zc<zvt-1)lvL(zc,'TOPO CONCR.');lvL(zb,'TOPO VB');lvL(zB0,'FUNDO VB');
+ // legendas à direita
+ const RX=X(t+bo)+9*U,lab=(yy,c,l1,l2,px,py)=>{leader(px,py,RX-.5*U,yy,c);T(RX,yy-.4*U,l1,c,1.9,{'font-weight':'bold'});if(l2)T(RX,yy+2.6*U,l2,c,1.7)};
+ if(S.top)T(RX,Y((zvt+zTop)/2)+.8*U,`VT ${bw}×${bh} (VER PROJ. VIGAS)`,ink,1.9,{'font-weight':'bold'});
+ T(RX,Y((zB0+zb)/2)+.8*U,`VB ${bw}×${bh} (VER PROJ. VIGAS)`,ink,1.9,{'font-weight':'bold'});
+ if(S.top&&zc>=zvt-1)lab(Y(zvt-PC.gViga*.6),steel,`${pos(W.keys.vt)} GRAMPO U Ø${gD} c/${PC.gSp}`,`ANCORADO NA VT · PERNAS ${PC.gViga} cm`,X(xg2),Y(zvt-PC.gViga*.6));
+ lab(Y(zc-(zc-zb)*.3),cE,`TELA ${tl.id} — FACE DA OBRA`,`Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp} · COBR. 3 cm`,X(xw2),Y(zc-(zc-zb)*.3));
+ lab(Y(zc-(zc-zb)*.5),cS,`TELA ${tl.id} — FACE DO ATERRO`,`Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp} · COBR. 3 cm`,X(xw1),Y(zc-(zc-zb)*.5));
+ lab(Y(zb+(zc-zb)*.28),grn,'DISTANCIADOR "S" Ø5,0 (2/m²)','ESPAÇADOR 3 cm (4/m² POR FACE)',X(t/2),Y(zb+(zc-zb)*.28));
+ lab(Y(zb+PC.gViga*.6),steel,`${pos(W.keys.vb)} GRAMPO U Ø${gD} c/${PC.gSp}`,`DEIXADO NA VB · PERNAS ${PC.gViga} cm`,X(xg2),Y(zb+PC.gViga*.6));
+ if(zc<zvt-1)T(RX,Y((zc+zvt)/2)+.8*U,'VEDAÇÃO EM ALVENARIA',ink,1.9,{'font-weight':'bold'});
+ {const zm=zb+(zc-zb)*.85;lab(Y(zm),ink,`PAREDE DE CONCRETO MACIÇO e = ${t} cm`,`fck ${Number(calcSettings?.fck)||25} MPa · sem blocos, sem vazios`,X(t*.5),Y(zm))}
+ T(RX,Y(zb)+3.2*U,'PISO DO SUBSOLO ±0,00',earth,1.7);
+ let y=Y(zB0)+12*U;
+ // ---- ligação parede × pilar (B–B, em planta) ----
+ const pc=W.pc,py=Math.max(t,W.py),lw=PC.gPil+12,tot=2*lw+pc;
+ T(x0,y,`B–B — PAREDE DE CONCRETO MACIÇO × PILAR (ARRIMO ${W.num})`,gold,3,{'font-weight':'bold'});T(x0,y+4*U,'ESC. 1:25 · em planta · pilar intermediário',ink,1.8);
+ const bx=x0+4*U,by=y+12*U,X1=v=>bx+v*s,Y1=v=>by+v*s;
+ for(let xx=X1(0);xx<X1(tot);xx+=2.5*U)ln(xx,Y1(0)-.6*U,xx+1.8*U,Y1(0)-2.4*U,earth,.4);T(X1(tot),Y1(0)-3.2*U,'ATERRO',earth,1.7,{'font-weight':'bold','text-anchor':'end'});
+ rc(X1(0),Y1(0),lw*s,t*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':.9});rc(X1(lw+pc),Y1(0),lw*s,t*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':.9});
+ rc(X1(lw),Y1(0),pc*s,py*s,{fill:conc,'fill-opacity':.3,stroke:ink,'stroke-width':1});
+ rc(X1(lw+2.5),Y1(2.5),(pc-5)*s,(py-5)*s,{fill:'none',stroke:ink,'stroke-width':.5,rx:.5*s});for(const xx of [lw+4,lw+pc-4])for(const yy of [4,py-4])dot(X1(xx),Y1(yy),ink,.9);
+ brkV(X1(0),Y1(0),Y1(t));brkV(X1(tot),Y1(0),Y1(t));
+ for(const [a,b] of [[0,lw-2],[lw+pc+2,tot]]){ln(X1(a),Y1(xw1),X1(b),Y1(xw1),cS,1);ln(X1(a),Y1(xw2),X1(b),Y1(xw2),cE,1)}
+ const rG=(xg2-xg1)/2*s;
+ path(`M${X1(lw-PC.gPil)} ${Y1(xg1)} H${X1(lw+pc-3)-rG} A${rG} ${rG} 0 0 1 ${X1(lw+pc-3)-rG} ${Y1(xg2)} H${X1(lw-PC.gPil)}`,steel,'none',1.2,g);
+ path(`M${X1(lw+pc+PC.gPil)} ${Y1(xg1)+.25*U} H${X1(lw+3)+rG} A${rG} ${rG} 0 0 0 ${X1(lw+3)+rG} ${Y1(xg2)-.25*U} H${X1(lw+pc+PC.gPil)}`,steel,'none',1.2,g,{'stroke-dasharray':'4 2'});
+ dimH(X1(lw-PC.gPil),X1(lw),Y1(py)+4*U,Y1(t),String(PC.gPil),g);dimH(X1(lw),X1(lw+pc),Y1(py)+4*U,Y1(py),String(pc),g);dimH(X1(lw+pc),X1(lw+pc+PC.gPil),Y1(py)+4*U,Y1(t),String(PC.gPil),g);
+ T(X1(lw+pc/2),Y1(py)+8.5*U,`PILAR ${pc}×${py}`,ink,1.9,{'font-weight':'bold','text-anchor':'middle'});
+ y=Y1(py)+13*U;
+ T(x0,y,`${pos(W.keys.pil)} GRAMPO U Ø${gD} c/${PC.gSp} DEIXADO NO PILAR, UM PARA CADA LADO:`,steel,1.9,{'font-weight':'bold'});
+ T(x0,y+3.4*U,`laço abraçando as barras do pilar · pernas de ${PC.gPil} cm na parede, entre as telas.`,steel,1.7);
+ T(x0,y+6.6*U,'Telas terminam a 2 cm da face do pilar. Pilar de canto/extremidade: só o lado da parede.',ink,1.7);
+ y+=13*U;
+ // ---- topo do concreto × vedação (só quando houver) ----
+ if(W.edge){const hc=40,X3=v=>x0+30*U+v*s,y3=y+9*U+(hc+42)*s,Y3=v=>y3-v*s;
+  T(x0,y,`C–C — TOPO DO CONCRETO × VEDAÇÃO EM ALVENARIA`,gold,3,{'font-weight':'bold'});T(x0,y+4*U,`ESC. 1:25 · ${W.edge} vão(s) com vedação — ver elevação`,ink,1.8);
+  rc(X3(0),Y3(hc),t*s,hc*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':.9});brk(X3(0),Y3(0),X3(t));
+  for(let r2=0;r2<2;r2++)rc(X3(.5),Y3(hc+(r2+1)*20)+.5*s,(t-1)*s,19*s,{fill:'#c9b48a','fill-opacity':.12,stroke:ink,'stroke-width':.6});brk(X3(0),Y3(hc+40),X3(t));
+  for(const [xw,col] of [[xw1,cS],[xw2,cE]])ln(X3(xw),Y3(0),X3(xw),Y3(hc-3),col,1);
+  const r3=(xg2-xg1)/2*s;path(`M${X3(xg1)} ${Y3(hc-33)} V${Y3(hc-3)+r3} A${r3} ${r3} 0 0 1 ${X3(xg2)} ${Y3(hc-3)+r3} V${Y3(hc-33)}`,steel,'none',1.2,g);
+  for(const xx of [xg1+.9,xg2-.9])dot(X3(xx),Y3(hc-3)+r3+1.2*s,steel,.9);
+  const R3=X3(t)+8*U,bars=[...(W.keys.bars||[])].map(pos).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+  leader(X3(xg2),Y3(hc-26),R3,Y3(hc-26),steel);T(R3+.5*U,Y3(hc-26)-.4*U,`${pos(W.keys.borda)} GRAMPO U Ø${gD} c/20`,steel,1.9,{'font-weight':'bold'});T(R3+.5*U,Y3(hc-26)+2.6*U,'PERNAS 30 cm · FECHA A BORDA LIVRE',steel,1.7);
+  leader(X3(xg2-.9),Y3(hc-3)+r3+1.2*s,R3,Y3(hc-6),steel);T(R3+.5*U,Y3(hc-6)-.4*U,`2 Ø8 CORRIDAS (${bars.length>2?bars[0]+' A '+bars[bars.length-1]:bars.join(', ')})`,steel,1.9,{'font-weight':'bold'});T(R3+.5*U,Y3(hc-6)+2.6*U,'ANCORADAS NOS PILARES',steel,1.7);
+  T(R3,Y3(hc+28)+.8*U,'VEDAÇÃO EM ALVENARIA (BLOCO VAZADO)',ink,1.9,{'font-weight':'bold'});T(R3,Y3(hc+28)+3.8*U,'NÃO É ARRIMO · ferro-cabelo Ø5,0 nos',ink,1.7);T(R3,Y3(hc+28)+6.6*U,'pilares a cada 2 fiadas · encunhar sob a VT',ink,1.7);
+  T(X3(0)-2*U,Y3(hc-20),'ATERRO',earth,1.7,{'font-weight':'bold','text-anchor':'end'});
+  y=Y3(0)+8*U}
+ // ---- notas do arrimo ----
+ T(x0,y,`NOTAS — ARRIMO ${W.num}`,gold,2.5,{'font-weight':'bold'});y+=4.5*U;
+ const fck=Number(calcSettings?.fck)||25;
+ const notes=[`PAREDE DE CONCRETO MACIÇO fck ${fck} MPa, e = ${t} cm: ${W.vol.toFixed(2).replace('.',',')} m³ neste arrimo.`,
+  `Tela ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp}) nas duas faces, cobrimento 3 cm.`,
+  `Grampos: ${pos(W.keys.pil)} nos pilares; ${pos(W.keys.vb)} na VB${W.keys.vt?` e na VT`:''} (ver tabela de dobramento).`,
+  'Telas a 2 cm das faces de pilares e vigas; emenda: transpasse ≥ 30 cm.',
+  ...(W.edge?[`Vedação em alvenaria acima do concreto em ${W.edge} vão(s): ${W.alv.toFixed(1).replace('.',',')} m² (não é arrimo).`]:[]),
+  'Impermeabilização e dreno na face do aterro.'];
+ notes.forEach((n,j)=>{T(x0,y,`${j+1}. ${n}`,ink,1.7);y+=3.4*U});
+ return y;
+}
+function pillarLabelOf(i,j){const id=pillarIds()[i]?.[j];return (elevationSettings.pillarNames&&elevationSettings.pillarNames[id])||`P${id??j+1}`}
+// V306 — Prancha geral da parede de concreto (CT1): tabela de dobramento (todas as peças, com as dobras),
+// volumes de concreto por arrimo, quadro de telas, posição das telas e notas gerais.
+// Os cortes, a ligação com os pilares e a borda livre ficam à direita da elevação de cada arrimo.
 function drawPanelDetails(parent,origin){
  const PC=panelCfg();if(!PC.conc)return;
  const code='CT1';if(!detailScale[code])detailScale[code]=10;
@@ -1103,167 +1245,92 @@ function drawPanelDetails(parent,origin){
  const ln=(x1,y1,x2,y2,color=ink,w=1,attrs={})=>line(x1,y1,x2,y2,color,w,g,attrs);
  const rc=(x,y,w,h,attrs)=>el('rect',{x,y,width:w,height:h,...attrs},g);
  const dot=(x,y,c,r=.45)=>circle(x,y,r*s,c,c,.4,g);
- const cm=v=>String(Math.round(v*10)/10).replace('.',','),dS=v=>String(v).replace('.',',');
- const brk=(x1,y,x2)=>{const m=(x1+x2)/2,a=1.5*U;path(`M${x1-2*U} ${y} H${m-a} L${m-a/2} ${y-a} L${m+a/2} ${y+a} L${m+a} ${y} H${x2+2*U}`,ink,'none',.7,g)};
+ const cm=v=>String(Math.round(v*10)/10).replace('.',','),dS=v=>String(v).replace('.',','),f2=v=>v.toFixed(2).replace('.',','),f1=v=>v.toFixed(1).replace('.',',');
  const brkV=(x,y1,y2)=>{const m=(y1+y2)/2,a=1.5*U;path(`M${x} ${y1-2*U} V${m-a} L${x-a} ${m-a/2} L${x+a} ${m+a/2} L${x} ${m+a} V${y2+2*U}`,ink,'none',.7,g)};
- const leader=(x1,y1,x2,y2,c)=>{ln(x1,y1,x2,y2,c,.6);circle(x1,y1,.5*U,c,c,.4,g)};
- const S=elevationSettings,tl=PC.tela==='auto'?(calcPanelTela||telaOf('Q196')):telaOf(PC.tela);
- const P0=wallProfile(0)||{bh:40,d:wallDefaults()},d0=P0.d;
- const t=PC.panelT,bh=P0.bh,bw=Math.max(t,Number(d0.wallBeamWidth)||20),colX=Math.max(10,Number(d0.wallColX)||20),colY=Math.max(t,Number(d0.wallColY)||40);
- const c=3,fw=tl.dia/10,xw1=c+fw/2,xw2=t-c-fw/2,xg1=c+fw+.32,xg2=t-c-fw-.32,gD=dS(PC.gDia);
- // ---------- Quantidades: peças de tela e grampos pelos vãos reais ----------
- const pieces=new Map(),gram=new Map();let hpMax=0;
- let edgeSpans=0;const addG=(len,q,where,dia=PC.gDia,shape='barra dobrada',sp=PC.gSp)=>{const L=Math.round(len),key=dia+'|'+L+'|'+shape;const e=gram.get(key)||{len:L,dia,shape,sp,qty:0,where:new Set()};e.qty+=q;e.where.add(where);gram.set(key,e)};
- for(let i=0;i<wallSegments.length;i++){const P=wallProfile(i);if(!P)continue;const pc=Math.max(10,Number(P.d.wallColX)||20),topH=S.top?P.bh:0;
-  for(let k=0;k<P.n-1;k++){const x0=P.xs[k],x1=P.xs[k+1],zb=P.spanBase[k]+P.bh,PT=panelTop(P,k),cutTop=PT.nb>0;let hm=0;
-   if(cutTop)hm=PT.zc-zb;else{for(let x=x0;x<=x1;x+=5)hm=Math.max(hm,P.T(x)-topH-zb);hm=Math.max(hm,P.T(x1)-topH-zb)}hpMax=Math.max(hpMax,hm);
-   const W=Math.round(x1-x0-pc-4),H=Math.round(hm-4);if(W>5&&H>5){const key=W+'x'+H;pieces.set(key,{W,H,q:(pieces.get(key)?.q||0)+2})}
-   const clear=x1-x0-pc;
-   for(const xx of [x0,x1]){const hp=cutTop?hm:P.T(xx)-topH-zb;if(hp>5)addG(2*(PC.gPil+pc-5)+(t-10),Math.max(2,Math.floor(hp/PC.gSp)),'PILARES')}
-   addG(2*(PC.gViga+P.bh-5)+(t-10),Math.max(2,Math.floor(clear/PC.gSp)),'VB'+(S.top&&!cutTop?' E VT':''));
-   if(S.top&&!cutTop)addG(2*(PC.gViga+P.bh-5)+(t-10),Math.max(2,Math.floor(clear/PC.gSp)),'VB E VT');
-   // V305 — Borda livre (topo do concreto sob a vedação): grampos U c/20 abraçando 2 barras Ø8 corridas, ancoradas nos pilares.
-   if(cutTop){edgeSpans++;addG(2*30+(t-10),Math.max(2,Math.floor(clear/20)),'BORDA LIVRE',PC.gDia,'barra dobrada',20);addG(clear+2*(pc-5),2,'BORDA LIVRE',8,'reta',0)}}}
- const gl=[...gram.values()].sort((a,b)=>(b.shape==='reta')-(a.shape==='reta')||b.len-a.len);
+ const PS=panelSteel(),{S,tl,t}=PS,fck=Number(S.fck||calcSettings?.fck)||25,kgm=d=>.006165*d*d;
+ const c=3,fw=tl.dia/10,xw1=c+fw/2,xw2=t-c-fw/2;
  // ---------- Título ----------
- text(0,8*U,'DETALHES DA PAREDE DE CONCRETO — TELAS SOLDADAS E GRAMPOS',gold,15,g,{'font-weight':'bold','data-role':'title'});
- text(0,15*U,'',cyan,10,g,{'data-scale-label':`PAREDE e = ${t} cm · fck ${Number(S.fck||calcSettings?.fck)||25} MPa · TELAS ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp}) NAS DUAS FACES · ESC. 1:{s} · COTAS EM cm`});
- // ---------- Corte A–A ----------
- const ax=70*U,ay=36*U,hs=Math.max(PC.gViga+25,55),gap=14;
- const X=v=>ax+v*s,yVT1=ay+bh*s,yB1=yVT1+hs*s,yB2=yB1+gap*s,yVB0=yB2+hs*s,yVB1=yVB0+bh*s,bo=(bw-t)/2;
- T(ax-20*U,ay-12*U,'CORTE A–A — PAREDE, VB E VT',gold,3.5,{'font-weight':'bold'});
- T(ax-20*U,ay-7.5*U,'trecho intermediário da parede interrompido',ink,2);
- for(const [y0,y1] of [[ay,yVT1],[yVB0,yVB1]])rc(X(-bo),y0,bw*s,y1-y0,{fill:conc,'fill-opacity':.25,stroke:ink,'stroke-width':1});
- for(const [y0,y1] of [[yVT1,yB1],[yB2,yVB0]]){rc(X(0),y0,t*s,y1-y0,{fill:conc,'fill-opacity':.14,stroke:'none'});ln(X(0),y0,X(0),y1,ink,1);ln(X(t),y0,X(t),y1,ink,1)}
- brk(X(0),yB1,X(t));brk(X(0),yB2,X(t));
- ln(X(-bo),yVT1,X(0),yVT1,ink,1);ln(X(t),yVT1,X(t+bo),yVT1,ink,1);ln(X(-bo),yVB0,X(0),yVB0,ink,1);ln(X(t),yVB0,X(t+bo),yVB0,ink,1);
- ln(X(0),yVT1,X(t),yVT1,ink,.5,{'stroke-dasharray':'4 3'});ln(X(0),yVB0,X(t),yVB0,ink,.5,{'stroke-dasharray':'4 3'});
- // armaduras das vigas (esquemáticas)
- for(const [y0,y1] of [[ay,yVT1],[yVB0,yVB1]]){rc(X(-bo+2.5),y0+2.5*s,(bw-5)*s,y1-y0-5*s,{fill:'none',stroke:ink,'stroke-width':.6,rx:1});for(const xx of [-bo+4,t+bo-4])for(const yy of [y0+4*s,y1-4*s])dot(X(xx),yy,ink,.9)}
- // aterro (face esquerda) e terreno externo
- for(let yy=ay+4*U;yy<yVB1;yy+=4*U)ln(X(-bo)-14*U,yy+6*U,X(-bo)-2*U,yy,earth,.5);
- T(X(-bo)-16*U,ay+3*U,'ATERRO',earth,2.5,{'font-weight':'bold','text-anchor':'end'});
- ln(X(t+bo),yVB0,X(t+bo)+22*U,yVB0,earth,1.2);for(let xx=X(t+bo)+2*U;xx<X(t+bo)+22*U;xx+=3*U)ln(xx,yVB0,xx-2*U,yVB0+2*U,earth,.5);
- T(X(t+bo)+2*U,yVB0+5.5*U,'PISO DO SUBSOLO ±0,00 (LADO DA OBRA)',earth,2);
- // telas (linhas) com fios horizontais em ponto a cada tl.sp
- const yTs=yVT1+2*s,yTe=yVB0-2*s;
- for(const [xw,col] of [[xw1,cS],[xw2,cE]]){for(const [y0,y1] of [[yTs,yB1],[yB2,yTe]]){ln(X(xw),y0,X(xw),y1,col,1.2);for(let yy=y0+3*s;yy<y1-1;yy+=tl.sp*s)dot(X(xw+(xw===xw1?.8:-.8)),yy,col,.55)}}
- // grampos U na VT (laço na viga, pernas descendo) e na VB (laço na viga, pernas subindo)
- const uT=ay+4*s,uB=yVB1-4*s,lT=yVT1+PC.gViga*s,lB=yVB0-PC.gViga*s,r=(xg2-xg1)/2*s;
- path(`M${X(xg1)} ${Math.min(lT,yB1-2)} V${uT+r} A${r} ${r} 0 0 1 ${X(xg2)} ${uT+r} V${Math.min(lT,yB1-2)}`,steel,'none',1.4,g);
- path(`M${X(xg1)} ${Math.max(lB,yB2+2)} V${uB-r} A${r} ${r} 0 0 0 ${X(xg2)} ${uB-r} V${Math.max(lB,yB2+2)}`,steel,'none',1.4,g);
- // espaçadores e distanciador
- for(const yy of [yVT1+20*s,yVB0-20*s]){path(`M${X(0)} ${yy-1.2*U} l${1.6*U} ${1.2*U} l${-1.6*U} ${1.2*U} Z`,grn,grn,.4,g);path(`M${X(t)} ${yy-1.2*U} l${-1.6*U} ${1.2*U} l${1.6*U} ${1.2*U} Z`,grn,grn,.4,g)}
- const yS=yVB0-12*s;path(`M${X(xw1)} ${yS+1.5*s} L${X(xw1+2)} ${yS} H${X(xw2-2)} L${X(xw2)} ${yS+1.5*s}`,grn,'none',.9,g);
- // cotas
- dimH(X(0),X(t),ay-3*U,ay,String(t),g);dimH(X(0),X(xw1),yVB1+4*U,yVB1,'3',g);dimH(X(xw2),X(t),yVB1+4*U,yVB1,'3',g);
- dimV(yVT1,lT,X(t+bo)+6*U,X(t),String(PC.gViga),g);dimV(lB,yVB0,X(t+bo)+6*U,X(t),String(PC.gViga),g);
- // legendas
- const RX=X(t+bo)+14*U,LX=X(-bo)-17*U;
- T(RX,ay+bh*s/2+1*U,`VT ${bw}×${bh}`,ink,2.5,{'font-weight':'bold'});T(RX,yVB0+bh*s/2+1*U,`VB ${bw}×${bh}`,ink,2.5,{'font-weight':'bold'});
- const gVT=gl.find(e=>[...e.where].some(w=>/VB/.test(w)));
- leader(X(xg2),yVT1+PC.gViga*s*.55,RX,yVT1+PC.gViga*s*.55,steel);T(RX+1*U,yVT1+PC.gViga*s*.55-1*U,`GRAMPO "U" Ø${gD} c/${PC.gSp} (CA-50)${S.top?'':' — SEM VT'}`,steel,2.2);T(RX+1*U,yVT1+PC.gViga*s*.55+3*U,`ANCORADO NA VT · PERNAS DE ${PC.gViga} cm`,steel,2.2);
- leader(X(xg2),yVB0-PC.gViga*s*.55,RX,yVB0-PC.gViga*s*.55,steel);T(RX+1*U,yVB0-PC.gViga*s*.55-1*U,`GRAMPO "U" Ø${gD} c/${PC.gSp} (CA-50) DEIXADO NA VB`,steel,2.2);T(RX+1*U,yVB0-PC.gViga*s*.55+3*U,`PERNAS DE ${PC.gViga} cm · TRANSPASSE COM AS TELAS`,steel,2.2);
- leader(X(xw2),yB2+8*s,RX,yB2+8*s,cE);T(RX+1*U,yB2+8*s-1*U,`TELA ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp}) — FACE DA OBRA`,cE,2.2);
- leader(X(xw1),yB1-10*s,LX,yB1-10*s,cS);T(LX-1*U,yB1-10*s-1*U,`TELA ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp})`,cS,2.2,{'text-anchor':'end'});T(LX-1*U,yB1-10*s+3*U,'FACE DO ATERRO',cS,2.2,{'text-anchor':'end'});
- leader(X(t/2),yS,LX,yS+4*U,grn);T(LX-1*U,yS+3*U,'DISTANCIADOR EM "S" Ø5,0',grn,2.2,{'text-anchor':'end'});T(LX-1*U,yS+7*U,'ENTRE TELAS (2 un/m²)',grn,2.2,{'text-anchor':'end'});
- leader(X(0)+.8*U,yVT1+20*s,LX,yVT1+20*s,grn);T(LX-1*U,yVT1+20*s-1*U,'ESPAÇADOR PLÁSTICO 3 cm',grn,2.2,{'text-anchor':'end'});T(LX-1*U,yVT1+20*s+3*U,'(4 un/m² POR FACE)',grn,2.2,{'text-anchor':'end'});
- T(ax-20*U,yVB1+12*U,`ALTURA DA PAREDE: VARIÁVEL — VER ELEVAÇÕES (MÁX. ${cm(hpMax)} cm)`,ink,2);
- const bottomA=yVB1+14*U;
- // ---------- Detalhe 1: ligação parede × pilar (B–B, em planta) ----------
- const lw=PC.gPil+30,bx=ax+t*s+130*U,by=36*U,px=bx+lw*s,X1=v=>bx+v*s,wy0=by+12*U;// face do aterro do pilar alinhada com a parede
- T(bx,by-12*U,'DETALHE 1 — LIGAÇÃO PAREDE × PILAR (CORTE B–B, EM PLANTA)',gold,3.5,{'font-weight':'bold'});
- T(bx,by-7.5*U,'pilar intermediário · parede alinhada com a face do aterro do pilar',ink,2);
- const Y1=v=>wy0+v*s,tot=2*lw+colX;
- for(let xx=X1(0);xx<X1(tot);xx+=4*U)ln(xx,Y1(0)-1*U,xx+3*U,Y1(0)-4*U,earth,.5);T(X1(tot)-2*U,Y1(0)-6*U,'ATERRO',earth,2.5,{'font-weight':'bold','text-anchor':'end'});
- rc(X1(0),Y1(0),lw*s,t*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':1});rc(X1(lw+colX),Y1(0),lw*s,t*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':1});
- rc(X1(lw),Y1(0),colX*s,colY*s,{fill:conc,'fill-opacity':.3,stroke:ink,'stroke-width':1.1});
- rc(X1(lw+2.5),Y1(2.5),(colX-5)*s,(colY-5)*s,{fill:'none',stroke:ink,'stroke-width':.6,rx:1});for(const xx of [lw+4,lw+colX-4])for(const yy of [4,colY/2,colY-4])dot(X1(xx),Y1(yy),ink,.9);
- brkV(X1(0),Y1(0),Y1(t));brkV(X1(tot),Y1(0),Y1(t));
- for(const [a,b] of [[0,lw-2],[lw+colX+2,tot]]){ln(X1(a),Y1(xw1),X1(b),Y1(xw1),cS,1.2);ln(X1(a),Y1(xw2),X1(b),Y1(xw2),cE,1.2);for(let xx=Math.ceil(a/tl.sp)*tl.sp+2;xx<b;xx+=tl.sp){dot(X1(xx),Y1(xw1+.8),cS,.55);dot(X1(xx),Y1(xw2-.8),cE,.55)}}
- const rG=(xg2-xg1)/2*s;
- path(`M${X1(lw-PC.gPil)} ${Y1(xg1)} H${X1(lw+colX-3)-rG} A${rG} ${rG} 0 0 1 ${X1(lw+colX-3)-rG} ${Y1(xg2)} H${X1(lw-PC.gPil)}`,steel,'none',1.4,g);
- path(`M${X1(lw+colX+PC.gPil)} ${Y1(xg1)+.35*U} H${X1(lw+3)+rG} A${rG} ${rG} 0 0 0 ${X1(lw+3)+rG} ${Y1(xg2)-.35*U} H${X1(lw+colX+PC.gPil)}`,steel,'none',1.4,g,{'stroke-dasharray':'5 2'});
- dimH(X1(lw-PC.gPil),X1(lw),Y1(colY)+6*U,Y1(t),String(PC.gPil),g);dimH(X1(lw),X1(lw+colX),Y1(colY)+6*U,Y1(colY),String(colX),g);dimH(X1(lw+colX),X1(lw+colX+PC.gPil),Y1(colY)+6*U,Y1(t),String(PC.gPil),g);
- dimV(Y1(0),Y1(t),X1(0)-5*U,X1(0),String(t),g);
- const secs=new Map();for(let i=0;i<wallSegments.length;i++){const Pq=wallProfile(i);if(!Pq)continue;const k=`${Math.max(10,Number(Pq.d.wallColX)||20)}×${Math.max(10,Number(Pq.d.wallColY)||40)}`;if(!secs.has(k))secs.set(k,[]);secs.get(k).push(wallNum(i))}
- T(X1(lw+colX/2),Y1(colY)+12*U,`PILAR ${colX}×${colY}${secs.size>1?' (TÍPICO)':''}`,ink,2.5,{'font-weight':'bold','text-anchor':'middle'});
- const gp=gl.find(e=>e.where.has('PILARES'));
- leader(X1(lw-PC.gPil*.6),Y1(xg2),X1(lw-PC.gPil*.6)-6*U,Y1(colY)+18*U,steel);
- const gy=Y1(colY)+20*U;
- if(gp)T(bx,gy,`GRAMPO DO PILAR: Ø${gD} C=${gp.len} cm (VER QUADRO DE GRAMPOS)`,steel,2.5,{'font-weight':'bold'});
- T(bx,gy+4.5*U,`GRAMPOS "U" Ø${gD} c/${PC.gSp} (CA-50) DEIXADOS NO PILAR, UM PARA CADA LADO`,steel,2.2);
- T(bx,gy+8.5*U,`LAÇO ABRAÇANDO AS BARRAS DO PILAR · PERNAS DE ${PC.gPil} cm NA PAREDE, ENTRE AS TELAS`,steel,2.2);
- T(bx,gy+13*U,'As telas terminam a 2 cm da face do pilar; a continuidade com o pilar é feita pelos grampos.',ink,2);
- T(bx,gy+17*U,'Pilar de extremidade: só o grampo do lado da parede.',ink,2);
- if(secs.size>1)T(bx,gy+21*U,'Seções dos pilares (medida ao longo da parede × espessura): '+[...secs].map(([k,a])=>`${k} — arrimo${a.length>1?'s':''} ${[...new Set(a)].sort().join(', ')}`).join(' · ')+'. Mesmo detalhe; a parede alinha com a face do aterro.',ink,2);
+ text(0,8*U,'PAREDE DE CONCRETO MACIÇO — TABELA DE DOBRAMENTO, VOLUMES E TELAS',gold,15,g,{'font-weight':'bold','data-role':'title'});
+ text(0,15*U,'',cyan,10,g,{'data-scale-label':`PAREDE e = ${t} cm · fck ${fck} MPa · TELAS ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp}) NAS DUAS FACES · ESC. 1:{s} · COTAS EM cm`});
+ // tabela genérica
+ const table=(x0,y0,cols,rows,opt={})=>{const wq=cols.reduce((a,c)=>a+c[1],0)*U,rh=(opt.rh||6)*U;let y=y0;
+  const row=(vals,yy,h,style)=>{let xx=x0;rc(x0,yy,wq,h,{fill:style?'#ffffff':'none','fill-opacity':style?.06:0,stroke:ink,'stroke-width':style?.6:.4});
+   vals.forEach((v,j)=>{const w=cols[j][1]*U;if(j)ln(xx,yy,xx,yy+h,ink,.3);if(typeof v==='function')v(xx,yy,w,h);else if(v!=null&&v!==''){const al=cols[j][2]||'start';T(al==='middle'?xx+w/2:al==='end'?xx+w-1.5*U:xx+1.5*U,yy+h/2+1*U,v,style==='h'?ink:style==='t'?gold:(cols[j][3]||ink),2.2,{...(style?{'font-weight':'bold'}:{}),'text-anchor':al,...(opt.attrs?.[j]||{})})}xx+=w})};
+  row(cols.map(c=>c[0]),y,rh,'h');y+=rh;
+  for(const r of rows){const h=(r.h||opt.rh||6)*U;row(r.v,y,h,r.style);y+=h}
+  return {y,w:wq}};
+ // ---------- Tabela de dobramento ----------
+ const shape=e=>(x,y,w,h)=>{const sk=steel,cy=y+h/2;
+  if(e.segs.length===1){const a=x+6*U,b=x+w-6*U;ln(a,cy+1*U,b,cy+1*U,sk,1.4);T((a+b)/2,cy-.6*U,e.segs[0],sk,2,{'text-anchor':'middle','font-weight':'bold'});return}
+  const [l1,bs,l2]=e.segs,bw=Math.max(5*U,Math.min(14*U,bs/12*U)),lh=h-6*U,x1=x+w/2-bw/2-6*U,x2=x1+bw,yb=y+h-2.5*U,yt=yb-lh;
+  path(`M${x1} ${yt} V${yb} H${x2} V${yt}`,sk,'none',1.4,g);
+  T(x1-1*U,(yt+yb)/2+1*U,l1,sk,2,{'text-anchor':'end','font-weight':'bold'});T(x2+1*U,(yt+yb)/2+1*U,l2,sk,2,{'font-weight':'bold'});T((x1+x2)/2,yt+3.2*U,bs,sk,2,{'text-anchor':'middle','font-weight':'bold'});
+  };
+ const useLbl=e=>{const w=[...e.where];const k={pil:'PILARES (2 LADOS)',viga:w.join(' E '),borda:'BORDA LIVRE (VEDAÇÃO)',bar:'BORDA LIVRE — CORRIDA'}[e.kind];return k};
+ const byWall=e=>[...e.walls].sort((a,b)=>wallNum(a[0])-wallNum(b[0])).map(([i,q])=>`A${wallNum(i)}:${q}`).join(' ');
+ let TX=0,TY=30*U;
+ T(TX,TY-5*U,'TABELA DE DOBRAMENTO — PEÇAS DA PAREDE DE CONCRETO MACIÇO (CA-50)',gold,3.5,{'font-weight':'bold'});T(TX,TY-1*U,'medidas externas das dobras em cm · dobra com pino Ø 5ϕ (NBR 6118) · telas no quadro de telas',ink,2);
+ TY+=2*U;let totKg=new Map();
+ const rowsD=PS.list.map(e=>{const m=e.qty*e.len/100,kg=m*kgm(e.dia);totKg.set(e.dia,(totKg.get(e.dia)||0)+kg);
+  return {h:e.segs.length>1?16:9,v:[`N${PS.list.indexOf(e)+1} - ${e.qty} Ø${dS(e.dia)} C=${e.len} cm`,e.sp?`c/${e.sp}`:'—',shape(e),useLbl(e),byWall(e),f1(m),f1(kg)]}});
+ const colsD=[['POSIÇÃO · QTDE · Ø · COMPR.',50,'start',steel],['ESPAÇ.',13,'middle'],['FORMA E DOBRAS (cm)',46,'middle'],['ONDE',42],['QTDE POR ARRIMO',48],['TOTAL (m)',17,'end'],['PESO (kg)',17,'end']];
+ const kgT=[...totKg].sort((a,b)=>a[0]-b[0]);
+ for(const [d,kg] of kgT)rowsD.push({style:'t',v:[`TOTAL Ø${dS(d)}`,'','','','','',f1(kg)]});
+ rowsD.push({style:'t',v:['TOTAL CA-50 (sem perdas)','','','','','',f1(kgT.reduce((a,b)=>a+b[1],0))]});
+ const tD=table(TX,TY,colsD,rowsD,{attrs:{0:{'font-weight':'bold'}}});
+ // marca os rótulos de posição para a relação de aço
+ for(const n of g.querySelectorAll('text'))if(/^N\d+ - \d+ Ø/.test(n.textContent||'')){const e=PS.list.find((q,j)=>n.textContent===`N${j+1} - ${q.qty} Ø${dS(q.dia)} C=${q.len} cm`);if(e)n.setAttribute('data-shape',e.shape)}
+ let y=tD.y+5*U;
+ const nD=[`Grampos dos pilares: laço abraçando as barras do pilar; pernas de ${PC.gPil} cm dentro da parede, entre as telas.`,
+  `Grampos da VB${S.top?' e da VT':''}: deixados na concretagem da viga; pernas de ${PC.gViga} cm dentro da parede.`,
+  ...(PS.edgeSpans?['Borda livre (vãos com vedação): grampo U c/20 com pernas de 30 cm abraçando 2 Ø8 corridas, ancoradas nos pilares.']:[]),
+  'Acrescentar 10% de perdas na compra. Distanciadores "S" Ø5,0 (2 un/m²) e espaçadores 3 cm (4 un/m² por face) não constam da tabela.'];
+ nD.forEach(n=>{T(TX,y,'• '+n,ink,2);y+=4*U});
+ // ---------- Volumes ----------
+ y+=6*U;T(TX,y,'VOLUMES DE CONCRETO — PAREDE DE CONCRETO MACIÇO',gold,3.5,{'font-weight':'bold'});T(TX,y+4*U,`fck ${fck} MPa · parede = vão livre entre pilares × altura de concreto × ${t} cm · vigas e pilares: ver projetos próprios`,ink,2);y+=7*U;
+ const colsV=[['ARRIMO',22],['COMPR. (m)',22,'end'],['PAREDE (m³)',26,'end'],['VB (m³)',22,'end'],['VT (m³)',22,'end'],['VEDAÇÃO (m²)',26,'end']];
+ const ws=[...PS.walls].sort((a,b)=>a.num-b.num),sum=k=>ws.reduce((a,w)=>a+w[k],0);
+ const rowsV=ws.map(w=>({v:[`ARRIMO ${w.num}`,f2(w.len/100),f2(w.vol),f2(w.volVB),f2(w.volVT),w.alv?f1(w.alv):'—']}));
+ rowsV.push({style:'t',v:['TOTAL',f2(sum('len')/100),f2(sum('vol')),f2(sum('volVB')),f2(sum('volVT')),sum('alv')?f1(sum('alv')):'—']});
+ const tV=table(TX,y,colsV,rowsV);
+ T(TX,tV.y+5*U,`CONCRETO MACIÇO DA PAREDE: ${f2(sum('vol'))} m³ (sem perdas) · com VB e VT: ${f2(sum('vol')+sum('volVB')+sum('volVT'))} m³`,gold,2.5,{'font-weight':'bold'});
+ const bottomL=tV.y+10*U;
+ // ---------- Quadro de telas ----------
+ const QX=TX+tD.w+16*U;let qy=30*U;
+ T(QX,qy-5*U,'QUADRO DE TELAS',gold,3.5,{'font-weight':'bold'});T(QX,qy-1*U,`telas soldadas CA-60 (NBR 7481) · painel 2,45 × 6,00 m · ${tl.kg.toFixed(2).replace('.',',')} kg/m²`,ink,2);qy+=2*U;
+ let tA=0,tK=0,splice=0;const list=[...PS.pieces.values()].sort((a,b)=>b.H-a.H||b.W-a.W);
+ const lens=[];for(const p of list){const lg=p.W<=245?p.H:p.H<=245?p.W:null;if(lg==null||lg>600){splice+=p.q;continue}for(let k=0;k<p.q;k++)lens.push(lg)}
+ lens.sort((a,b)=>b-a);const bins=[];for(const L of lens){const b=bins.find(r=>r+L<=600);if(b!=null)bins[bins.indexOf(b)]+=L;else bins.push(L)}
+ const rowsQ=list.map(p=>{const area=p.W*p.H/1e4*p.q,kg=area*tl.kg;tA+=area;tK+=kg;return {v:[tl.id,`${p.W} × ${p.H}`,String(p.q),f2(area),kg.toFixed(0)]}});
+ rowsQ.push({style:'t',v:['TOTAL','',String(list.reduce((a,p)=>a+p.q,0)),f2(tA),tK.toFixed(0)]});
+ const tQ=table(QX,qy,[['TELA',16,'start',cE],['PEÇA (cm)',28],['QTDE',14,'end'],['ÁREA (m²)',20,'end'],['PESO (kg)',20,'end']],rowsQ);
+ let yq=tQ.y+5*U;
+ T(QX,yq,`PAINÉIS ${tl.id} 2,45 × 6,00 m A ADQUIRIR: ${bins.length} UN. ≈ ${(bins.length*2.45*6*tl.kg).toFixed(0)} kg${splice?` · ${splice} PEÇA(S) COM EMENDA`:''}`,gold,2.5,{'font-weight':'bold'});yq+=5*U;
+ for(const n1 of ['QTDE = peças das duas faces (2 por vão).','Peça = vão livre − 4 cm × altura de concreto do vão − 4 cm.','Corte otimizado em faixas; sobras a critério da obra.']){T(QX,yq,n1,ink,2);yq+=4*U}
  // ---------- Detalhe 2: posição das telas ----------
- const ex=bx,ey=gy+(secs.size>1?37:32)*U,X2=v=>ex+v*s,len2=100;
- T(ex,ey-8*U,'DETALHE 2 — POSIÇÃO DAS TELAS NA PAREDE',gold,3.5,{'font-weight':'bold'});T(ex,ey-3.5*U,'corte horizontal de 1 m de parede',ink,2);
+ const ex=QX,ey=yq+12*U,X2=v=>ex+v*s,len2=100;
+ T(ex,ey-8*U,'DETALHE 2 — POSIÇÃO DAS TELAS NA PAREDE',gold,3.5,{'font-weight':'bold'});T(ex,ey-3.5*U,'corte horizontal de 1 m de parede · ESC. 1:10',ink,2);
  T(ex,ey+3*U,'FACE DO ATERRO',cS,2.2,{'font-weight':'bold'});const ey0=ey+5*U;
  rc(X2(0),ey0,len2*s,t*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':1});brkV(X2(0),ey0,ey0+t*s);brkV(X2(len2),ey0,ey0+t*s);
  ln(X2(0),ey0+xw1*s,X2(len2),ey0+xw1*s,cS,1.2);ln(X2(0),ey0+xw2*s,X2(len2),ey0+xw2*s,cE,1.2);
  for(let xx=5;xx<len2;xx+=tl.sp){dot(X2(xx),ey0+(xw1+.8)*s,cS,.55);dot(X2(xx),ey0+(xw2-.8)*s,cE,.55)}
- dimV(ey0+xw1*s,ey0+xw2*s,X2(len2)+5*U,X2(len2),cm(xw2-xw1),g);T(X2(len2)+16*U,ey0+t*s/2+1*U,'COBRIMENTO 3 cm (VER CORTE A–A)',ink,2);dimV(ey0,ey0+t*s,X2(len2)+12*U,X2(len2),String(t),g);
- dimH(X2(5),X2(5+tl.sp),ey0+t*s+5*U,ey0+t*s,String(tl.sp),g);T(X2(25),ey0+t*s+7*U,`(malha ${tl.sp}×${tl.sp} cm nas duas telas)`,ink,2);
+ dimV(ey0+xw1*s,ey0+xw2*s,X2(len2)+5*U,X2(len2),cm(xw2-xw1),g);dimV(ey0,ey0+t*s,X2(len2)+12*U,X2(len2),String(t),g);
+ dimH(X2(5),X2(5+tl.sp),ey0+t*s+5*U,ey0+t*s,String(tl.sp),g);
+ T(X2(25),ey0+t*s+7*U,`(malha ${tl.sp}×${tl.sp} cm · cobrimento 3 cm nas duas faces)`,ink,2);
  T(ex,ey0+t*s+13*U,'FACE DA OBRA',cE,2.2,{'font-weight':'bold'});
- let bottomD=ey0+t*s+16*U;
- // ---------- Detalhe 3: topo do concreto (borda livre) × vedação em bloco ----------
- if(edgeSpans){const fx=bx+20*U,fy=bottomD+14*U,X3=v=>fx+v*s,hc=55,hb=40,Y3=v=>fy+(hb+hc-v)*s;// v = cm acima da base mostrada
-  T(bx,fy-8*U,'DETALHE 3 — TOPO DA PAREDE DE CONCRETO × VEDAÇÃO EM BLOCO (BORDA LIVRE)',gold,3.5,{'font-weight':'bold'});
-  T(bx,fy-3.5*U,'vãos em que o solo fica abaixo do fundo da VT · corte vertical',ink,2);
-  rc(X3(0),Y3(hc),t*s,hc*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':1});brk(X3(0),Y3(0),X3(t));
-  const bt=Math.min(t,19),bo3=(t-bt)/2;for(let r=0;r<2;r++){rc(X3(bo3),Y3(hc+(r+1)*20),bt*s,19*s,{fill:'#c9b48a','fill-opacity':.12,stroke:ink,'stroke-width':.8});rc(X3(bo3+2.5),Y3(hc+(r+1)*20-3),(bt-5)*s,13*s,{fill:'none',stroke:ink,'stroke-width':.4})}
-  ln(X3(0),Y3(hc+hb),X3(t),Y3(hc+hb),ink,.6,{'stroke-dasharray':'4 3'});
-  for(const [xw,col] of [[xw1,cS],[xw2,cE]]){ln(X3(xw),Y3(0),X3(xw),Y3(hc-3),col,1.2);for(let v=5;v<hc-3;v+=tl.sp)dot(X3(xw+(xw===xw1?.8:-.8)),Y3(v),col,.55)}
-  const r3=(xg2-xg1)/2*s;path(`M${X3(xg1)} ${Y3(hc-33)} V${Y3(hc-3)+r3} A${r3} ${r3} 0 0 1 ${X3(xg2)} ${Y3(hc-3)+r3} V${Y3(hc-33)}`,steel,'none',1.4,g);
-  for(const xx of [xg1+.9,xg2-.9])dot(X3(xx),Y3(hc-3)+r3+1.2*s,steel,.9);
-  dimV(Y3(hc-3),Y3(hc-33),X3(t)+6*U,X3(t),'30',g);
-  const R3=X3(t)+14*U,gB=gl.find(e=>e.where.has('BORDA LIVRE')&&e.shape!=='reta');
-  leader(X3(xg2),Y3(hc-15),R3,Y3(hc-15),steel);T(R3+1*U,Y3(hc-15)-1*U,`GRAMPO "U" Ø${gD} c/20 (CA-50) · PERNAS DE 30 cm`,steel,2.2);T(R3+1*U,Y3(hc-15)+3*U,`C = ${gB?gB.len:70} cm · FECHA A BORDA LIVRE`,steel,2.2);
-  leader(X3(xg2-.9),Y3(hc-3)+r3+1.2*s,R3,Y3(hc-1)+2*U,steel);T(R3+1*U,Y3(hc-1)+3*U,'2 Ø8 CORRIDAS NO VÃO, ANCORADAS NOS PILARES',steel,2.2);
-  T(R3+1*U,Y3(hc+20),'VEDAÇÃO EM BLOCO VAZADO — NÃO É ARRIMO',ink,2.2,{'font-weight':'bold'});
-  T(R3+1*U,Y3(hc+20)+4*U,'1ª fiada assentada sobre o concreto curado · ferro-cabelo Ø5,0',ink,2);
-  T(R3+1*U,Y3(hc+20)+7.5*U,'nos pilares a cada 2 fiadas · encunhar sob a VT',ink,2);
-  T(R3+1*U,Y3(hc)-1.5*U,'TOPO DO CONCRETO = FUNDO DA VT − n × 20 cm (VER ELEVAÇÃO)',ink,2);
-  T(fx-4*U,Y3(hc-25),'ATERRO',earth,2.2,{'font-weight':'bold','text-anchor':'end'});
-  bottomD=Y3(0)+10*U}
- // ---------- Quadro de telas ----------
- const qx=0,qy=bottomA+18*U;let y=qy;
- T(qx,y-12*U,'QUADRO DE TELAS',gold,3.5,{'font-weight':'bold'});T(qx,y-7.5*U,`telas soldadas CA-60 (NBR 7481) · painel padrão 2,45 × 6,00 m · ${tl.kg.toFixed(2).replace('.',',')} kg/m²`,ink,2);
- const cols=[['TELA',18],['PEÇA (cm)',32],['QTDE',16],['ÁREA (m²)',24],['PESO (kg)',22]],wq=cols.reduce((a,c)=>a+c[1],0)*U,rh=6*U;
- const row=(vals,yy,col=ink,b)=>{let xx=qx;vals.forEach((v,j)=>{T(xx+1.5*U,yy+4.2*U,v,j===0?col:ink,2.2,b?{'font-weight':'bold'}:{});xx+=cols[j][1]*U})};
- rc(qx,y,wq,rh,{fill:'#ffffff','fill-opacity':.06,stroke:ink,'stroke-width':.6});row(cols.map(c=>c[0]),y,ink,1);y+=rh;
- let tA=0,tK=0,splice=0;const list=[...pieces.values()].sort((a,b)=>b.H-a.H||b.W-a.W);
- // Painéis 2,45 × 6,00: corte em faixas (a menor dimensão da peça na largura do painel), first-fit decrescente no comprimento.
- const lens=[];for(const p of list){const lg=p.W<=245?p.H:p.H<=245?p.W:null;if(lg==null||lg>600){splice+=p.q;continue}for(let k=0;k<p.q;k++)lens.push(lg)}
- lens.sort((a,b)=>b-a);const bins=[];for(const L of lens){const b=bins.find(r=>r+L<=600);if(b!=null)bins[bins.indexOf(b)]+=L;else bins.push(L)}
- for(const p of list){const area=p.W*p.H/1e4*p.q,kg=area*tl.kg;tA+=area;tK+=kg;
-  rc(qx,y,wq,rh,{fill:'none',stroke:ink,'stroke-width':.4});row([tl.id,`${p.W} × ${p.H}`,String(p.q),area.toFixed(2).replace('.',','),kg.toFixed(0)],y,cE);y+=rh}
- rc(qx,y,wq,rh,{fill:'#ffffff','fill-opacity':.06,stroke:ink,'stroke-width':.6});row(['TOTAL','',String(list.reduce((a,p)=>a+p.q,0)),tA.toFixed(2).replace('.',','),tK.toFixed(0)],y,gold,1);y+=rh;
- T(qx,y+4.5*U,`PAINÉIS ${tl.id} 2,45 × 6,00 m A ADQUIRIR (CORTE OTIMIZADO): ${bins.length} UN. ≈ ${(bins.length*2.45*6*tl.kg).toFixed(0)} kg${splice?` · ${splice} PEÇA(S) COM EMENDA`:''}`,gold,2.5,{'font-weight':'bold'});y+=6*U;
- T(qx,y+4*U,'QTDE = peças das duas faces (2 por vão). Peça = vão livre entre pilares − 4 cm × altura máxima do vão − 4 cm.',ink,2);
- T(qx,y+8*U,'Topo inclinado: cortar a peça na obra acompanhando o topo. Sobras podem ser aproveitadas a critério da obra.',ink,2);
- y+=16*U;
- // grampos — chamadas lidas pela relação de aço
- T(qx,y,'GRAMPOS E BARRAS (CA-50) — ENTRAM NA RELAÇÃO DE AÇO',gold,2.5,{'font-weight':'bold'});y+=5.5*U;
- for(const e of gl){T(qx,y,`N1 - ${e.qty} Ø${dS(e.dia)} C=${e.len} cm`,steel,2.5,{'font-weight':'bold','data-shape':e.shape});T(qx+52*U,y,`— ${[...e.where].join(', ')}${e.sp?` · c/${e.sp}`:' · 2 BARRAS POR VÃO, ANCORADAS NOS PILARES'}`,steel,2.2);y+=5*U}
- const yQ=y;y=bottomD+8*U;
- // ---------- Notas ----------
- T(bx,y,'NOTAS',gold,3,{'font-weight':'bold'});y+=6*U;
- const notes=[`Parede de concreto armado e = ${t} cm, fck ${Number(S.fck||calcSettings?.fck)||25} MPa, travada nos pilares, na VB${S.top?' e na VT':''}.`,
-  `Telas soldadas CA-60 (NBR 7481): ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp}) nas duas faces.`,
-  'Cobrimento de 3,0 cm nas duas faces (concreto em contato com o solo, CAA II).',
-  `Grampos "U" Ø${gD} c/${PC.gSp} (CA-50): pernas de ${PC.gPil} cm nos pilares e de ${PC.gViga} cm na VB${S.top?' e na VT':''}.`,
-  'Emenda entre telas, quando necessária: transpasse mínimo de 30 cm (2 malhas).',
-  'Espaçadores plásticos de 3 cm (4 un/m² por face); distanciador em "S" Ø5,0 entre as telas (2 un/m²).',
-  'Impermeabilização e dreno na face do aterro conforme detalhe padrão.',
-  ...(edgeSpans?['Vãos com solo abaixo do fundo da VT: concreto até fechar fiadas inteiras de 20 cm; acima, vedação em bloco vazado (não é arrimo). Borda livre conforme Detalhe 3.']:[]),
-  'Pilares, vigas e fundações: ver projeto específico.'];
- notes.forEach((n,j)=>{T(bx,y,`${j+1}. ${n}`,ink,2.2);y+=4.6*U});
+ // ---------- Notas gerais ----------
+ let ny=ey0+t*s+24*U;
+ T(ex,ny,'NOTAS GERAIS',gold,3,{'font-weight':'bold'});ny+=6*U;
+ const notes=[`PAREDE DE CONCRETO MACIÇO (armado), e = ${t} cm, sem blocos nem vazios, fck ${fck} MPa, travada nos pilares, na VB${S.top?' e na VT':''}.`,
+  `Telas ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp}, CA-60) nas duas faces; cobrimento 3 cm (CAA II).`,
+  'Emenda entre telas, quando necessária: transpasse ≥ 30 cm.',
+  'Cortes, ligação com os pilares e borda livre: à direita da elevação de cada arrimo.',
+  'Vedação em alvenaria acima do concreto: não é arrimo (ver elevações).',
+  'Impermeabilização e dreno na face do aterro. Pilares, vigas e fundações: ver projetos próprios.'];
+ notes.forEach((n,j)=>{T(ex,ny,`${j+1}. ${n}`,ink,2.1);ny+=4.4*U});
  // Espessuras: o grupo é ampliado na folha (50/escala); traços voltam à espessura de papel das demais escalas.
  {const f=detailScale[code]/SHEET_BASE;for(const n of g.querySelectorAll('[stroke-width]')){n.setAttribute('stroke-width',String(Number(n.getAttribute('stroke-width'))*f));const st=n.getAttribute('stroke');if(n.hasAttribute('data-layer'))continue;if([cE,cS,steel].includes(st))n.setAttribute('data-layer','armaduras');else if(st===earth||st===grn)n.setAttribute('data-layer','secundarias')}}
- return Math.max(yQ,y)+20*U;
+ return Math.max(bottomL,ny)+20*U;
 }
 // Armaduras do detalhamento de pilares: N1 estribo, N2 longitudinal, N3 espera.
 // Edição compartilhada do modelo P1; individualização P2/P3 será etapa posterior.
@@ -1911,7 +1978,7 @@ function sheetDims(sh){let [w,h]=sheetSizes[sh.format];if(sh.orientation==='port
 // posiciona em faixas dentro da área útil da folha, sem sobreposição.
 let detailScale={};
 const unitFor=s=>sheetModelUnit*s/10;
-const SHEET_KIND_TITLES={planta:'PLANTA DE LOCAÇÃO DOS ARRIMOS',fundacoes:'FUNDAÇÕES — TUBULÕES E BLOCOS',pilares:'PILARES',vigas:'VIGAS BALDRAME E CINTAS DE TOPO',elevacoes:'ELEVAÇÕES DOS ARRIMOS',telas:'DETALHES DA PAREDE DE CONCRETO — TELAS',notas:'NOTAS GERAIS · DRENAGEM E IMPERMEABILIZAÇÃO'};
+const SHEET_KIND_TITLES={planta:'PLANTA DE LOCAÇÃO DOS ARRIMOS',fundacoes:'FUNDAÇÕES — TUBULÕES E BLOCOS',pilares:'PILARES',vigas:'VIGAS BALDRAME E CINTAS DE TOPO',elevacoes:'ELEVAÇÕES DOS ARRIMOS',telas:'PAREDE DE CONCRETO MACIÇO — DOBRAMENTO, VOLUMES E TELAS',notas:'NOTAS GERAIS · DRENAGEM E IMPERMEABILIZAÇÃO'};
 const SHEET_PLAN=[
  {kind:'planta',scales:[50,75,100],newSheet:true,match:c=>c==='PLANTA'},
  {kind:'fundacoes',scales:[25,50,75],newSheet:true,match:c=>/^[TBE]\d+$/.test(c)},
@@ -2335,7 +2402,7 @@ function stampContents(sceneG,sh){
   const xy=steelXY(group),ax=xy.x+(kind==='block'&&code==='B1'?650:kind==='pile'?145:kind==='beam'?70:300),ay=xy.y+(kind==='beam'?150:kind==='block'?145:kind==='pile'?140:160);
   if((groupOwner(group)||steelOwner(ax,ay))?.id===sh.id&&!codes[kind].includes(code))codes[kind].push(code);
  }
- for(const [kind,label] of [['pile','TUBULÕES'],['block','BLOCOS'],['pillar','PILARES'],['beam','VIGAS'],['elevation','ELEVAÇÕES'],['telas','PAREDE DE CONCRETO']])if(codes[kind].length)results.push('DETALHAMENTO '+label+' '+codes[kind].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', '));
+ for(const [kind,label] of [['pile','TUBULÕES'],['block','BLOCOS'],['pillar','PILARES'],['beam','VIGAS'],['elevation','ELEVAÇÕES'],['telas','PAREDE DE CONCRETO MACIÇO']])if(codes[kind].length)results.push('DETALHAMENTO '+label+' '+codes[kind].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', '));
  return results.length?results:['CONTEÚDO A DEFINIR'];
 }
 function drawEngenharStamp(g,sh,d,x,y,w,h,u){
@@ -2876,7 +2943,7 @@ function drawWaterproofSection(g,x,y,w,h,u){
  L(wR,front,104,front,'formas',1.1);for(let xx=wR+3;xx<104;xx+=4.5)L(xx,front,xx-3.5,front+3.5,'secundarias',.5);
  T(4,soilTop+40,'ATERRO EM',2.5);T(4,soilTop+46,'CAMADAS ≤ 20 cm',2.5);
  // Chamadas numeradas à direita.
- const tags=[['1','SELO ARGILOSO COMPACTADO',gL+7,soilTop+6],['2','BRITA DRENANTE',gL+5,soilTop+45],['3','GEOTÊXTIL FILTRANTE',gL,soilTop+80],['4','PROTEÇÃO MECÂNICA',gR+1.2,top+46],['5','IMPERMEABILIZAÇÃO (MEMBRANA)',wL-1.2,top+64],['6','REGULARIZAÇÃO DO TARDOZ',wL-.4,top+82],['7',panelCfg().conc?'PAREDE DE CONCRETO':'ALVENARIA GRAUTEADA',wR-2,top+28],['8','TUBO DRENO PERFURADO',tx+5,ty],['9','VB E BLOCO DE FUNDAÇÃO',wR+2,vbB+8]];
+ const tags=[['1','SELO ARGILOSO COMPACTADO',gL+7,soilTop+6],['2','BRITA DRENANTE',gL+5,soilTop+45],['3','GEOTÊXTIL FILTRANTE',gL,soilTop+80],['4','PROTEÇÃO MECÂNICA',gR+1.2,top+46],['5','IMPERMEABILIZAÇÃO (MEMBRANA)',wL-1.2,top+64],['6','REGULARIZAÇÃO DO TARDOZ',wL-.4,top+82],['7',panelCfg().conc?'PAREDE DE CONCRETO MACIÇO':'ALVENARIA GRAUTEADA',wR-2,top+28],['8','TUBO DRENO PERFURADO',tx+5,ty],['9','VB E BLOCO DE FUNDAÇÃO',wR+2,vbB+8]];
  const lx=112;
  tags.forEach(([n,txt,px,py],i)=>{const ty2=top+6+i*13;
   A('polyline',{points:`${X(px)},${Y(py)} ${X(lx-5)},${Y(ty2-1.2)} ${X(lx-1.5)},${Y(ty2-1.2)}`,fill:'none',stroke:'#e6edf4','stroke-width':.45},'cotas');
