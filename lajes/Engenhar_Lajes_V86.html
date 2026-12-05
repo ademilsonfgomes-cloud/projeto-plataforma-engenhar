@@ -466,19 +466,19 @@ function arrDetail(d,X,Y,e,isPos,list){const ts=d.ts,LY=isPos?'ARMADURA':'ARMNEG
   if(!g)continue;const key=[g.t,lab(o),g.S?lab(g.S):''].join('|');if(seen.has(key))continue;seen.add(key);G.push(g);}
  if(!G.length)return;
  d.T(x(0),y(0),'DETALHE TÍPICO — ARRANJO DAS BARRAS '+(isPos?'(POSITIVOS)':'(NEGATIVOS)'),'TEXTO',{h:ts*1.1,b:true});
- const CW=46,CH=31,NC=3;
- G.slice(0,12).forEach((g,k)=>{const ox=(k%NC)*CW,top=6+Math.floor(k/NC)*CH,nb=4,sp=3.2,H=nb*sp+1.6,{o,S}=g;const rows=[];
+ const CW=40,CH=24.5,NC=3;
+ G.slice(0,12).forEach((g,k)=>{const ox=(k%NC)*CW,top=4.5+Math.floor(k/NC)*CH,nb=4,sp=2.6,H=nb*sp+1.2,{o,S}=g;const rows=[];
   d.T(x(ox),y(top),(g.t+' · '+g.w).slice(0,34),'TEXTO',{h:ts*.85,b:true});const t0=top+2.5;
-  if(!isPos){const E=[o,S],L1=Math.max(...E.map(b=>b.e1)),L2=Math.max(...E.map(b=>b.e2)),k2=36/(L1+L2+bw),c=ox+1+L1*k2,hb=Math.max(.5,bw*k2/2);
+  if(!isPos){const E=[o,S],L1=Math.max(...E.map(b=>b.e1)),L2=Math.max(...E.map(b=>b.e2)),k2=33/(L1+L2+bw),c=ox+1+L1*k2,hb=Math.max(.5,bw*k2/2);
    d.R(x(c-hb),y(t0+H),2*hb*e,H*e,'FORMA');
    for(let i=0;i<nb;i++){const b=i%2?S:o,yy=t0+1+i*sp,a=c-hb-b.e1*k2,z=c+hb+b.e2*k2;d.L(x(a),y(yy),x(z),y(yy),LY);d.L(x(a),y(yy),x(a),y(yy+1),LY);d.L(x(z),y(yy),x(z),y(yy+1),LY);}
    rows.push(`${lab(o)} (${cm(o.e1)} + ${cm(o.e2)})`,`${lab(S)} (${cm(S.e1)} + ${cm(S.e2)})`);}
-  else{const r=o.room,L=(o.dir==='X'?r.w:r.h)/SCALE,k2=36/L,s0=ox+1,s1=ox+1+L*k2;d.R(x(s0-.8),y(t0+H),1.6*e,H*e,'FORMA');d.R(x(s1-.8),y(t0+H),1.6*e,H*e,'FORMA');
+  else{const r=o.room,L=(o.dir==='X'?r.w:r.h)/SCALE,k2=33/L,s0=ox+1,s1=ox+1+L*k2;d.R(x(s0-.8),y(t0+H),1.6*e,H*e,'FORMA');d.R(x(s1-.8),y(t0+H),1.6*e,H*e,'FORMA');
    for(let i=0;i<nb;i++){const yy=t0+1+i*sp;let a=s0,z=s1;
     if(S){if(i%2){a=s0+S.sc[0]*k2;z=s1-S.sc[1]*k2;}}else{const c=o.cut.c*k2;if(i%2)a=s0+c;else z=s1-c;}d.L(x(a),y(yy),x(z),y(yy),LY);}
    if(S)rows.push(lab(o)+' (inteira)',`${lab(S)} (corte ${cm(S.sc[0])} + ${cm(S.sc[1])})`);else rows.push(`${lab(o)} (uma ponta em cada apoio)`,`corte de ${cm(o.cut.c)} na outra ponta`);}
-  rows.forEach((s,i)=>d.T(x(ox),y(t0+H+3.5+i*3.2),s,'ANOT',{h:ts*.75}));});
- const yb=6+Math.ceil(Math.min(G.length,12)/NC)*CH;
+  rows.forEach((s,i)=>d.T(x(ox),y(t0+H+3+i*2.9),s,'ANOT',{h:ts*.75}));});
+ const yb=6.5+Math.ceil(Math.min(G.length,12)/NC)*CH;
  d.T(x(0),y(yb),isPos?'Intercalado: barras com uma ponta em cada apoio, alternando o lado. Alternado: uma barra inteira e uma curta no meio do vão.':'Intercalado: barras do mesmo tamanho, cada uma mais longa para um lado da viga. Alternado: uma longa e uma curta, centradas na viga.','ANOT',{h:ts*.75});
  d.T(x(0),y(yb+3.5),'Espaçamento (c/) entre barras da mesma posição; o conjunto fica com a metade. Medidas em cm a partir da face da viga.','ANOT',{h:ts*.75});}
 function ARRH(rows,O){const a=rows.find(o=>o.okey===window.SELK&&o.arrK)||rows.find(o=>o.arrK);if(!a)return '';const k='arr:'+a.arrK,cur=(O[k]&&O[k].arr)||'',auto={reto:'simples',inter:'intercalado',alt:'alternado'}[a.arrAuto]||'';
@@ -1877,7 +1877,7 @@ window.__drawLaje=id=>drawLaje(id);function drawLaje(id){if(!hasCalc())return nu
   for(let i=0;i<NC;i++){const Xi=X0+i*(tw+10)*e,n0=d.e.length,sfx=NC>1?` (${i+1}/${NC})`:'';
     ENG_PLOT.table(scaledDr(d,Xi,Y0,e),0,0,tw,nmT+sfx,[['AÇO',.13],['N',.1,'end'],['ø (mm)',.16,'end'],['QUANT',.17,'end'],['C.UNIT (cm)',.22,'end'],['C.TOTAL (cm)',.22,'end']],RW.slice(i*PER,(i+1)*PER),i===NC-1?`PESO TOTAL + 10%: ${nf0.format(kg)} kg`:'continua →');
     const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const bq=q.bbox();ZT.push({name:nmT+sfx,x0:Xi-1,y0:bq.y0,x1:bq.x1,y1:Y0+1});}
-  if(list.some(o=>o.cut||o.altS||o.altL||o.inter)){const n0=d.e.length,lz=ZT[ZT.length-1],Yd=(lz?lz.y0:Y0)-14*e;arrDetail(d,X0,Yd,e,V.view==='pos',list);const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const b=q.bbox();ZT.push({name:'DETALHE TÍPICO · ARRANJO DAS BARRAS',x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1});}
+  if(list.some(o=>o.cut||o.altS||o.altL||o.inter)){const n0=d.e.length,lz=ZT[ZT.length-1],Yd=(lz?lz.y0:Y0)-6*e;arrDetail(d,X0,Yd,e,V.view==='pos',list);const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const b=q.bbox();ZT.push({name:'DETALHE TÍPICO · ARRANJO DAS BARRAS',x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1});}
   const bt=d.bbox();
   d.z=[{name:V.title,x0:bd.x0,y0:bd.y0,x1:bd.x1,y1:bd.y1},...ZT];
   return d;}
