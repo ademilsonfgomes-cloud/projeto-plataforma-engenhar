@@ -528,9 +528,11 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
  // Área de captura independente para arrastar pelo título, mesmo sem muro lançado.
  // O retângulo invisível fica atrás do texto e não acompanha os demais desenhos.
  el('rect',{x:titleX-265,y:titleY-24,width:530,height:35,fill:'transparent','pointer-events':'all','data-wall-drag-handle':'1',style:'cursor:grab'},wg);
- text(titleX,titleY,'PLANTA DOS ARRIMOS — VIGAS DE BASE E PILARES',yellow,17,wg,{'font-weight':'bold','text-anchor':'middle','data-wall-drag-handle':'1',style:'cursor:grab','data-role':'title'});text(titleX,titleY+22,'ESC. 1:{s} · COTAS EM cm',yellow,9,wg,{'text-anchor':'middle','data-scale-label':'ESC. 1:{s} · COTAS EM cm · NÍVEIS EM m'});
+ text(titleX,titleY,panelCfg().conc&&panelCfg().onlyPanel?'PLANTA BAIXA DOS ARRIMOS — PAREDE DE CONCRETO MACIÇO':'PLANTA DOS ARRIMOS — VIGAS DE BASE E PILARES',yellow,17,wg,{'font-weight':'bold','text-anchor':'middle','data-wall-drag-handle':'1',style:'cursor:grab','data-role':'title'});text(titleX,titleY+22,'ESC. 1:{s} · COTAS EM cm',yellow,9,wg,{'text-anchor':'middle','data-scale-label':'ESC. 1:{s} · COTAS EM cm · NÍVEIS EM m'});
  }
- const junctionIds=new Map();const renderedFoundations=new Set();const elevMarks=[];let nextP=1;const globalIds=pillarIds();
+ const junctionIds=new Map();const renderedFoundations=new Set();const elevMarks=[],planBubbles=[];let nextP=1;const globalIds=pillarIds();
+ // V307 — Só a parede de concreto: planta baixa sem blocos/estacas detalhados; pilares com os nomes do projeto.
+ const PCp=panelCfg(),onlyP=PCp.conc&&PCp.onlyPanel,pName=id=>(onlyP&&elevationSettings.pillarNames&&elevationSettings.pillarNames[id.slice(1)])||id;
  const PS=detailScale.PLANTA||50,mm=v=>v*unitFor(PS);
  // Tamanhos em altura de maiúscula (mm de papel).
  const ptext=(x,y,str,color,cap,attrs={})=>text(x,y,str,color,cap/CAP*unitFor(PS),wg,{'data-pt':'1',...attrs});
@@ -570,30 +572,31 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
    const blockWidth=clamp(Number(blockProps.blockX)||80,40,500)*scaleW;
    const blockDepth=clamp(Number(blockProps.blockY)||80,40,500)*scaleW;
    const rot=Math.atan2(dy,dx)*180/Math.PI;
-   if(blockOn){
+   if(blockOn&&!onlyP){
     el('rect',{x:-blockWidth/2,y:-blockDepth/2,width:blockWidth,height:blockDepth,
       fill:'#66b8e0','fill-opacity':'.045',stroke:'#78b9e2','stroke-width':1,
       'stroke-dasharray':'5 3',transform:`translate(${pcx} ${pcy}) rotate(${rot})`,'data-foundation-kind':'block','data-foundation-key':fkey,style:'cursor:pointer;pointer-events:all'},wg);
    }
-   circle(pcx,pcy,pileDiameter/2,'#65e7a1','transparent',1.6,wg,{'stroke-dasharray':'3 2','data-foundation-kind':'pile','data-foundation-key':fkey,style:'cursor:pointer;pointer-events:all'});
+   if(!onlyP)circle(pcx,pcy,pileDiameter/2,'#65e7a1','transparent',1.6,wg,{'stroke-dasharray':'3 2','data-foundation-kind':'pile','data-foundation-key':fkey,style:'cursor:pointer;pointer-events:all'});
    el('rect',{x:-colA/2,y:-colB/2,width:colA,height:colB,fill:'#0c2030',stroke:pillar,'stroke-width':1.2,transform:`translate(${pcx} ${pcy}) rotate(${rot})`,'data-foundation-kind':'pile','data-foundation-key':fkey,...(j>0&&j<n-1?{'data-pillar-seg':idx,'data-pillar-j':j,style:'cursor:ew-resize'}:{style:'cursor:pointer'})},wg);
    // Chamada da fundação com linha de chamada, no lado do solo; o pilar é
    // identificado no círculo do eixo (mesma numeração das elevações).
-   const reach=Math.max(hw,colB/2,blockOn?blockDepth/2:0,pileDiameter/2);segReach=Math.max(segReach,reach);
+   const reach=onlyP?Math.max(hw,colB/2):Math.max(hw,colB/2,blockOn?blockDepth/2:0,pileDiameter/2);segReach=Math.max(segReach,reach);
    const labelSign=soilSign||1,lsx=nx*labelSign,lsy=ny*labelSign;
    const lx=pcx+lsx*(reach+mm(8)),ly=pcy+lsy*(reach+mm(8));
-   line(pcx+lsx*pileDiameter/2,pcy+lsy*pileDiameter/2,lx,ly,'#d9e9f2',.55,wg,{'data-layer':'cotas'});
+   if(!onlyP){line(pcx+lsx*pileDiameter/2,pcy+lsy*pileDiameter/2,lx,ly,'#d9e9f2',.55,wg,{'data-layer':'cotas'});
    circle(pcx+lsx*pileDiameter/2,pcy+lsy*pileDiameter/2,mm(.45),'#d9e9f2','#d9e9f2',.4,wg);
    const callText=blockOn?`${blockCode} · ${pileCode}`:`${pileCode} (SEM BLOCO)`;
    if(Math.abs(lsy)>=Math.abs(lsx))ptext(lx,ly+(lsy>0?mm(3.6):-mm(1.2)),callText,'#70e7ac',2.5,{'text-anchor':'middle'});
-   else ptext(lx+(lsx>0?mm(1):-mm(1)),ly+mm(1.25),callText,'#70e7ac',2.5,{'text-anchor':lsx>0?'start':'end'});
+   else ptext(lx+(lsx>0?mm(1):-mm(1)),ly+mm(1.25),callText,'#70e7ac',2.5,{'text-anchor':lsx>0?'start':'end'});}
    // Eixo do pilar até o círculo de identificação, no lado das cotas.
    const axSign=-(soilSign||1);let bub=hw+mm(33),bx=nx*axSign,by=ny*axSign;
    // Pilar de canto: círculo na bissetriz externa do encontro, fora das duas vigas e das cotas.
    const nxt=pts[idx+2];if(j===n-1&&nxt){const l2=Math.hypot(nxt.x-b.x,nxt.y-b.y)||1,u2x=(nxt.x-b.x)/l2,u2y=(nxt.y-b.y)/l2,vx=ux-u2x,vy=uy-u2y,lv=Math.hypot(vx,vy);if(lv>.2){bx=vx/lv;by=vy/lv;bub=Math.max(hw,colB/2)+mm(20)}}
+   {let k=0;while(k<6&&planBubbles.some(q=>Math.hypot(q.x-(pcx+bx*bub),q.y-(pcy+by*bub))<mm(10))){bub+=mm(11);k++}planBubbles.push({x:pcx+bx*bub,y:pcy+by*bub})}
    line(pcx,pcy,pcx+bx*(bub-mm(4.5)),pcy+by*(bub-mm(4.5)),'#36cfc9',.55,wg,{'stroke-dasharray':'8 3 2 3'});
    circle(pcx+bx*bub,pcy+by*bub,mm(4.5),'#36cfc9','none',.8,wg,{'data-layer':'eixos'});
-   ptext(pcx+bx*bub,pcy+by*bub+mm(1.25),id,'#e5edf5',2.5,{'text-anchor':'middle','font-weight':'bold','data-anchor':'1'});
+   ptext(pcx+bx*bub,pcy+by*bub+mm(1.25),pName(id),'#e5edf5',2.5,{'text-anchor':'middle','font-weight':'bold','data-anchor':'1'});
   }
   const side=data.wallSoil,sgn=side==='left'?1:-1;
   const ang0=Math.atan2(dy,dx)*180/Math.PI,ang=ang0>90||ang0<=-90?ang0+180:ang0;
@@ -639,6 +642,19 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
   rtext((a.x+b.x)/2+nx*sgn*off,(a.y+b.y)/2+ny*sgn*off,`ARRIMO ${wallNum(idx)} · ${(()=>{const nm=vbNames(),rs=vbRuns(idx).sort((p,q)=>q.base-p.base).map(r=>nm.get(`${idx}:${r.r}`));return rs.length>1?rs[0]+' A '+rs[rs.length-1]:rs[0]||'VB'+(idx+1)})()} ${num('wallBeamWidth')}×${num('wallBeamHeight')} · PILARES ${num('wallColX')}×${num('wallColY')} cm`,yellow,3.5,{'font-weight':'bold'});
  }
  for(let i=1;i<pts.length;i++)drawSegment(pts[i-1],pts[i],i-1);
+ if(onlyP&&wallPoints.length>=2){const stc='#f0a65a',PSq=panelSteel(),cov=4.5*scaleW;
+  // reforço em L nos cantos: barras na face do aterro, desenhadas em planta, com chamada ao Detalhe 1
+  for(const C of PSq.corners){const k=C.i,P0=pts[k-1],P1=pts[k],P2=pts[k+1];if(!P0||!P1||!P2)continue;
+   const dA=wallSegments[k-1]?.parameters||{},dB=wallSegments[k]?.parameters||{},sg=d=>d.wallSoil==='right'?-1:1;
+   const off=(Pa,Pb,d)=>{const L=Math.hypot(Pb.x-Pa.x,Pb.y-Pa.y)||1,ux=(Pb.x-Pa.x)/L,uy=(Pb.y-Pa.y)/L,hw=Math.max(10,Number(d.wallBeamWidth)||20)*scaleW/2,o=(hw-cov)*sg(d);return {ux,uy,nx:-uy*sg(d),ny:ux*sg(d),px:Pa.x-uy*o,py:Pa.y+ux*o}};
+   const A=off(P0,P1,dA),B=off(P1,P2,dB),den=A.ux*B.uy-A.uy*B.ux;if(Math.abs(den)<1e-6)continue;
+   const tt=((B.px-A.px)*B.uy-(B.py-A.py)*B.ux)/den,vx=A.px+A.ux*tt,vy=A.py+A.uy*tt,lg=CORNER_L.leg*scaleW;
+   path(`M${vx-A.ux*lg} ${vy-A.uy*lg} L${vx} ${vy} L${vx+B.ux*lg} ${vy+B.uy*lg}`,stc,'none',2.2,wg,{'data-layer':'armaduras'});
+   let bx=A.nx+B.nx,by=A.ny+B.ny;const bl=Math.hypot(bx,by)||1;bx/=bl;by/=bl;const r=mm(4),cx=vx+bx*mm(44),cy=vy+by*mm(44);
+   line(vx+bx*mm(1),vy+by*mm(1),cx-bx*r,cy-by*r,stc,.6,wg,{'data-layer':'cotas'});circle(cx,cy,r,stc,'none',.9,wg,{'data-layer':'eixos'});
+   ptext(cx,cy+mm(1.4),'1',stc,3,{'text-anchor':'middle','font-weight':'bold','data-anchor':'1'});
+   ptext(cx,cy+r+mm(4),`VER DETALHE 1 · ${PSq.posOf(C.key)} Ø${CORNER_L.dia} c/${CORNER_L.sp}`,stc,2.2,{'text-anchor':'middle','font-weight':'bold','data-anchor':'1'})}
+  text(titleX,titleY+22+mm(5),'',yellow,9,wg,{'text-anchor':'middle','data-scale-label':'PILARES SOBRE BLOCO E ESTACA HÉLICE CONTÍNUA — VER PROJETO DE FUNDAÇÃO · REFORÇO DE CANTO: VER DETALHE 1'})}
  if(preview)drawSegment(pts[pts.length-1],preview,pts.length-1,true);
  for(const p of pts)circle(p.x,p.y,2.4,yellow,yellow,.6,wg);
  if(wallPoints.length>=2)for(const R of planRefs||[]){const P=q=>({x:ox+Number(q.x)*scaleW,y:oy+Number(q.y)*scaleW}),A=P(R.a),B=P(R.b),red='#f06b76';
@@ -856,7 +872,7 @@ if($('blockEnabled').checked && wallPoints.length>=2){
    for(const wrapper of variants)mainSceneG.appendChild(wrapper);
   }
  }
-if(!renderingVariant){drawPillarDetails(sceneG);drawBeamDetails(sceneG);if(elevationEnabled&&elevationSettings.top)drawBeamDetails(sceneG,"VT");if(elevationEnabled&&elevationSettings.mid>0)drawBeamDetails(sceneG,"VI");drawWallElevations(sceneG);{const pc=panelCfg();if(pc.conc&&pc.onlyPanel)for(const gg of [...sceneG.children]){const c=groupCode(gg);if(c&&!/^(EL|CT)\d+$/.test(c)){gg.style.display='none';gg.setAttribute('display','none')}}}normalizeDetailText(sceneG);buildSteelRegistry(sceneG);declutterText(sceneG);sheetDraw(sceneG);lastSheetRefs=new Map(detailGroups(sceneG).map(g=>{const sh=groupOwner(g);return [groupCode(g),sh?sheets.indexOf(sh)+1:0]}));}
+if(!renderingVariant){drawPillarDetails(sceneG);drawBeamDetails(sceneG);if(elevationEnabled&&elevationSettings.top)drawBeamDetails(sceneG,"VT");if(elevationEnabled&&elevationSettings.mid>0)drawBeamDetails(sceneG,"VI");drawWallElevations(sceneG);{const pc=panelCfg();if(pc.conc&&pc.onlyPanel)for(const gg of [...sceneG.children]){const c=groupCode(gg);if(c&&!/^(EL|CT|DC)\d+$|^PLANTA$/.test(c)){gg.style.display='none';gg.setAttribute('display','none')}}}normalizeDetailText(sceneG);buildSteelRegistry(sceneG);declutterText(sceneG);sheetDraw(sceneG);lastSheetRefs=new Map(detailGroups(sceneG).map(g=>{const sh=groupOwner(g);return [groupCode(g),sh?sheets.indexOf(sh)+1:0]}));}
 if(restoreBaseFields)for(const [id,val] of Object.entries(restoreBaseFields))$(id).value=val;
 }
 // V207 — elevações de arrimos independentes e editáveis pelo diálogo.
@@ -1098,19 +1114,20 @@ function drawWallElevations(parent){
    for(const n of sg.querySelectorAll('[stroke]')){if(n.hasAttribute('data-layer'))continue;const st=n.getAttribute('stroke');if(['#82b1ff','#ff8a80','#f0a65a'].includes(st))n.setAttribute('data-layer','armaduras');else if(st==='#eaa85d'||st==='#74d8a4')n.setAttribute('data-layer','secundarias')}}}
   stackY+=Math.max(380,ny+30*U,secBot+20*U);
  }
- if(panelCfg().conc)drawPanelDetails(parent,{x:left-25,y:stackY});
+ if(panelCfg().conc){drawPanelDetails(parent,{x:left-25,y:stackY});drawCornerDetail(parent,{x:left-25,y:stackY+900})}
 }
 // V306 — Peças da parede de concreto (telas, grampos, barras) e volumes, por arrimo. Uma única fonte para
 // as elevações (cortes de cada arrimo), a prancha de detalhes (tabela de dobramento, quadro de telas e volumes).
+const CORNER_L={dia:10,sp:10,leg:125};
 function panelSteel(){
  const PC=panelCfg(),S=elevationSettings,tl=PC.tela==='auto'?(calcPanelTela||telaOf('Q196')):telaOf(PC.tela),t=PC.panelT;
  const pieces=new Map(),gram=new Map(),walls=[];let hpMax=0,edgeSpans=0;
  const addG=(kind,segs,dia,shape,sp,q,where,wi)=>{segs=segs.map(v=>Math.round(v));const len=segs.reduce((a,b)=>a+b,0),key=dia+'|'+len+'|'+shape;let e=gram.get(key);
   if(!e){e={key,kind,len,dia,shape,sp,segs,qty:0,where:new Set(),walls:new Map()};gram.set(key,e)}e.qty+=q;e.where.add(where);e.walls.set(wi,(e.walls.get(wi)||0)+q);return e};
  for(let i=0;i<wallSegments.length;i++){const P=wallProfile(i);if(!P)continue;const pc=Math.max(10,Number(P.d.wallColX)||20),py=Math.max(10,Number(P.d.wallColY)||40),bw=Math.max(10,Number(P.d.wallBeamWidth)||20),topH=S.top?P.bh:0;
-  const W={i,num:wallNum(i),P,pc,py,bw,len:P.L,vol:0,volVB:0,volVT:0,alv:0,edge:0,keys:{},maxH:null,kA:0,hA:-1};walls.push(W);
+  const W={i,num:wallNum(i),P,pc,py,bw,len:P.L,vol:0,volVB:0,volVT:0,alv:0,edge:0,keys:{},maxH:null,kA:0,hA:-1,hms:[]};walls.push(W);
   for(let k=0;k<P.n-1;k++){const x0=P.xs[k],x1=P.xs[k+1],zb=P.spanBase[k]+P.bh,PT=panelTop(P,k),cutTop=PT.nb>0;let hm=0;
-   if(cutTop)hm=PT.zc-zb;else{for(let x=x0;x<=x1;x+=5)hm=Math.max(hm,P.T(x)-topH-zb);hm=Math.max(hm,P.T(x1)-topH-zb)}hpMax=Math.max(hpMax,hm);
+   if(cutTop)hm=PT.zc-zb;else{for(let x=x0;x<=x1;x+=5)hm=Math.max(hm,P.T(x)-topH-zb);hm=Math.max(hm,P.T(x1)-topH-zb)}hpMax=Math.max(hpMax,hm);W.hms.push(hm);
    if(hm>W.hA){W.hA=hm;W.kA=k}if(PT.H!=null)W.maxH=Math.max(W.maxH??0,PT.H);
    const Wp=Math.round(x1-x0-pc-4),Hp=Math.round(hm-4);if(Wp>5&&Hp>5){const key=Wp+'x'+Hp,pe=pieces.get(key)||{W:Wp,H:Hp,q:0,walls:new Map()};pe.q+=2;pe.walls.set(i,(pe.walls.get(i)||0)+2);pieces.set(key,pe)}
    const clear=x1-x0-pc;W.vol+=clear*hm*t/1e6;if(cutTop){W.alv+=clear*(PT.zvt-PT.zc)/1e4}
@@ -1121,10 +1138,18 @@ function panelSteel(){
    if(cutTop){edgeSpans++;W.edge++;W.keys.borda=addG('borda',[30,base,30],PC.gDia,'barra dobrada',20,Math.max(2,Math.floor(clear/20)),'BORDA LIVRE',i).key;
     const kb=addG('bar',[clear+2*(pc-5)],8,'reta',0,2,'BORDA LIVRE',i).key;(W.keys.bars=W.keys.bars||new Set()).add(kb)}}
   W.volVB=P.L*bw*P.bh/1e6;W.volVT=S.top?P.L*bw*P.bh/1e6:0}
- const ord={pil:0,viga:1,borda:2,bar:3};
+ // V307 — Reforço de canto (encontro de dois arrimos): barras em L na face do aterro, por dentro da tela,
+ // atravessando o pilar de canto, c/10 em toda a altura do concreto (Detalhe 1 da planta).
+ const corners=[];
+ for(let k=1;k<walls.length;k++){const A=walls[k-1],B=walls[k];if(B.i!==A.i+1)continue;
+  const hc=Math.max(A.hms[A.hms.length-1]||0,B.hms[0]||0),qty=Math.floor(hc/CORNER_L.sp)+1,name=pillarLabelOf(B.i,0);
+  const e=addG('canto',[CORNER_L.leg,CORNER_L.leg],CORNER_L.dia,'barra dobrada',CORNER_L.sp,qty,'CANTOS',B.i);(e.corners=e.corners||[]).push({name,qty});
+  const pa=wallPoints[B.i-1],pb=wallPoints[B.i],pn=wallPoints[B.i+1];let ang=90;if(pa&&pb&&pn){const u=[pa.x-pb.x,pa.y-pb.y],v=[pn.x-pb.x,pn.y-pb.y];ang=Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/Math.hypot(...u)/Math.hypot(...v))))*180/Math.PI}
+  corners.push({i:B.i,name,hc,qty,key:e.key,ang,A,B});A.keys.cEnd=e.key;B.keys.cStart=e.key}
+ const ord={pil:0,viga:1,borda:2,bar:3,canto:4};
  const list=[...gram.values()].sort((a,b)=>ord[a.kind]-ord[b.kind]||b.len-a.len||a.dia-b.dia);list.forEach((e,j)=>e.pos='N'+(j+1));
  const posOf=key=>gram.get(key)?.pos||'';
- return {PC,S,tl,t,pieces,list,gram,posOf,walls,hpMax,edgeSpans};
+ return {PC,S,tl,t,pieces,list,gram,posOf,walls,hpMax,edgeSpans,corners};
 }
 // V306 — À direita de cada elevação: corte A–A do próprio arrimo (duas telas, ligação com VB e VT),
 // ligação com o pilar (B–B, em planta), topo do concreto × vedação (quando houver) e notas do arrimo. Escala 1:25.
@@ -1196,18 +1221,18 @@ function drawWallSectionBlock(g,W,PS,x0,y0,U,TF){
  const pc=W.pc,py=Math.max(t,W.py),lw=PC.gPil+12,tot=2*lw+pc;
  T(x0,y,`B–B — LIGAÇÃO COM O PILAR (ARRIMO ${W.num})`,gold,3,{'font-weight':'bold'});T(x0,y+4*U,'ESC. 1:50 · em planta · pilar intermediário',ink,1.8);
  const bx=x0+4*U,by=y+12*U,X1=v=>bx+v*s,Y1=v=>by+v*s;
- for(let xx=X1(0);xx<X1(tot);xx+=2.5*U)ln(xx,Y1(0)-.6*U,xx+1.8*U,Y1(0)-2.4*U,earth,.4);T(X1(tot),Y1(0)-3.2*U,'ATERRO',earth,1.7,{'font-weight':'bold','text-anchor':'end'});
+ const yP=Math.min(0,t-py);for(let xx=X1(0);xx<X1(tot);xx+=2.5*U){const yy=xx>X1(lw)-1&&xx<X1(lw+pc)?Y1(yP):Y1(0);ln(xx,yy-.6*U,xx+1.8*U,yy-2.4*U,earth,.4)}T(X1(tot),Y1(0)-3.2*U,'ATERRO',earth,1.7,{'font-weight':'bold','text-anchor':'end'});
  rc(X1(0),Y1(0),lw*s,t*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':.9});rc(X1(lw+pc),Y1(0),lw*s,t*s,{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':.9});
- rc(X1(lw),Y1(0),pc*s,py*s,{fill:conc,'fill-opacity':.3,stroke:ink,'stroke-width':1});
- rc(X1(lw+2.5),Y1(2.5),(pc-5)*s,(py-5)*s,{fill:'none',stroke:ink,'stroke-width':.5,rx:.5*s});for(const xx of [lw+4,lw+pc-4])for(const yy of [4,py-4])dot(X1(xx),Y1(yy),ink,.9);
+ rc(X1(lw),Y1(t-py),pc*s,py*s,{fill:conc,'fill-opacity':.3,stroke:ink,'stroke-width':1});
+ rc(X1(lw+2.5),Y1(t-py+2.5),(pc-5)*s,(py-5)*s,{fill:'none',stroke:ink,'stroke-width':.5,rx:.5*s});for(const xx of [lw+4,lw+pc-4])for(const yy of [t-py+4,t-4])dot(X1(xx),Y1(yy),ink,.9);
  brkV(X1(0),Y1(0),Y1(t));brkV(X1(tot),Y1(0),Y1(t));
  for(const [a,b] of [[0,lw-2],[lw+pc+2,tot]]){ln(X1(a),Y1(xw1),X1(b),Y1(xw1),cS,1);ln(X1(a),Y1(xw2),X1(b),Y1(xw2),cE,1)}
  const rG=(xg2-xg1)/2*s;
  path(`M${X1(lw-PC.gPil)} ${Y1(xg1)} H${X1(lw+pc-3)-rG} A${rG} ${rG} 0 0 1 ${X1(lw+pc-3)-rG} ${Y1(xg2)} H${X1(lw-PC.gPil)}`,steel,'none',1.2,g);
  path(`M${X1(lw+pc+PC.gPil)} ${Y1(xg1)+.25*U} H${X1(lw+3)+rG} A${rG} ${rG} 0 0 0 ${X1(lw+3)+rG} ${Y1(xg2)-.25*U} H${X1(lw+pc+PC.gPil)}`,steel,'none',1.2,g,{'stroke-dasharray':'4 2'});
- dimH(X1(lw-PC.gPil),X1(lw),Y1(py)+4*U,Y1(t),String(PC.gPil),g);dimH(X1(lw),X1(lw+pc),Y1(py)+4*U,Y1(py),String(pc),g);dimH(X1(lw+pc),X1(lw+pc+PC.gPil),Y1(py)+4*U,Y1(t),String(PC.gPil),g);
- T(X1(lw+pc/2),Y1(py)+8.5*U,`PILAR ${pc}×${py}`,ink,1.9,{'font-weight':'bold','text-anchor':'middle'});
- y=Y1(py)+13*U;
+ dimH(X1(lw-PC.gPil),X1(lw),Y1(t)+4*U,Y1(t),String(PC.gPil),g);dimH(X1(lw),X1(lw+pc),Y1(t)+4*U,Y1(t),String(pc),g);dimH(X1(lw+pc),X1(lw+pc+PC.gPil),Y1(t)+4*U,Y1(t),String(PC.gPil),g);
+ T(X1(lw+pc/2),Y1(t)+8.5*U,`PILAR ${pc}×${py} · FACE DA OBRA ALINHADA`,ink,1.9,{'font-weight':'bold','text-anchor':'middle'});
+ y=Y1(t)+13*U;
  T(x0,y,`${pos(W.keys.pil)} GRAMPO U Ø${gD} c/${PC.gSp} DEIXADO NO PILAR, UM PARA CADA LADO:`,steel,1.9,{'font-weight':'bold'});
  T(x0,y+3.4*U,`laço abraçando as barras do pilar · pernas de ${PC.gPil} cm na parede, entre as telas.`,steel,1.7);
  T(x0,y+6.6*U,'Telas terminam a 2 cm da face do pilar. Pilar de canto/extremidade: só o lado da parede.',ink,1.7);
@@ -1234,6 +1259,7 @@ function drawWallSectionBlock(g,W,PS,x0,y0,U,TF){
   `Tela ${tl.id} (Ø${dS(tl.dia)} c/${tl.sp}×${tl.sp}) nas duas faces, cobrimento 3 cm.`,
   `Grampos: ${pos(W.keys.pil)} nos pilares; ${pos(W.keys.vb)} na VB${W.keys.vt?` e na VT`:''} (ver tabela de dobramento).`,
   'Telas a 2 cm das faces de pilares e vigas; emenda: transpasse ≥ 30 cm.',
+  ...(PS.corners.filter(c=>c.A===W||c.B===W).length?[`Reforço de canto ${PS.posOf(PS.corners[0].key)} Ø${CORNER_L.dia} c/${CORNER_L.sp} em L no(s) canto(s) ${PS.corners.filter(c=>c.A===W||c.B===W).map(c=>c.name).join(', ')} — ver Detalhe 1.`]:[]),
   ...(W.edge?[`Vedação em alvenaria acima do concreto em ${W.edge} vão(s): ${W.alv.toFixed(1).replace('.',',')} m² (não é arrimo).`]:[]),
   'Impermeabilização e dreno na face do aterro.'];
  notes.forEach((n,j)=>{T(x0,y,`${j+1}. ${n}`,ink,1.7);y+=3.4*U});
@@ -1270,13 +1296,14 @@ function drawPanelDetails(parent,origin){
   return {y,w:wq}};
  // ---------- Tabela de dobramento ----------
  const shape=e=>(x,y,w,h)=>{const sk=steel,cy=y+h/2;
+  if(e.segs.length===2){const [l1,l2]=e.segs,lh=h-6*U,x1=x+w/2-6*U,yb=y+h-2.5*U,yt=yb-lh,x2=x1+Math.min(w/2-2*U,lh*1.4);path(`M${x1} ${yt} V${yb} H${x2}`,sk,'none',1.4,g);T(x1-1*U,(yt+yb)/2+1*U,l1,sk,2,{'text-anchor':'end','font-weight':'bold'});T((x1+x2)/2,yb-1*U,l2,sk,2,{'text-anchor':'middle','font-weight':'bold'});T(x1+2*U,yt+2.5*U,'L 90° (ou ângulo do canto)',ink,1.5);return}
   if(e.segs.length===1){const a=x+6*U,b=x+w-6*U;ln(a,cy+1*U,b,cy+1*U,sk,1.4);T((a+b)/2,cy-.6*U,e.segs[0],sk,2,{'text-anchor':'middle','font-weight':'bold'});return}
   const [l1,bs,l2]=e.segs,bw=Math.max(5*U,Math.min(14*U,bs/12*U)),lh=h-6*U,x1=x+w/2-bw/2-6*U,x2=x1+bw,yb=y+h-2.5*U,yt=yb-lh;
   path(`M${x1} ${yt} V${yb} H${x2} V${yt}`,sk,'none',1.4,g);
   T(x1-1*U,(yt+yb)/2+1*U,l1,sk,2,{'text-anchor':'end','font-weight':'bold'});T(x2+1*U,(yt+yb)/2+1*U,l2,sk,2,{'font-weight':'bold'});T((x1+x2)/2,yt+3.2*U,bs,sk,2,{'text-anchor':'middle','font-weight':'bold'});
   };
- const useLbl=e=>{const w=[...e.where];const k={pil:'PILARES (2 LADOS)',viga:w.join(' E '),borda:'BORDA LIVRE (VEDAÇÃO)',bar:'BORDA LIVRE — CORRIDA'}[e.kind];return k};
- const byWall=e=>[...e.walls].sort((a,b)=>wallNum(a[0])-wallNum(b[0])).map(([i,q])=>`A${wallNum(i)}:${q}`).join(' ');
+ const useLbl=e=>{const w=[...e.where];const k={pil:'PILARES (2 LADOS)',viga:w.join(' E '),borda:'BORDA LIVRE (VEDAÇÃO)',bar:'BORDA LIVRE — CORRIDA',canto:'CANTOS — FACE DO ATERRO (DET. 1)'}[e.kind];return k};
+ const byWall=e=>e.corners?e.corners.map(c=>`${c.name}:${c.qty}`).join(' '):[...e.walls].sort((a,b)=>wallNum(a[0])-wallNum(b[0])).map(([i,q])=>`A${wallNum(i)}:${q}`).join(' ');
  let TX=0,TY=30*U;
  T(TX,TY-5*U,'TABELA DE AÇO — PEÇAS DA PAREDE DE CONCRETO MACIÇO (GRAMPOS, BARRAS E TELAS)',gold,3.5,{'font-weight':'bold'});T(TX,TY-1*U,'medidas externas das dobras em cm · dobra com pino Ø 5ϕ (NBR 6118) · telas cortadas dos painéis 2,45 × 6,00 m',ink,2);
  TY+=2*U;let totKg=new Map();
@@ -1346,6 +1373,78 @@ T(x0-1*U,y0+ph/2+1*U,p.H,cE,1.9,{'text-anchor':'end','font-weight':'bold'});T(x0
  // Espessuras: o grupo é ampliado na folha (50/escala); traços voltam à espessura de papel das demais escalas.
  {const f=detailScale[code]/SHEET_BASE;for(const n of g.querySelectorAll('[stroke-width]')){n.setAttribute('stroke-width',String(Number(n.getAttribute('stroke-width'))*f));const st=n.getAttribute('stroke');if(n.hasAttribute('data-layer'))continue;if([cE,cS,steel].includes(st))n.setAttribute('data-layer','armaduras');else if(st===earth||st===grn)n.setAttribute('data-layer','secundarias')}}
  return Math.max(bottomL,ny)+20*U;
+}
+// V307 — Detalhe 1: reforço de canto (encontro de dois arrimos), em planta, esc. 1:25.
+// Barras em L Ø10 c/10 na face do aterro, por dentro da tela, atravessando o pilar de canto.
+function drawCornerDetail(parent,origin){
+ const PS=panelSteel();if(!PS.corners.length)return;
+ const code='DC1';if(!detailScale[code])detailScale[code]=25;
+ const pos=extraDetailOffsets[code]||origin;
+ const g=el('g',{transform:`translate(${pos.x} ${pos.y})`,'data-extra-code':code,style:'cursor:move'},parent);
+ const U=unitFor(detailScale[code]),TF=c=>c/CAP*U,s=.78;
+ const ink='#d7e8f3',gold='#f5c845',cyan='#64d1f3',steel='#f0a65a',earth='#eaa85d',cE='#82b1ff',cS='#ff8a80',conc='#9fb6c4';
+ const T=(x,y,str,color=ink,cap=2.2,attrs={})=>text(x,y,String(str),color,TF(cap),g,{'data-pt':'1','data-anchor':'1',...attrs});
+ const ln=(x1,y1,x2,y2,color=ink,w=1,attrs={})=>line(x1,y1,x2,y2,color,w,g,attrs);
+ const dS=v=>String(v).replace('.',','),{t,tl}=PS,C0=PS.corners[0],dA=C0.A,pa=Math.max(10,dA.pc),pb=Math.max(t,dA.py),leg=CORNER_L.leg,Lw=leg+35;
+ const posN=PS.posOf(C0.key),nTot=PS.corners.reduce((a,c)=>a+c.qty,0);
+ text(0,8*U,'DETALHE 1 — REFORÇO DE CANTO (ENCONTRO DE ARRIMOS)',gold,15,g,{'font-weight':'bold','data-role':'title'});
+ text(0,15*U,'',cyan,10,g,{'data-scale-label':`PLANTA · ESC. 1:{s} · COTAS EM cm · CANTOS ${PS.corners.map(c=>c.name).join(', ')}`});
+ // origem: interseção das faces do aterro; aterro em cima (v<0) e à direita (u>0)
+ const ox=(Lw+12)*s+20*U,oy=40*U,X=u=>ox+u*s,Y=v=>oy+v*s;
+ const pu0=-t/2-pa/2,pu1=-t/2+pa/2,pv0=t-pb,pv1=t;
+ const poly=(pts,attrs)=>el('polygon',{points:pts.map(([u,v])=>[X(u),Y(v)].join(',')).join(' '),...attrs},g);
+ poly([[-Lw,0],[pu0,0],[pu0,pv1],[-Lw,pv1]],{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':1});
+ poly([[-t,pv1],[0,pv1],[0,Lw],[-t,Lw]],{fill:conc,'fill-opacity':.14,stroke:ink,'stroke-width':1});
+ poly([[pu0,pv0],[pu1,pv0],[pu1,pv1],[pu0,pv1]],{fill:conc,'fill-opacity':.3,stroke:ink,'stroke-width':1.2});
+ el('rect',{x:X(pu0+2.5),y:Y(pv0+2.5),width:(pa-5)*s,height:(pb-5)*s,fill:'none',stroke:ink,'stroke-width':.6,rx:.6*s},g);
+ for(const u of [pu0+4,pu1-4])for(const v of [pv0+4,pv1-4])circle(X(u),Y(v),.8*s,ink,ink,.3,g);
+ // corte das paredes (interrupção)
+ const zig=(x1,y1,x2,y2)=>{const mx=(x1+x2)/2,my=(y1+y2)/2,dx=(x2-x1),dy=(y2-y1),L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,a=1.4*U;path(`M${x1-dx/L*1.5*U} ${y1-dy/L*1.5*U} L${mx-dx/L*a} ${my-dy/L*a} L${mx+nx*a} ${my+ny*a} L${mx-nx*a} ${my-ny*a} L${mx+dx/L*a} ${my+dy/L*a} L${x2+dx/L*1.5*U} ${y2+dy/L*1.5*U}`,ink,'none',.7,g)};
+ zig(X(-Lw),Y(0),X(-Lw),Y(t));zig(X(-t),Y(Lw),X(0),Y(Lw));
+ // aterro
+ for(let u=-Lw+4;u<pu0;u+=8)ln(X(u),Y(0)-.5*U,X(u)+2*U,Y(0)-2.6*U,earth,.5);
+ for(let u=pu0+3;u<pu1;u+=8)ln(X(u),Y(pv0)-.5*U,X(u)+2*U,Y(pv0)-2.6*U,earth,.5);
+ for(let v=pv1+4;v<Lw;v+=8)ln(X(0)+.5*U,Y(v),X(0)+2.6*U,Y(v)-2*U,earth,.5);
+ ln(X(pu1)+.5*U,Y(pv0),X(pu1)+.5*U,Y(pv1),earth,.5);
+ T(X(-Lw/2),Y(0)-5*U,'ATERRO',earth,2.5,{'font-weight':'bold','text-anchor':'middle'});T(X(0)+22*U,Y(Lw*.75),'ATERRO',earth,2.5,{'font-weight':'bold'});
+ // telas
+ const c=3,fw=tl.dia/10,w1=c+fw/2,w2=t-c-fw/2;
+ ln(X(-Lw),Y(w1),X(pu0-2),Y(w1),cS,1.1);ln(X(-Lw),Y(w2),X(pu0-2),Y(w2),cE,1.1);
+ ln(X(-w1),Y(pv1+2),X(-w1),Y(Lw),cS,1.1);ln(X(-w2),Y(pv1+2),X(-w2),Y(Lw),cE,1.1);
+ // barra em L (vértice por dentro da tela do aterro)
+ const e=4.6,r=2.5;
+ path(`M${X(-e-leg+e)} ${Y(e)} H${X(-e-r)} Q${X(-e)} ${Y(e)} ${X(-e)} ${Y(e+r)} V${Y(e+leg-e)}`,steel,'none',2.4,g);
+ // cotas
+ dimH(X(-leg),X(-e+e),Y(0)-10*U,Y(0),String(leg),g);
+ dimV(Y(0),Y(leg),X(0)+16*U,X(0),String(leg),g);
+ dimV(Y(0),Y(t),X(-Lw)-5*U,X(-Lw),String(t),g);
+ dimH(X(pu0),X(pu1),Y(pv1)+5*U,Y(pv1),String(pa),g);
+ // chamadas
+ const LX=X(-Lw*.66),lab=(px,py,yy,c1,l1,l2,xx=LX)=>{ln(px,py,xx-1*U,yy-.9*U,c1,.6);circle(px,py,.45*U,c1,c1,.3,g);T(xx,yy,l1,c1,2.3,{'font-weight':'bold'});if(l2)T(xx,yy+3.6*U,l2,c1,2)};
+ const ly0=Y(t)+16*U;
+ lab(X(-Lw*.8),Y(e),ly0,steel,`${posN} Ø${CORNER_L.dia} c/${CORNER_L.sp} EM L`,`${leg} × ${leg} · face do aterro`);
+ lab(X(-Lw*.88),Y(w1),ly0+9*U,cS,`TELA ${tl.id} — ATERRO`,'reforço amarrado a ela');
+ lab(X(-Lw*.95),Y(w2),ly0+18*U,cE,`TELA ${tl.id} — OBRA`,'');
+ T(X(-Lw*.35),ly0+30*U,'LADO DA OBRA',ink,2.4,{'font-weight':'bold','text-anchor':'middle'});
+ {const px=X((pu0+pu1)/2),py=Y((pv0+pv1)/2),xx=X(0)+24*U,yy=Y(pv0)-6*U;ln(px,py,xx-1*U,yy-.9*U,ink,.6);circle(px,py,.45*U,ink,ink,.3,g);T(xx,yy,`PILAR DE CANTO ${pa}×${pb} (TÍPICO)`,ink,2.3,{'font-weight':'bold'});T(xx,yy+3.6*U,'reforço passa por dentro dos estribos',ink,2)}
+ // dobramento da barra
+ let y=Y(Lw)+14*U;const bx=20*U;
+ T(bx,y,`${posN} — DOBRAMENTO`,gold,3,{'font-weight':'bold'});y+=6*U;
+ const sk=22*U;path(`M${bx+4*U} ${y} V${y+sk} H${bx+4*U+sk}`,steel,'none',1.6,g);
+ T(bx+2.6*U,y+sk/2,String(leg),steel,2.2,{'text-anchor':'end','font-weight':'bold'});T(bx+4*U+sk/2,y+sk+4*U,String(leg),steel,2.2,{'text-anchor':'middle','font-weight':'bold'});
+ T(bx+4*U+sk+6*U,y+6*U,`Ø${CORNER_L.dia} CA-50 · comprimento ${2*leg} cm · pino Ø ${5*CORNER_L.dia/10} cm`,steel,2.2);
+ T(bx+4*U+sk+6*U,y+10.5*U,`dobrar no ângulo do canto: ${PS.corners.map(c=>`${c.name} ≈ ${Math.round(c.ang)}°`).join(' · ')}`,steel,2.2);
+ T(bx+4*U+sk+6*U,y+15*U,`quantidade: ${PS.corners.map(c=>`${c.name}: ${c.qty}`).join(' · ')} · total ${nTot} un.`,steel,2.2);
+ y+=sk+14*U;
+ T(bx,y,'NOTAS — DETALHE 1',gold,3,{'font-weight':'bold'});y+=6*U;
+ const notes=[`Reforço nos encontros de arrimos (${PS.corners.map(c=>c.name).join(', ')}): ${posN} Ø${CORNER_L.dia} c/${CORNER_L.sp} em L, pernas de ${leg} cm para cada lado.`,
+  'Posição: face do aterro (tração no canto), por dentro da tela Q196 dessa face, amarradas a ela; cobrimento mantido pela tela.',
+  'Distribuição: da face de cima da VB até o topo do concreto do canto, alternando com os fios horizontais da tela.',
+  'No pilar de canto: passar por dentro dos estribos, junto às barras longitudinais; posicionar antes da concretagem do pilar.',
+  `As pernas ultrapassam a face do pilar e os grampos (${PS.PC.gPil} cm) — ancoragem do Ø${CORNER_L.dia} garantida.`,
+  'Seção real de cada pilar de canto: ver planta baixa.'];
+ notes.forEach((n,j)=>{T(bx,y,`${j+1}. ${n}`,ink,2.1);y+=4.6*U});
+ for(const n of g.querySelectorAll('[stroke]')){if(n.hasAttribute('data-layer'))continue;const st=n.getAttribute('stroke');if([cE,cS,steel].includes(st))n.setAttribute('data-layer','armaduras');else if(st===earth)n.setAttribute('data-layer','secundarias')}
 }
 // Armaduras do detalhamento de pilares: N1 estribo, N2 longitudinal, N3 espera.
 // Edição compartilhada do modelo P1; individualização P2/P3 será etapa posterior.
@@ -1993,14 +2092,15 @@ function sheetDims(sh){let [w,h]=sheetSizes[sh.format];if(sh.orientation==='port
 // posiciona em faixas dentro da área útil da folha, sem sobreposição.
 let detailScale={};
 const unitFor=s=>sheetModelUnit*s/10;
-const SHEET_KIND_TITLES={planta:'PLANTA DE LOCAÇÃO DOS ARRIMOS',fundacoes:'FUNDAÇÕES — TUBULÕES E BLOCOS',pilares:'PILARES',vigas:'VIGAS BALDRAME E CINTAS DE TOPO',elevacoes:'ELEVAÇÕES DOS ARRIMOS',telas:'PAREDE DE CONCRETO MACIÇO — DOBRAMENTO, VOLUMES E TELAS',notas:'NOTAS GERAIS · DRENAGEM E IMPERMEABILIZAÇÃO'};
+const SHEET_KIND_TITLES={planta:'PLANTA DE LOCAÇÃO DOS ARRIMOS',fundacoes:'FUNDAÇÕES — TUBULÕES E BLOCOS',pilares:'PILARES',vigas:'VIGAS BALDRAME E CINTAS DE TOPO',elevacoes:'ELEVAÇÕES DOS ARRIMOS',canto:'DETALHE 1 — REFORÇO DE CANTO',telas:'PAREDE DE CONCRETO MACIÇO — DOBRAMENTO, VOLUMES E TELAS',notas:'NOTAS GERAIS · DRENAGEM E IMPERMEABILIZAÇÃO'};
 const SHEET_PLAN=[
- {kind:'planta',scales:[50,75,100],newSheet:true,match:c=>c==='PLANTA'},
+ {kind:'planta',scales:[50,75,100,125,150,200],newSheet:true,match:c=>c==='PLANTA'},
  {kind:'fundacoes',scales:[25,50,75],newSheet:true,match:c=>/^[TBE]\d+$/.test(c)},
  {kind:'pilares',scales:[50,75,25],newSheet:false,match:c=>/^P\d+$/.test(c)},
  {kind:'vigas',scales:[50,75,100],newSheet:true,match:c=>/^(V[BT]\d+|VI\d+-\d+)$/.test(c)},
  {kind:'elevacoes',scales:[50,75,100],newSheet:true,match:c=>/^EL\d+$/.test(c)},
- {kind:'telas',scales:[10],newSheet:false,match:c=>/^CT\d+$/.test(c)}
+ {kind:'telas',scales:[10],newSheet:false,match:c=>/^CT\d+$/.test(c)},
+ {kind:'canto',scales:[25],newSheet:false,match:c=>/^DC\d+$/.test(c)}
 ];
 function sceneRoot(){return svg.querySelector('[data-scene]')}
 // V231 — Padrão de textos em milímetros de papel: o tamanho real impresso
@@ -2136,6 +2236,7 @@ function steelRowsEstimate(codes){const set=new Set();for(const c of codes){cons
   // V302 — elevações: "N5 A N7 … COMPRIMENTOS VARIÁVEIS" gera uma linha por posição na relação.
   const r=s.match(/\bN(\d+)\s+A\s+N(\d+)\b/);if(r)for(let k=+r[1];k<=+r[2]&&k-+r[1]<40;k++)set.add(c+'|R'+k)}}return set.size}
 function kindTableHeight(kinds,codes){
+ if(kinds.includes('planta')&&panelCfg().conc&&panelCfg().onlyPanel)return (17+7*6.6+5)+((typeof projectRevisions!=='undefined'&&projectRevisions.length)?4+(17+Math.min(5,projectRevisions.length)*6.6+5):0)+(()=>{const r=steelRowsEstimate((codes||[]).filter(c=>c!=='PLANTA'));return r?4+13+9+r*7+4:0})();
  if(kinds.includes('planta')){const types=Object.keys(foundationCounts('pile')).length+($('blockEnabled').checked?Object.keys(foundationCounts('block')).length:0);return (17+7*6.6+5)+4+(24+Math.max(1,types)*6.6+5)+4+(27+6*7+10)+4+(17+6*6.6+5)+((typeof projectRevisions!=='undefined'&&projectRevisions.length)?4+(17+Math.min(5,projectRevisions.length)*6.6+5):0)+(()=>{const r=steelRowsEstimate((codes||[]).filter(c=>c!=='PLANTA'));return r?4+13+9+r*7+4:0})()}
  const rows=steelRowsEstimate(codes);return rows?13+9+rows*7+4:0;
 }
@@ -2177,7 +2278,7 @@ function organizeSheets(quiet=false){
  // V254 — Medição de cada tipo de elemento (escala e tamanho de cada desenho).
  const cats=[];
  for(const cat of SHEET_PLAN){
-  {const pc=panelCfg();if(pc.conc&&pc.onlyPanel&&!['elevacoes','telas'].includes(cat.kind))continue}
+  {const pc=panelCfg();if(pc.conc&&pc.onlyPanel&&!['planta','elevacoes','telas','canto'].includes(cat.kind))continue}
   draw();
   const codes=detailGroups().map(groupCode).filter(c=>cat.match(c)).sort((a,b)=>{const k=c=>/^[TE]\d/.test(c)?0:/^B\d/.test(c)?1:/^VB/.test(c)?2:/^VI/.test(c)?3:/^VT/.test(c)?4:5;return k(a)-k(b)||a.localeCompare(b,undefined,{numeric:true})});
   if(!codes.length)continue;
@@ -2189,7 +2290,8 @@ function organizeSheets(quiet=false){
    const u=unitFor(s);
    const sized=codes.map(c=>{const b=sceneBox(findGroup(c));return b?{code:c,w:b.w/u,h:b.h/u}:null}).filter(Boolean);
    chosen={scale:s,sized};
-   if(sized.every(i=>i.w<=area.w&&i.h<=area.h))break;
+   // V307 — cabe também ao lado da coluna de tabelas (alto, à direita) ou abaixo dela
+   {const tH=kindTableHeight([cat.kind],codes)+6+gap;if(sized.every(i=>i.w<=area.w&&i.h<=area.h&&(i.w<=area.w-TW-6-gap||i.h<=area.h-tH)))break}
   }
   // Vigas: variante compacta (corte abaixo), usada quando assim cabe ao lado da coluna de tabelas.
   if(cat.kind==='vigas'){beamCompact=new Set(codes);draw();const u=unitFor(chosen.scale);
@@ -2407,17 +2509,17 @@ function stampContents(sceneG,sh){
  const results=[];
  // Determina o conteúdo pelos centros de referência dos grupos efetivamente presentes na folha.
  if(wallPoints.length>=2){const mx=wallStart.x+wallOffset.x+wallPoints.reduce((a,p)=>a+p.x*.78,0)/wallPoints.length,my=wallStart.y+wallOffset.y+wallPoints.reduce((a,p)=>a+p.y*.78,0)/wallPoints.length;if(steelOwner(mx,my)?.id===sh.id)results.push('PLANTA DOS ARRIMOS')}
- const codes={pile:[],block:[],pillar:[],beam:[],elevation:[],telas:[]};
+ const codes={pile:[],block:[],pillar:[],beam:[],elevation:[],telas:[],canto:[]};
  for(const group of sceneG.querySelectorAll('[data-extra-code], [data-tubulo-group], [data-block-group]')){
   const code=group.getAttribute('data-extra-code')||(group.hasAttribute('data-tubulo-group')?'T1':'B1');
-  const kind=code.startsWith('EL')?'elevation':code.startsWith('CT')?'telas':/^[TE]\d/.test(code)?'pile':code.startsWith('B')?'block':code.startsWith('P')?'pillar':'beam';
+  const kind=code.startsWith('EL')?'elevation':code.startsWith('CT')?'telas':code.startsWith('DC')?'canto':/^[TE]\d/.test(code)?'pile':code.startsWith('B')?'block':code.startsWith('P')?'pillar':'beam';
   if(group.style.display==='none'||group.getAttribute('display')==='none')continue;
   if(kind==='pile'&&!(foundationCounts('pile')[code]||0))continue;
   if(kind==='block'&&!(foundationCounts('block')[code]||0))continue;
   const xy=steelXY(group),ax=xy.x+(kind==='block'&&code==='B1'?650:kind==='pile'?145:kind==='beam'?70:300),ay=xy.y+(kind==='beam'?150:kind==='block'?145:kind==='pile'?140:160);
   if((groupOwner(group)||steelOwner(ax,ay))?.id===sh.id&&!codes[kind].includes(code))codes[kind].push(code);
  }
- for(const [kind,label] of [['pile','TUBULÕES'],['block','BLOCOS'],['pillar','PILARES'],['beam','VIGAS'],['elevation','ELEVAÇÕES'],['telas','PAREDE DE CONCRETO MACIÇO']])if(codes[kind].length)results.push('DETALHAMENTO '+label+' '+codes[kind].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', '));
+ for(const [kind,label] of [['pile','TUBULÕES'],['block','BLOCOS'],['pillar','PILARES'],['beam','VIGAS'],['elevation','ELEVAÇÕES'],['telas','PAREDE DE CONCRETO MACIÇO'],['canto','REFORÇO DE CANTO']])if(codes[kind]?.length)results.push('DETALHAMENTO '+label+' '+codes[kind].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', '));
  return results.length?results:['CONTEÚDO A DEFINIR'];
 }
 function drawEngenharStamp(g,sh,d,x,y,w,h,u){
@@ -2605,10 +2707,11 @@ function sheetDraw(sceneG){
     const TW=TABLE_COL_W*unit,colX=stripX-10*unit-TW;let cy=16*unit;
     if(sh.kind==='planta'){
       cy+=drawSheetIndex(g,colX,cy,TW,unit)+4*unit;
-      cy+=drawFoundationTable(g,colX,cy,TW,unit)+4*unit;
+      const onlyPw=panelCfg().conc&&panelCfg().onlyPanel;// V307 — só a parede: sem quadro de fundações/quantitativos (projeto próprio); aço total na tabela de aço
+      if(!onlyPw)cy+=drawFoundationTable(g,colX,cy,TW,unit)+4*unit;
       const all=[...steelBySheet.values()].flat();
-      if(all.length){drawSteelSummary(g,colX,cy,TW,all,unit,steelRegistryFallback?'RESUMO GERAL DE AÇO · CONFERIR':'RESUMO GERAL DE AÇO');cy+=steelSummaryHeight(all,unit)+4*unit}
-      cy+=drawQuantTable(g,colX,cy,TW,unit)+4*unit;
+      if(all.length&&!onlyPw){drawSteelSummary(g,colX,cy,TW,all,unit,steelRegistryFallback?'RESUMO GERAL DE AÇO · CONFERIR':'RESUMO GERAL DE AÇO');cy+=steelSummaryHeight(all,unit)+4*unit}
+      if(!onlyPw)cy+=drawQuantTable(g,colX,cy,TW,unit)+4*unit;
       if(typeof projectRevisions!=='undefined'&&projectRevisions.length)cy+=drawRevTable(g,colX,cy,TW,unit);
       // Folha da locação com outros desenhos (ex.: estacas e blocos): relação de aço da própria folha.
       if(rows.length)drawSteelTable(sheetTblG(g,sh),colX,cy,TW,rows,unit,steelRegistryFallback?'RELAÇÃO DE AÇO · CONFERIR':'RELAÇÃO DE AÇO',d.h-cy-14*unit-(sh.tblDy||0));

@@ -56,7 +56,7 @@
           "wallColY": "25",
           "wallHeight": "288",
           "wallSlope": "0",
-          "wallSoil": "left",
+          "wallSoil": "right",
           "wallSoilLevel": "",
           "wallFrontLevel": "",
           "wallNum": "4",
@@ -117,7 +117,7 @@
           "wallColY": "25",
           "wallHeight": "288",
           "wallSlope": "0",
-          "wallSoil": "left",
+          "wallSoil": "right",
           "wallSoilLevel": "",
           "wallFrontLevel": "",
           "wallNum": "2",
@@ -198,7 +198,7 @@
           "wallColY": "20",
           "wallHeight": "288",
           "wallSlope": "0",
-          "wallSoil": "left",
+          "wallSoil": "right",
           "wallSoilLevel": "",
           "wallFrontLevel": "",
           "wallNum": "3",
@@ -267,7 +267,7 @@
           "wallColY": "20",
           "wallHeight": "288",
           "wallSlope": "0",
-          "wallSoil": "left",
+          "wallSoil": "right",
           "wallSoilLevel": "",
           "wallFrontLevel": "",
           "wallNum": "1",
@@ -350,7 +350,7 @@
       "wallColY": "25",
       "wallHeight": "288",
       "wallSlope": "0",
-      "wallSoil": "left",
+      "wallSoil": "right",
       "wallSoilLevel": "",
       "wallFrontLevel": "",
       "wallNum": "4",
@@ -366,8 +366,8 @@
     "y": 1075.2087322235107
   },
   "wallOffset": {
-    "x": 241.9071838378906,
-    "y": 280.3507598876953
+    "x": 1852.303759765625,
+    "y": 575.4227337646485
   },
   "wallOrtho": false,
   "detailsPlaced": true,
@@ -626,7 +626,7 @@
   "planRefs": [],
   "sheetNumbering": {
     "start": 1,
-    "total": 4
+    "total": 5
   },
   "beamArms": {
     "N1": {
@@ -771,9 +771,11 @@
   "projectRevisions": [],
   "beamCompact": [],
   "detailSheetK": {
+    "PLANTA": 0.5,
     "EL1": 0.6666666666666666,
     "EL2": 0.6666666666666666,
     "EL3": 0.6666666666666666,
+    "DC1": 2,
     "EL4": 0.6666666666666666,
     "CT1": 5
   },
@@ -811,24 +813,28 @@
   },
   "extraDetailOffsets": {
     "EL1": {
-      "x": 101.40000012715657,
-      "y": 112.6918150583903
+      "x": 3681.3000001271566,
+      "y": 110.15073521931966
     },
     "EL2": {
-      "x": 101.40000012715657,
-      "y": 845.6075539906819
+      "x": 3681.3000001271566,
+      "y": 834.9037137349447
     },
     "EL3": {
-      "x": 3681.3000001271566,
-      "y": 112.6918150583903
+      "x": 7261.200000127156,
+      "y": 110.15073521931966
     },
     "EL4": {
-      "x": 7261.200000127156,
-      "y": 323.2918150583903
+      "x": 10841.100000127159,
+      "y": 320.7507352193196
     },
     "CT1": {
-      "x": 10848.900000000001,
-      "y": 58.09181650876999
+      "x": 14428.800000000001,
+      "y": 55.55073847770691
+    },
+    "DC1": {
+      "x": 7269,
+      "y": 834.9037134170533
     }
   },
   "detailScale": {
@@ -836,7 +842,9 @@
     "EL1": 75,
     "EL2": 75,
     "EL3": 75,
-    "EL4": 75
+    "EL4": 75,
+    "DC1": 25,
+    "PLANTA": 100
   },
   "block": {
     "blockEnabled": true,
@@ -889,11 +897,11 @@
         "x": 0,
         "y": 0,
         "done": false,
-        "kind": "elevacoes",
+        "kind": "planta",
         "kinds": [
-          "elevacoes"
+          "planta"
         ],
-        "title": "ELEVAÇÕES DOS ARRIMOS",
+        "title": "PLANTA DE LOCAÇÃO DOS ARRIMOS",
         "mixed": false
       },
       {
@@ -921,10 +929,11 @@
         "done": false,
         "kind": "elevacoes",
         "kinds": [
-          "elevacoes"
+          "elevacoes",
+          "canto"
         ],
-        "title": "ELEVAÇÕES DOS ARRIMOS",
-        "mixed": false
+        "title": "ELEVAÇÕES DOS ARRIMOS · DETALHE 1 — REFORÇO DE CANTO",
+        "mixed": true
       },
       {
         "id": 4,
@@ -932,6 +941,21 @@
         "orientation": "landscape",
         "scale": 50,
         "x": 10739.7,
+        "y": 0,
+        "done": false,
+        "kind": "elevacoes",
+        "kinds": [
+          "elevacoes"
+        ],
+        "title": "ELEVAÇÕES DOS ARRIMOS",
+        "mixed": false
+      },
+      {
+        "id": 5,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 14319.6,
         "y": 0,
         "done": false,
         "kind": "telas",
@@ -943,6 +967,6 @@
       }
     ],
     "active": 1,
-    "next": 5
+    "next": 6
   }
 }
