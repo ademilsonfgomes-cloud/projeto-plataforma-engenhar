@@ -626,7 +626,7 @@
   "planRefs": [],
   "sheetNumbering": {
     "start": 1,
-    "total": 3
+    "total": 4
   },
   "beamArms": {
     "N1": {
@@ -771,10 +771,10 @@
   "projectRevisions": [],
   "beamCompact": [],
   "detailSheetK": {
-    "EL1": 0.5,
-    "EL2": 0.5,
-    "EL3": 0.5,
-    "EL4": 0.5,
+    "EL1": 0.6666666666666666,
+    "EL2": 0.6666666666666666,
+    "EL3": 0.6666666666666666,
+    "EL4": 0.6666666666666666,
     "CT1": 5
   },
   "foundationBaseModels": {
@@ -811,32 +811,32 @@
   },
   "extraDetailOffsets": {
     "EL1": {
-      "x": 101.4000002861023,
-      "y": 57.900000953674315
+      "x": 101.40000012715657,
+      "y": 112.6918150583903
     },
     "EL2": {
-      "x": 101.4000002861023,
-      "y": 722.8574472427368
+      "x": 101.40000012715657,
+      "y": 845.6075539906819
     },
     "EL3": {
-      "x": 101.4000002861023,
-      "y": 1387.8148935317993
+      "x": 3681.3000001271566,
+      "y": 112.6918150583903
     },
     "EL4": {
-      "x": 3681.300000286102,
-      "y": 112.50000095367432
+      "x": 7261.200000127156,
+      "y": 323.2918150583903
     },
     "CT1": {
-      "x": 7269,
-      "y": 57.900003695487975
+      "x": 10848.900000000001,
+      "y": 58.09181650876999
     }
   },
   "detailScale": {
     "CT1": 10,
-    "EL1": 100,
-    "EL2": 100,
-    "EL3": 100,
-    "EL4": 100
+    "EL1": 75,
+    "EL2": 75,
+    "EL3": 75,
+    "EL4": 75
   },
   "block": {
     "blockEnabled": true,
@@ -919,15 +919,30 @@
         "x": 7159.8,
         "y": 0,
         "done": false,
+        "kind": "elevacoes",
+        "kinds": [
+          "elevacoes"
+        ],
+        "title": "ELEVAÇÕES DOS ARRIMOS",
+        "mixed": false
+      },
+      {
+        "id": 4,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 10739.7,
+        "y": 0,
+        "done": false,
         "kind": "telas",
         "kinds": [
           "telas"
         ],
-        "title": "DETALHES DA PAREDE DE CONCRETO — TELAS",
+        "title": "PAREDE DE CONCRETO MACIÇO — DOBRAMENTO, VOLUMES E TELAS",
         "mixed": false
       }
     ],
     "active": 1,
-    "next": 4
+    "next": 5
   }
 }
