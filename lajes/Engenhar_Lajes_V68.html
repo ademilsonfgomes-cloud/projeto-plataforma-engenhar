@@ -664,6 +664,8 @@ function model(text){const {E,schema,ms}=parse(text),A=new Map();
     if(e.t==='IFCRECTANGLEPROFILEDEF'||e.t==='IFCRECTANGLEHOLLOWPROFILEDEF'){const P=ax(R(e.a[2])),X=e.a[3],Y=e.a[4];return {rect:[X,Y],pts:[[-X/2,-Y/2],[X/2,-Y/2],[X/2,Y/2],[-X/2,Y/2]].map(v=>at(P,v))};}
     if(e.t==='IFCARBITRARYCLOSEDPROFILEDEF'||e.t==='IFCARBITRARYPROFILEDEFWITHVOIDS'){const c=R(e.a[2]);if(c&&c.t==='IFCPOLYLINE')return {pts:c.a[0].map(r=>{const p=R(r).a[0];return [p[0],p[1],0];})};
       if(c&&c.t==='IFCINDEXEDPOLYCURVE'){const L=R(c.a[0]).a[0];return {pts:L.map(p=>[p[0],p[1],0])};}return null;}
+    if(e.t==='IFCISHAPEPROFILEDEF'||e.t==='IFCASYMMETRICISHAPEPROFILEDEF'){const P=ax(R(e.a[2])),X=e.a[3],Y=e.a[4];return {rect:[X,Y],pts:[[-X/2,-Y/2],[X/2,-Y/2],[X/2,Y/2],[-X/2,Y/2]].map(v=>at(P,v))};}
+    if(/^IFC(U|C|L|T|Z)SHAPEPROFILEDEF$/.test(e.t)){const P=ax(R(e.a[2])),Y=e.a[3],X=e.t==='IFCTSHAPEPROFILEDEF'?e.a[4]:e.a[4]||e.a[3];return {rect:[X,Y],pts:[[-X/2,-Y/2],[X/2,-Y/2],[X/2,Y/2],[-X/2,Y/2]].map(v=>at(P,v))};}
     if(e.t==='IFCCIRCLEPROFILEDEF'){const P=ax(R(e.a[2])),r=e.a[3],pts=[];for(let k=0;k<16;k++){const t=k/16*2*Math.PI;pts.push(at(P,[r*Math.cos(t),r*Math.sin(t)]));}return {pts,circ:r};}
     return null;}
   // sólidos extrudados do corpo do produto (em coordenadas globais)
@@ -1498,7 +1500,10 @@ let MODEL=null,IFCM=null,VB={x:0,y:0,w:800,h:550},KT=1,STOREY=-1;const CFGS={},D
 function setVB(b){const pad=60*Math.max(1,(b.x1-b.x0)/1400),w=b.x1-b.x0+2*pad,h=b.y1-b.y0+2*pad,ar=800/550;let W=w,H=h;if(W/H>ar)H=W/ar;else W=H*ar;
   VB={x:(b.x0+b.x1)/2-W/2,y:(b.y0+b.y1)/2-H/2,w:W,h:H};KT=Math.min(2.2,Math.max(1,W/800*.62));scene.style.setProperty('--k',KT.toFixed(3));}
 const projName=()=>MODEL?`${MODEL.file} · ${MODEL.storey}`:'Residência — 4 lajes (modelo didático)';
-const FCFGS={};function saveCfg(){if(window.__NOSAVE)return;const key=MODEL?MODEL.file+'|'+MODEL.storey:'demo';CFGS[key]=Object.fromEntries(rooms.map(r=>[r.id,{...cfg[r.id]}]));if(MODEL&&MODEL.flatCfg)FCFGS[key]=MODEL.flatCfg;}
+const FCFGS={};function roomSig(r){return r.name+'@'+[r.x,r.y,r.w,r.h].map(v=>Math.round(v/(typeof SCALE!=='undefined'?SCALE:1)*10)).join(',');}
+function svFor(sv,list){if(!sv)return null;const V=Object.values(sv);if(V.some(c=>c&&c._sig)){const M=new Map(V.filter(c=>c&&c._sig).map(c=>[c._sig,c]));return Object.fromEntries(list.map(r=>[r.id,M.get(roomSig(r))]).filter(e=>e[1]));}
+ return Object.keys(sv).length===list.length&&list.every(r=>sv[r.id])?sv:null;}
+function saveCfg(){if(window.__NOSAVE)return;const key=MODEL?MODEL.file+'|'+MODEL.storey:'demo';CFGS[key]=Object.fromEntries(rooms.map(r=>[r.id,{...cfg[r.id],_sig:roomSig(r)}]));if(MODEL&&MODEL.flatCfg)FCFGS[key]=MODEL.flatCfg;}
 function useRooms(list,cfgs){Object.keys(cfg).forEach(k=>delete cfg[k]);rooms.length=0;list.forEach(r=>rooms.push(r));rooms.forEach(r=>cfg[r.id]=cfgs[r.id]);}
 function restoreDemo(){if(MODEL)saveCfg();MODEL=null;const sv=CFGS.demo;useRooms(DEMO_ROOMS.map(r=>({...r})),Object.fromEntries(DEMO_ROOMS.map(r=>[r.id,sv&&sv[r.id]?sv[r.id]:blank()])));
   VB={x:0,y:0,w:800,h:550};KT=1;scene.style.setProperty('--k','1');if($('bw').dataset.demo){$('bw').value=$('bw').dataset.demo;delete $('bw').dataset.demo;}}
@@ -1516,7 +1521,7 @@ function loadStorey(i,fresh){if(!IFCM)return;saveCfg();
   MODEL={kind:'ifc',file:IFCM.file,storey:decIfc(st.name),elev:st.elev,warn:F.warn,bw:F.bw,schema:IFCM.schema,
     beams:F.beams.map(q=>({...q,x1:tx(q.x1),y1:ty(q.y1),x2:tx(q.x2),y2:ty(q.y2),bu:q.b*S})),cols:F.cols.map(c=>({...c,poly:c.poly.map(p=>[tx(p[0]),ty(p[1])])})),
     bu:{x0:40,y0:40,x1:tx(b.x1),y1:ty(b.y1)},flatsM:F.flats||[],T0:{x0:b.x0,y0:b.y0}};if(!fresh&&FCFGS[MODEL.file+'|'+MODEL.storey])MODEL.flatCfg=FCFGS[MODEL.file+'|'+MODEL.storey];
-  const key=MODEL.file+'|'+MODEL.storey,sv=!fresh&&CFGS[key],G=+$('ifcG').value||0,Q=$('ifcQ').value===''?1.5:+$('ifcQ').value;
+  const key=MODEL.file+'|'+MODEL.storey,sv=!fresh&&svFor(CFGS[key],list),G=+$('ifcG').value||0,Q=$('ifcQ').value===''?1.5:+$('ifcQ').value;
   useRooms(list,Object.fromEntries(list.map(r=>[r.id,sv&&sv[r.id]?sv[r.id]:{type:r.skip?'Fora do cálculo':r.bal?'Balanço':r.kind==='Nervurada'?'Nervurada':'Maciça',h:String(r.hcm),g:String(G),q:String(Q),uso:$('ifcUso')?$('ifcUso').value:'res',pl:'2',truss:'TR8',direction:'X',...(r.nerv?{na:String(r.nerv.na),nbw:String(r.nerv.nbw),nhn:String(r.nerv.nhn),nhf:String(r.nerv.nhf),forma:r.nerv.forma||''}:{})}])));
   if(!$('bw').dataset.demo)$('bw').dataset.demo=$('bw').value;$('bw').value=F.bw;
   selected=null;last=null;setVB(MODEL.bu);fit();draw();props();$('memorial').hidden=true;
