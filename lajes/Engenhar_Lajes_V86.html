@@ -457,20 +457,30 @@ function arrApply(R,pos,dists,bw,cv){const O=ovrMap(),kg=o=>{o.kg=o.n*o.len*(KG[
 // corte sem campo de momentos (cálculo plástico): parábola; M = ½·M+ a 0,146·L do apoio simples e 0,296·L do engastado; desconta a_l e a ancoragem
 function cutFB(p,dir,b,L){const X=dir==='X',ed=X?[0,1]:[2,3],dcm=X?p.L.dX:p.L.dY,al=1.5*(dcm||8)/100,lb=lbBasic(b.d),lbn=Math.max(0.3*lb,10*b.d,100,lb*0.5)/1000;
  const c=ed.map(e=>Math.max(0,Math.floor(((p.bc[e]==='C'?0.296:0.146)*L-al-lbn)*20+1e-6)/20)),cc=Math.min(c[0],c[1]);if(cc<=0.05)return null;return {c0:c[0],c1:c[1],c:cc,len:L-cc+(C().bw/200-N(C().c)/100)};}
-// detalhe típico dos arranjos (prancha), em mm de papel × escala
-function arrDetail(d,X,Y,e,isPos){const ts=d.ts,LY=isPos?'ARMADURA':'ARMNEG',x=v=>X+v*e,y=v=>Y-v*e;
+// detalhe típico dos arranjos usados, com as posições reais (mm de papel × escala)
+function arrDetail(d,X,Y,e,isPos,list){const ts=d.ts,LY=isPos?'ARMADURA':'ARMNEG',x=v=>X+v*e,y=v=>Y-v*e,cm=v=>Math.round(v*100),bw=N(C().bw)/100,f1=v=>String(Number(v).toFixed(1)).replace('.',',');
+ const G=[],seen=new Set(),lab=o=>`${o.pos} ø${f1(o.d)} c/${o.s} C=${cm(o.len)}`;
+ for(const o of list){let g=null;
+  if(o.altL&&!o.altS){const S=list.find(q=>q.altOf===o);if(!S)continue;g={o,S,t:o.inter?'INTERCALADO':'ALTERNADO',w:o.where||(o.slab+' '+o.dir)};}
+  else if(isPos&&o.kind==='pos'&&o.cut&&!o.altS)g={o,t:'INTERCALADO',w:o.slab+' '+o.dir};
+  if(!g)continue;const key=[g.t,lab(o),g.S?lab(g.S):''].join('|');if(seen.has(key))continue;seen.add(key);G.push(g);}
+ if(!G.length)return;
  d.T(x(0),y(0),'DETALHE TÍPICO — ARRANJO DAS BARRAS '+(isPos?'(POSITIVOS)':'(NEGATIVOS)'),'TEXTO',{h:ts*1.1,b:true});
- const A=[['SIMPLES (RETO)','todas inteiras'],['INTERCALADO','um p/ cada lado, mesmo tamanho'],['ALTERNADO','uma longa, uma curta']];
- A.forEach(([t,s],k)=>{const ox=k*41,top=6,nb=5,sp=3.2,H=nb*sp+2;
-  if(isPos){d.R(x(ox),y(top+H),1.6*e,H*e,'FORMA');d.R(x(ox+32.4),y(top+H),1.6*e,H*e,'FORMA');}
-  else{d.R(x(ox+16.2),y(top+H),1.6*e,H*e,'FORMA');}
-  for(let i=0;i<nb;i++){const yy=top+1.6+i*sp,ev=i%2===0;let a,b;
-   if(isPos){a=.8;b=33.2;if(k===1){if(ev)b=27;else a=7;}if(k===2&&!ev){a=7;b=27;}}
-   else{a=2;b=32;if(k===1){if(ev)b=26;else a=8;}if(k===2&&!ev){a=8;b=26;}}
-   d.L(x(ox+a),y(yy),x(ox+b),y(yy),LY);if(!isPos){d.L(x(ox+a),y(yy),x(ox+a),y(yy+1),LY);d.L(x(ox+b),y(yy),x(ox+b),y(yy+1),LY);}}
-  d.T(x(ox+17),y(top+H+4),t,'TEXTO',{h:ts*.9,an:'middle',b:true});d.T(x(ox+17),y(top+H+7.5),s,'ANOT',{h:ts*.75,an:'middle'});});
- d.T(x(0),y(38),isPos?'Intercalado: barras com uma ponta em cada apoio, alternando o lado. Alternado: uma barra inteira e uma curta, centrada no vão.':'Intercalado: barras do mesmo tamanho, cada uma mais longa para um lado da viga. Alternado: uma longa e uma curta, centradas na viga.','ANOT',{h:ts*.75});
- d.T(x(0),y(41.5),'Espaçamento indicado (c/) é entre barras do mesmo tipo; o conjunto fica com a metade.','ANOT',{h:ts*.75});}
+ const CW=46,CH=31,NC=3;
+ G.slice(0,12).forEach((g,k)=>{const ox=(k%NC)*CW,top=6+Math.floor(k/NC)*CH,nb=4,sp=3.2,H=nb*sp+1.6,{o,S}=g;const rows=[];
+  d.T(x(ox),y(top),(g.t+' · '+g.w).slice(0,34),'TEXTO',{h:ts*.85,b:true});const t0=top+2.5;
+  if(!isPos){const E=[o,S],L1=Math.max(...E.map(b=>b.e1)),L2=Math.max(...E.map(b=>b.e2)),k2=36/(L1+L2+bw),c=ox+1+L1*k2,hb=Math.max(.5,bw*k2/2);
+   d.R(x(c-hb),y(t0+H),2*hb*e,H*e,'FORMA');
+   for(let i=0;i<nb;i++){const b=i%2?S:o,yy=t0+1+i*sp,a=c-hb-b.e1*k2,z=c+hb+b.e2*k2;d.L(x(a),y(yy),x(z),y(yy),LY);d.L(x(a),y(yy),x(a),y(yy+1),LY);d.L(x(z),y(yy),x(z),y(yy+1),LY);}
+   rows.push(`${lab(o)} (${cm(o.e1)} + ${cm(o.e2)})`,`${lab(S)} (${cm(S.e1)} + ${cm(S.e2)})`);}
+  else{const r=o.room,L=(o.dir==='X'?r.w:r.h)/SCALE,k2=36/L,s0=ox+1,s1=ox+1+L*k2;d.R(x(s0-.8),y(t0+H),1.6*e,H*e,'FORMA');d.R(x(s1-.8),y(t0+H),1.6*e,H*e,'FORMA');
+   for(let i=0;i<nb;i++){const yy=t0+1+i*sp;let a=s0,z=s1;
+    if(S){if(i%2){a=s0+S.sc[0]*k2;z=s1-S.sc[1]*k2;}}else{const c=o.cut.c*k2;if(i%2)a=s0+c;else z=s1-c;}d.L(x(a),y(yy),x(z),y(yy),LY);}
+   if(S)rows.push(lab(o)+' (inteira)',`${lab(S)} (corte ${cm(S.sc[0])} + ${cm(S.sc[1])})`);else rows.push(`${lab(o)} (uma ponta em cada apoio)`,`corte de ${cm(o.cut.c)} na outra ponta`);}
+  rows.forEach((s,i)=>d.T(x(ox),y(t0+H+3.5+i*3.2),s,'ANOT',{h:ts*.75}));});
+ const yb=6+Math.ceil(Math.min(G.length,12)/NC)*CH;
+ d.T(x(0),y(yb),isPos?'Intercalado: barras com uma ponta em cada apoio, alternando o lado. Alternado: uma barra inteira e uma curta no meio do vão.':'Intercalado: barras do mesmo tamanho, cada uma mais longa para um lado da viga. Alternado: uma longa e uma curta, centradas na viga.','ANOT',{h:ts*.75});
+ d.T(x(0),y(yb+3.5),'Espaçamento (c/) entre barras da mesma posição; o conjunto fica com a metade. Medidas em cm a partir da face da viga.','ANOT',{h:ts*.75});}
 function ARRH(rows,O){const a=rows.find(o=>o.okey===window.SELK&&o.arrK)||rows.find(o=>o.arrK);if(!a)return '';const k='arr:'+a.arrK,cur=(O[k]&&O[k].arr)||'',auto={reto:'simples',inter:'intercalado',alt:'alternado'}[a.arrAuto]||'';
  return `<div class="pmR"><i>arranjo</i><select id="pmArr" style="width:180px"><option value=""${!cur?' selected':''}>automático (${auto})</option><option value="reto"${cur==='reto'?' selected':''}>simples (reto)</option><option value="inter"${cur==='inter'?' selected':''}>intercalado</option><option value="alt"${cur==='alt'?' selected':''}>alternado</option></select>${rows.some(o=>o.arrErr)?'<i style="color:#d1242f;font-size:10px" title="vão curto ou poucas barras">não cabe</i>':''}</div>`;}
 function altNeg(pos,dists){const kgf=o=>{o.kg=o.n*o.len*(KG[o.d]||0.006165*o.d*o.d);return o;};
@@ -1867,7 +1877,7 @@ window.__drawLaje=id=>drawLaje(id);function drawLaje(id){if(!hasCalc())return nu
   for(let i=0;i<NC;i++){const Xi=X0+i*(tw+10)*e,n0=d.e.length,sfx=NC>1?` (${i+1}/${NC})`:'';
     ENG_PLOT.table(scaledDr(d,Xi,Y0,e),0,0,tw,nmT+sfx,[['AÇO',.13],['N',.1,'end'],['ø (mm)',.16,'end'],['QUANT',.17,'end'],['C.UNIT (cm)',.22,'end'],['C.TOTAL (cm)',.22,'end']],RW.slice(i*PER,(i+1)*PER),i===NC-1?`PESO TOTAL + 10%: ${nf0.format(kg)} kg`:'continua →');
     const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const bq=q.bbox();ZT.push({name:nmT+sfx,x0:Xi-1,y0:bq.y0,x1:bq.x1,y1:Y0+1});}
-  if(list.some(o=>o.cut||o.altS||o.altL||o.inter)){const n0=d.e.length,lz=ZT[ZT.length-1],Yd=(lz?lz.y0:Y0)-14*e;arrDetail(d,X0,Yd,e,V.view==='pos');const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const b=q.bbox();ZT.push({name:'DETALHE TÍPICO · ARRANJO DAS BARRAS',x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1});}
+  if(list.some(o=>o.cut||o.altS||o.altL||o.inter)){const n0=d.e.length,lz=ZT[ZT.length-1],Yd=(lz?lz.y0:Y0)-14*e;arrDetail(d,X0,Yd,e,V.view==='pos',list);const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const b=q.bbox();ZT.push({name:'DETALHE TÍPICO · ARRANJO DAS BARRAS',x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1});}
   const bt=d.bbox();
   d.z=[{name:V.title,x0:bd.x0,y0:bd.y0,x1:bd.x1,y1:bd.y1},...ZT];
   return d;}
