@@ -530,7 +530,7 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
  <div id="pjLista" style="max-height:55vh;overflow:auto"></div>
 </dialog>
 <div class="wrap">
-<aside><nav><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><div class="sbt" style="padding-top:8px;border-top:1px solid var(--bd);margin-top:4px">OBRA, NÍVEL POR NÍVEL</div><button class="tool" data-tab="cargas" title="Fundação: cargas, locação, estacas/blocos, esperas de pilar e baldrame"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 9h18 M3 14h18 M9 4v16 M15 4v16"/></svg><span>Fundação</span><b class="okt" id="sbFundOk"></b></button><div id="sbPavs"></div><button class="sbAdd" id="sbAddPav" title="Cria o próximo pavimento (você dá o nome)">＋ Pavimento</button><div class="sbt" style="padding-top:8px">ENTREGA</div><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas</span></button></nav>
+<aside><nav><button class="tool" data-tab="arquivos" title="Os DWG/DXF recebidos, guardados neste computador"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z M7 13h10 M7 16h6"/></svg><span>Arquivos em trabalho</span></button><button class="tool" data-tab="projeto" title="Dados do projeto e do carimbo"><svg viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z M8 11h8 M8 15h8"/></svg><span>Projeto e carimbo</span></button><div class="sbt" style="padding-top:8px;border-top:1px solid var(--bd);margin-top:4px">OBRA, NÍVEL POR NÍVEL</div><div id="sbPavs"></div><button class="sbAdd" id="sbAddPav" title="Cria o próximo pavimento (você dá o nome)">＋ Pavimento</button><div class="sbt" style="padding-top:8px">ENTREGA</div><button class="tool" data-tab="obra" title="Todas as pranchas, na ordem do projeto"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Pranchas</span></button></nav>
 <div id="sbArq"><div class="sbt">PASTA DA OBRA</div><div id="pastaLista"></div></div></aside>
 <main>
 <div id="fluxoBar" class="panel" hidden style="margin:0 0 12px;border-color:#397a7c;background:#16333a;position:sticky;top:48px;z-index:4">
@@ -538,8 +538,15 @@ window.addEventListener('unhandledrejection', e => { const d = document.getEleme
   <button class="b" id="fxPdf" title="Só as folhas deste arquivo, em PDF">PDF deste arquivo</button><button class="b" id="fxDxf" title="Só as folhas deste arquivo, em DXF (um arquivo por folha)">DXF deste arquivo</button><button class="b pri" id="fxOk">✓ Marcar como conferido</button><button class="b" id="fxProx">Próximo arquivo ›</button><button class="b" id="fxVolta">Voltar aos arquivos</button></div></div>
 
 <section id="vazio"><p class="mut" style="margin:40px 8px;font-size:14px">Clique num item da lateral para abrir. Clique de novo no mesmo item para fechar.</p></section>
+<section id="fundTop">
+ <div class="panel"><div class="bar" style="flex-wrap:wrap"><b style="font-size:16px">Fundação</b><span class="mut">cargas, locação, estacas/blocos, esperas de pilar e baldrame</span><span style="flex:1"></span>
+   <label class="b" title="DWG/DXF de locação, estacas, blocos, baldrame, pilares…">Soltar desenhos da fundação<input type="file" id="fdFiles" accept=".dwg,.dxf" multiple hidden></label>
+   <button class="b" id="fdOk">OK, organizado</button></div>
+  <div class="bar" id="fdEls" style="margin-top:10px"></div>
+  <div class="mut" id="fdMsg" style="margin-top:6px"></div></div>
+</section>
+<section id="fundBody"></section>
 <section id="cargas" class="on">
- <div id="fundExtra"></div>
  <div id="res"></div>
 </section>
 
@@ -3944,7 +3951,8 @@ function iniciaProjetos() {
 }
 // ======================================================================= obra nível por nível: Fundação, pavimentos (Pilar, Viga, Laje, Escada, Arrimo) e Pranchas
 const ELEM_PAV = [['PILAR', 'Pilar', ['PILARES']], ['VIGA', 'Viga', ['FORMA', 'VIGAS']], ['LAJE', 'Laje', ['LAJE']], ['ESCADA', 'Escada', ['ESCADA']], ['ARRIMO', 'Arrimo', ['ARRIMO']]];
-const TIPOS_FUND = ['LOCACAO', 'ESTACAS', 'BLOCOS', 'BALDRAME', 'LAJE_PISO'];
+const ELEM_FUND = [['CARGAS', 'Cargas', []], ['LOCACAO', 'Locação', ['LOCACAO']], ['ESTACAS', 'Estacas / blocos', ['ESTACAS', 'BLOCOS']], ['ESPERAS', 'Esperas', []], ['BALDRAME', 'Baldrame', ['BALDRAME', 'LAJE_PISO']]];
+let FUNDSEL = 'CARGAS';
 const pavs = () => (ST.projeto.pavs = ST.projeto.pavs || []);
 const okN = () => (ST.projeto.okNivel = ST.projeto.okNivel || {});
 const pavsOrd = () => [...pavs()].sort((a, b) => (a.cota ?? 1e9) - (b.cota ?? 1e9) || a.ordem - b.ordem);
@@ -3954,7 +3962,8 @@ let ATUAL = 'cargas', PAVSEL = {id: null, el: 'PILAR'}; const SELPIL = {};
 const ehPisoFund = (ps, k) => k === 0 && ps.length >= 2 && (ps[0].nivel < -0.05 || /^f\d|funda|fundo/i.test(normTxt(ps[0].nome)));
 // grupos de pilares de todos os desenhos de pilares da obra (forcar = ler agora os que ainda não foram lidos)
 function pilaresObra(forcar = true) {
-  return OBRA.itens.filter(i => i.tipo === 'PILARES' && !i.virtual && i._info).flatMap(it => {
+  let its; try { its = OBRA.itens; } catch { return []; }      // na abertura a obra ainda não existe
+  return its.filter(i => i.tipo === 'PILARES' && !i.virtual && i._info).flatMap(it => {
     if (forcar && it._paineis === undefined) try { paineisDaFolha(it); } catch (e) { console.warn('pilares', e); }
     return (it._gruposPil || []).map(g => ({g, it, ps: [...g.pisos].sort((a, b) => a.nivel - b.nivel)}));
   });
@@ -3967,11 +3976,11 @@ function casaPav(L, pav) {
 function lancesDoPav(pav, L = pilaresObra()) {
   const casa = casaPav(L, pav), out = [];
   for (const o of L) { const k = o.ps.findIndex(casa); if (k < 1 || ehPisoFund(o.ps, k - 1)) continue;
-    const sg = subLance(o.g, k - 1); if (sg) out.push({...o, sg, de: o.ps[k - 1], ate: o.ps[k]}); }
+    const sg = subLance(o.g, k - 1); if (sg) out.push({...o, sg, de: o.ps[k - 1], ate: o.ps[k], n: k}); }
   return out;
 }
 function esperasObra(L = pilaresObra()) {
-  return L.filter(o => ehPisoFund(o.ps, 0)).map(o => ({...o, sg: subLance(o.g, 0), de: o.ps[0], ate: o.ps[1]})).filter(o => o.sg);
+  return L.filter(o => ehPisoFund(o.ps, 0)).map(o => ({...o, sg: subLance(o.g, 0), de: o.ps[0], ate: o.ps[1], n: 1, esp: true})).filter(o => o.sg);
 }
 // pisos dos pilares que ainda não viraram pavimento (para criar de uma vez)
 function pisosSemPav(L = pilaresObra(false)) {
@@ -4016,7 +4025,7 @@ function htmlPilares(lista, ctx, titulo, vazio) {
   const nP = o => Math.min(...o.g.nomes.map(n => +(n.match(/\d+/) || [1e9])[0]));
   lista = [...lista].sort((a, b) => nP(a) - nP(b));
   const i = Math.min(SELPIL[ctx] || 0, lista.length - 1), o = lista[i], sg = o.sg, fd = d => fmtN(d, d % 1 ? 1 : 0);
-  const trs = sg._trasp || [], tit = `Lance ${o.de.nome} a ${o.ate.nome}`;
+  const trs = sg._trasp || [], tit = `Lance ${o.n}${o.esp ? ' (esperas)' : ''}`;
   let prev = '', aco = '';
   try { prev = svgPainel(painelPilar({...sg, _titLance: tit})); } catch (e) { prev = `<p style="color:#b00">Não foi possível desenhar: ${esc(e.message)}</p>`; }
   try { aco = svgPainel(paineisAco(lista.map(x => x.sg), {total: true, sufixo: ' - ESTE NÍVEL'})[0]); } catch (e) { aco = ''; }
@@ -4026,7 +4035,7 @@ function htmlPilares(lista, ctx, titulo, vazio) {
    <div class="panel pvLst" style="margin:0"><b>${esc(titulo)}</b><div class="mut" style="font-size:11.5px;margin:2px 0 6px">${lista.length} grupo(s)</div>
     ${lista.map((x, k) => { const tr = x.sg._trasp || [], ruim = tr.some(t => !t.ok);
       return `<button data-pil="${k}" class="${k === i ? 'on' : ''}"><span>${esc(x.g.nomes.join('='))}</span><small style="${ruim ? 'color:var(--warn)' : ''}">${ruim ? 'traspasse!' : x.g.secao ? x.g.secao.join('x') : ''}</small></button>`; }).join('')}</div>
-   <div class="panel" style="margin:0"><div class="pvPrev">${prev}</div><div class="mut" style="font-size:11.5px;margin-top:6px">Prévia do pilar, igual sai na prancha.</div></div>
+   <div class="panel" style="margin:0"><div class="pvPrev">${prev}</div><div class="mut" style="font-size:11.5px;margin-top:6px">Lance ${esc(o.de.nome)} a ${esc(o.ate.nome)} · prévia do pilar, igual sai na prancha.</div></div>
    <div class="panel pvDir" style="margin:0">
     <b>Barras longitudinais</b><table class="pvTab"><tr><th>Pos</th><th>Qtd</th><th>Bitola</th><th>Comp. (cm)</th><th></th></tr>${longs || '<tr><td colspan="5">—</td></tr>'}</table>
     <b>Estribos</b><table class="pvTab"><tr><th>Pos</th><th>Bitola</th><th>Espaç.</th><th>Qtd</th><th>Comp.</th></tr>${ests || '<tr><td colspan="5">—</td></tr>'}</table>
@@ -4057,27 +4066,25 @@ function renderPav() {
   $('#pvBody').innerHTML = html;
 }
 function renderFund() {
-  const box = $('#fundExtra'); if (!box) return;
-  const L = pilaresObra(), esp = esperasObra(L), its = OBRA.itens.filter(it => TIPOS_FUND.includes(it.tipo) || (it.tipo === 'ARRIMO' && !it._pav));
-  const ok = !!okN().FUND;
-  box.innerHTML = `<div class="panel"><div class="bar" style="flex-wrap:wrap"><b style="font-size:16px">Fundação</b><span class="mut">mapa de cargas, locação, estacas/blocos, esperas de pilar e baldrame</span><span style="flex:1"></span>
-    <label class="b">Soltar desenhos da fundação<input type="file" id="fdFiles" accept=".dwg,.dxf" multiple hidden></label>
-    <button class="b ${ok ? 'okb' : ''}" id="fdOk">${ok ? '✓ Organizado <span class="mut" style="font-size:11px">(clique para reabrir)</span>' : 'OK, organizado'}</button></div>
-    <div class="mut" id="fdMsg" style="margin-top:4px"></div>
-    <details ${esp.length ? 'open' : ''} style="margin-top:8px"><summary style="cursor:pointer"><b>Esperas de pilar</b> <span class="mut">(${esp.length} grupo(s))</span></summary><div style="margin-top:8px">${htmlPilares(esp, 'fund', 'Esperas (lance da fundação)', 'Nenhum desenho de pilares na obra ainda.')}</div></details>
-    <details style="margin-top:8px"><summary style="cursor:pointer"><b>Desenhos da fundação</b> <span class="mut">(${its.length})</span></summary><div style="margin-top:8px">${htmlItens(its, 'Nenhum desenho de locação, estacas, blocos ou baldrame ainda.')}</div></details>
-    <p class="mut" style="margin:8px 0 0">Mapa de cargas e definição da fundação de cada pilar (1 estaca, 2 estacas, bloco…): logo abaixo, como antes.</p></div>`;
+  const o = okN(), key = 'FUND:' + FUNDSEL, el = ELEM_FUND.find(e => e[0] === FUNDSEL);
+  $('#fdEls').innerHTML = ELEM_FUND.map(([k, n]) => `<button class="b fdEl ${k === FUNDSEL ? 'pri' : ''}" data-fel="${k}">${n}${o['FUND:' + k] ? ' <span class="okt">✓</span>' : ''}</button>`).join('');
+  $('#fdOk').innerHTML = o[key] ? '✓ Organizado <span class="mut" style="font-size:11px">(clique para reabrir)</span>' : 'OK, organizado'; $('#fdOk').classList.toggle('okb', !!o[key]);
+  const body = $('#fundBody');
+  if (FUNDSEL === 'ESPERAS') body.innerHTML = htmlPilares(esperasObra(), 'fund', 'Esperas (lance da fundação)',
+    'Nenhum desenho de pilares na obra ainda. Solte aqui o arquivo de pilares do CYPECAD (todos os níveis de uma vez): as esperas ficam nesta aba e os outros lances vão para os pavimentos.');
+  else if (el[2].length && FUNDSEL !== 'LOCACAO') body.innerHTML = htmlItens(OBRA.itens.filter(it => el[2].includes(it.tipo)), `Nenhum desenho de ${el[1].toLowerCase()} ainda. Use "Soltar desenhos da fundação".`);
+  else body.innerHTML = '';
 }
 function renderSbPavs() {
   const box = $('#sbPavs'); if (!box) return;
-  const o = okN();
-  box.innerHTML = pavsOrd().map(p => {
+  const o = okN(), fTudo = ELEM_FUND.every(([k]) => o['FUND:' + k]);
+  box.innerHTML = `<div class="pavb ${ATUAL.startsWith('fund:') ? 'on' : ''}"><div class="h" data-fund="CARGAS">Fundação${fTudo ? '<span class="okt">✓</span>' : ''}</div>
+    <div class="els">${ELEM_FUND.map(([k, n]) => `<button class="ch ${o['FUND:' + k] ? 'ok' : ''} ${ATUAL === 'fund:' + k ? 'on' : ''}" data-fund="${k}">${n}${o['FUND:' + k] ? ' ✓' : ''}</button>`).join('')}</div></div>` + pavsOrd().map(p => {
     const els = ELEM_PAV.filter(([k, , t]) => !['ESCADA', 'ARRIMO'].includes(k) || o[p.id + ':' + k] || itensDoPav(p, t).length || ATUAL === `pav:${p.id}:${k}`);
     const tudo = els.every(([k]) => o[p.id + ':' + k]);
     return `<div class="pavb ${ATUAL.startsWith('pav:' + p.id + ':') ? 'on' : ''}"><div class="h" data-pav="${p.id}">${esc(p.nome)}${tudo ? '<span class="okt">✓</span>' : ''}<small>${p.cota != null ? fmtNiv(p.cota) : ''}</small></div>
       <div class="els">${els.map(([k, n]) => `<button class="ch ${o[p.id + ':' + k] ? 'ok' : ''} ${ATUAL === `pav:${p.id}:${k}` ? 'on' : ''}" data-pav="${p.id}" data-el="${k}">${n}${o[p.id + ':' + k] ? ' ✓' : ''}</button>`).join('')}</div></div>`;
   }).join('') + (() => { const n = pisosSemPav().length; return n ? `<button class="sbAdd" id="sbCriaPil" title="Cria os pavimentos com os nomes e cotas lidos no corte dos pilares">Criar ${n} pavimento(s) a partir dos pilares</button>` : ''; })();
-  if ($('#sbFundOk')) $('#sbFundOk').textContent = o.FUND ? '✓' : '';
 }
 async function soltaNoNivel(files, pav, msg) {
   const antes = new Set(OBRA.itens);
@@ -4101,6 +4108,7 @@ function iniciaNiveis() {
   };
   $('#sbPavs').addEventListener('click', e => {
     if (e.target.closest('#sbCriaPil')) { criaPavsDosPilares(); return; }
+    const fb = e.target.closest('[data-fund]'); if (fb) { vaiPara('fund:' + (fb.classList.contains('h') ? FUNDSEL : fb.dataset.fund)); return; }
     const b = e.target.closest('[data-pav]'); if (!b) return;
     vaiPara(`pav:${b.dataset.pav}:${b.dataset.el || (PAVSEL.id === b.dataset.pav ? PAVSEL.el : 'PILAR')}`);
   });
@@ -4114,20 +4122,35 @@ function iniciaNiveis() {
     for (const it of OBRA.itens) if (it._pav === p.id) { delete it._pav; it._nivelManual = false; }
     atualizaNiveis(); save(); vaiPara('cargas'); };
   $('#pvFiles').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; soltaNoNivel(fs, pavAt(), $('#pvMsg')).then(() => renderPav()); };
-  for (const id of ['#pvBody', '#fundExtra']) $(id).addEventListener('click', e => {
+  $('#fdEls').addEventListener('click', e => { const b = e.target.closest('[data-fel]'); if (b) vaiPara('fund:' + b.dataset.fel); });
+  $('#fdOk').onclick = () => { const k = 'FUND:' + FUNDSEL; okN()[k] = !okN()[k]; save(); renderFund(); renderSbPavs(); };
+  $('#fdFiles').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; soltaNoNivel(fs, null, $('#fdMsg')).then(() => { renderFund(); if (FUNDSEL === 'CARGAS') renderCargas(); }); };
+  for (const id of ['#pvBody', '#fundBody']) $(id).addEventListener('click', e => {
     const b = e.target.closest('[data-pil]'); if (!b) return; const ctx = b.closest('[data-ctx]').dataset.ctx;
     SELPIL[ctx] = +b.dataset.pil; ctx === 'fund' ? renderFund() : renderPav();
   });
-  $('#fundExtra').addEventListener('click', e => { if (e.target.closest('#fdOk')) { okN().FUND = !okN().FUND; save(); renderFund(); renderSbPavs(); } });
-  $('#fundExtra').addEventListener('change', e => { if (e.target.id === 'fdFiles') { const fs = [...e.target.files]; e.target.value = ''; soltaNoNivel(fs, null, $('#fdMsg')).then(() => renderFund()); } });
-  for (const id of ['#pav', '#cargas']) { const el = $(id);
+  for (const id of ['#pav', '#fundBody', '#fundTop']) { const el = $(id);
     el.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-    el.addEventListener('drop', e => { if (!ATUAL.startsWith('pav:') || !e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation();
-      soltaNoNivel([...e.dataTransfer.files], pavAt(), $('#pvMsg')).then(() => renderPav()); }); }
+    el.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation();
+      if (ATUAL.startsWith('pav:')) soltaNoNivel([...e.dataTransfer.files], pavAt(), $('#pvMsg')).then(() => renderPav());
+      else soltaNoNivel([...e.dataTransfer.files], null, $('#fdMsg')).then(() => renderFund()); }); }
 }
 let filtroTipo = null;
 const NOME_SEC = {cargas: 'Fundação', prancha: 'Fundação', obra: 'Pranchas', pav: 'Pavimento', projeto: 'Projeto e carimbo', arquivos: 'Arquivos em trabalho'};
-function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranchas desses tipos) ou "pav:<id>:<PILAR|VIGA|...>"
+function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranchas desses tipos) ou "pav:<id>:<PILAR|VIGA|...>" ou "fund:<ABA>"
+  if (alvo === 'cargas') alvo = 'fund:CARGAS'; else if (alvo === 'prancha') alvo = 'fund:LOCACAO';
+  if (alvo.startsWith('fund:')) {
+    FUNDSEL = alvo.split(':')[1] || 'CARGAS'; ATUAL = alvo; filtroTipo = null;
+    $$('aside .tool').forEach(x => x.classList.remove('on'));
+    const corpo = FUNDSEL === 'CARGAS' ? 'cargas' : FUNDSEL === 'LOCACAO' ? 'prancha' : 'fundBody';
+    $$('section').forEach(s => s.classList.toggle('on', s.id === 'fundTop' || s.id === corpo));
+    $('#wsLabel').textContent = 'Fundação · ' + ELEM_FUND.find(e => e[0] === FUNDSEL)[1];
+    $('#fdMsg').textContent = '';
+    try { renderSbPavs(); } catch (e) { console.warn('níveis', e); }
+    renderFund();
+    if (FUNDSEL === 'LOCACAO') renderSheet();
+    return;
+  }
   if (alvo.startsWith('pav:')) {
     const [, id, el] = alvo.split(':'); const p = pavs().find(x => x.id === id); if (!p) { vaiPara('cargas'); return; }
     if (PAVSEL.id !== id) SELPIL.pav = 0;
@@ -4146,7 +4169,7 @@ function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranc
   $$('section').forEach(s => s.classList.toggle('on', s.id === tab || (tab === 'cargas' && s.id === 'prancha' && !!cur())));
   $('#wsLabel').textContent = NOME_SEC[tab] + (f ? ' · ' + $(`aside .tool[data-tab="${alvo}"] span`).textContent : '');
   try { renderSbPavs(); } catch (e) { console.warn('níveis', e); }
-  if (tab === 'cargas') { try { renderFund(); } catch (e) { console.warn('fundação', e); } renderSheet(); if (rolaLoc && cur()) setTimeout(() => $('#locTopo').scrollIntoView({block: 'start'}), 50); }
+  if (tab === 'cargas') { renderSheet(); if (rolaLoc && cur()) setTimeout(() => $('#locTopo').scrollIntoView({block: 'start'}), 50); }
   if (tab === 'obra') renderObra();
   if (tab === 'arquivos') renderArquivos();
 }
