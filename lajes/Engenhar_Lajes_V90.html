@@ -2623,7 +2623,7 @@ document.getElementById('projFile').onchange=e=>{const f=e.target.files[0];if(!f
    r.addEventListener('pointerdown',ev=>start(ev,t,[x0,y0,x1,y1]));r.addEventListener('mouseenter',()=>r.setAttribute('fill','#ef4444'));r.addEventListener('mouseleave',()=>{if(!drag)r.setAttribute('fill',t===2?'#22c55e':'#3b82f6');});sc().appendChild(r);}}
  function obj(){return last&&last.D?last.D.all.find(o=>o.okey===window.SELK):null;}
  function start(ev,t,E){ev.stopPropagation();ev.preventDefault();if(window.isLocked&&isLocked()){lockMsg();return;}const o=obj();if(!o)return;const O=ovrMap(),v=O[o.okey]||{};drag={t,E,p0:svgPt(ev),o,g0:[+v.gx0||0,+v.gx1||0,+v.gm||0],len0:o.len,hor:E[1]===E[3]};
-  const ln=document.createElementNS(NS,'line');ln.setAttribute('class','pmGripT');ln.setAttribute('stroke','#f59e0b');ln.setAttribute('stroke-width',2.2/(sc().getScreenCTM().a||1));ln.setAttribute('stroke-dasharray','8 4');sc().appendChild(ln);drag.ln=ln;
+  const ln=document.createElementNS(NS,'line');ln.setAttribute('class','pmGripT');ln.setAttribute('stroke','#f59e0b');ln.setAttribute('stroke-width',2.2/(sc().getScreenCTM().a||1));ln.setAttribute('stroke-dasharray','8 4');sc().appendChild(ln);drag.ln=ln;{const o=drag.o,P=o.kind==='neg'&&o.inter?(o.altS?o.altOf:last.D.all.find(q=>q.altS&&q.inter&&q.altOf===o)):null,pe=P&&[...sc().querySelectorAll('[data-okey]')].find(e=>e.dataset.okey===P.okey);if(P){drag.P=P;if(pe&&pe.dataset.e){drag.E2=pe.dataset.e.split(',').map(Number);const l2=ln.cloneNode();sc().appendChild(l2);drag.ln2=l2;}}}
   const tx=document.createElementNS(NS,'text');tx.setAttribute('class','pmGripT');tx.setAttribute('fill','#ffd166');tx.setAttribute('font-size',14/(sc().getScreenCTM().a||1));tx.setAttribute('font-weight','700');sc().appendChild(tx);drag.tx=tx;
   ev.target.setPointerCapture&&ev.target.setPointerCapture(ev.pointerId);ev.target.addEventListener('pointermove',move);ev.target.addEventListener('pointerup',end,{once:true});move(ev);}
  const r5=v=>Math.round(v*20)/20;
@@ -2631,10 +2631,10 @@ document.getElementById('projFile').onchange=e=>{const f=e.target.files[0];if(!f
   if(drag.t===0)a=r5(a-along);else if(drag.t===1)b=r5(b+along);else{if(Math.abs(along)>=Math.abs(perp)){a=r5(a-along);b=r5(b+along);}else m=r5(m+perp);}return [a,b,m];}
  function move(ev){if(!drag)return;const [a,b,m]=calc(ev),[x0,y0,x1,y1]=drag.E,S=SCALE,da=(a-drag.g0[0])*S,db=(b-drag.g0[1])*S,dm=(m-drag.g0[2])*S;
   const X0=drag.hor?x0-da:x0+dm,Y0=drag.hor?y0+dm:y0-da,X1=drag.hor?x1+db:x1+dm,Y1=drag.hor?y1+dm:y1+db;
-  drag.ln.setAttribute('x1',X0);drag.ln.setAttribute('y1',Y0);drag.ln.setAttribute('x2',X1);drag.ln.setAttribute('y2',Y1);
+  drag.ln.setAttribute('x1',X0);drag.ln.setAttribute('y1',Y0);drag.ln.setAttribute('x2',X1);drag.ln.setAttribute('y2',Y1);if(drag.ln2){const [u0,w0,u1,w1]=drag.E2;drag.ln2.setAttribute('x1',drag.hor?u0-da:u0+dm);drag.ln2.setAttribute('y1',drag.hor?w0+dm:w0-da);drag.ln2.setAttribute('x2',drag.hor?u1+db:u1+dm);drag.ln2.setAttribute('y2',drag.hor?w1+dm:w1+db);}
   const L=Math.max(.1,drag.len0+(a-drag.g0[0])+(b-drag.g0[1]));drag.tx.textContent='C='+Math.round(L*100);const p=svgPt(ev);drag.tx.setAttribute('x',p.x+12/(sc().getScreenCTM().a||1));drag.tx.setAttribute('y',p.y-10/(sc().getScreenCTM().a||1));drag.now=[a,b,m];}
- function end(ev){if(!drag)return;ev.stopPropagation();const d=drag;drag=null;d.ln.remove();d.tx.remove();if(!d.now)return;const [a,b,m]=d.now;if(a===d.g0[0]&&b===d.g0[1]&&m===d.g0[2]){grips();return;}
-  const O=ovrMap(),v=O[d.o.okey]=O[d.o.okey]||{};v.gx0=a;v.gx1=b;v.gm=m;if(!v.slab&&d.o.slab)v.slab=d.o.slab;calculateAll();}
+ function end(ev){if(!drag)return;ev.stopPropagation();const d=drag;drag=null;d.ln.remove();if(d.ln2)d.ln2.remove();d.tx.remove();if(!d.now)return;const [a,b,m]=d.now;if(a===d.g0[0]&&b===d.g0[1]&&m===d.g0[2]){grips();return;}
+  const O=ovrMap(),v=O[d.o.okey]=O[d.o.okey]||{};v.gx0=a;v.gx1=b;v.gm=m;if(!v.slab&&d.o.slab)v.slab=d.o.slab;if(d.P){const w=O[d.P.okey]=O[d.P.okey]||{};delete w.len;delete w.del;w.gx0=+((+w.gx0||0)+a-d.g0[0]).toFixed(3);w.gx1=+((+w.gx1||0)+b-d.g0[1]).toFixed(3);w.gm=+((+w.gm||0)+m-d.g0[2]).toFixed(3);if(!w.slab&&d.P.slab)w.slab=d.P.slab;}calculateAll();}
  const _cd=cadDraw;cadDraw=function(){const r=_cd.apply(this,arguments);try{grips();}catch(e){console.error(e);}return r;};
  window.pmGrips=grips;
 })();</script>
@@ -3034,7 +3034,9 @@ const WALLS={};
  for(let i=dists.length-1;i>=0;i--){const d=dists[i],o=d.ref;if(!o||o.kind!=='neg')continue;if(!pos.includes(o)){dists.splice(i,1);continue;}
   const g0=+d.gx0||0,g1=+d.gx1||0;if(!g0&&!g1)continue;const sg=o.seg.slice(),ax=o.vert?1:0,lo=sg[ax]<=sg[ax+2]?ax:ax+2,hi=lo===ax?ax+2:ax;sg[lo]-=g0*S;sg[hi]+=g1*S;
   const P=pos.filter(q=>q===o||(q.altS&&q.altOf===o));for(const q of P){const ds=Math.round((g0+g1)/(q.s/100));q.n=Math.max(1,q.n+ds);q.seg=sg;q.faixa=true;q.kg=q.n*q.len*(KG[q.d]||0.006165*q.d*q.d);}}}catch(e){console.error(e);}return r;};}
-(function(){const $i=id=>document.getElementById(id),W=$i('jWin'),DS=[5,6.3,8,10,12.5,16];let JK=-1,MSG='',PT=null;
+(function(){const $i=id=>document.getElementById(id),W=$i('jWin'),DS=[5,6.3,8,10,12.5,16];let JK=-1,MSG='',PT=null,CVM=null;
+ const ck=m=>'cv:'+m.view+'|'+m.txt+'|'+Math.round(m.x/SCALE*2)+'_'+Math.round(m.y/SCALE*2);window.cvKey=ck;
+ {const _d=detailing;detailing=function(){const D=_d.apply(this,arguments);try{const O=ovrMap();if(D.cover){D.cvIgn=D.cover.filter(m=>O[ck(m)]).length;D.cover=D.cover.filter(m=>!O[ck(m)]);}}catch(e){console.error(e);}return D;};}
  const nf=(v,d=0)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
  const locked=()=>window.isLocked&&isLocked();
  const jn=j=>j.a+'/'+j.b;
@@ -3042,7 +3044,8 @@ const WALLS={};
  // barras de negativo que pertencem a esta viga (inclusive as unidas com a viga vizinha)
  const barsOf=j=>last.D.all.filter(o=>o.kind==='neg'&&o.seg&&(o.joint===j||String(o.where||'').split(' · ').includes(jn(j))));
  const delKeys=j=>{const O=ovrMap(),n='|'+jn(j);return Object.keys(O).filter(k=>k.startsWith('neg|')&&k.split('|')[5]&&k.split('|')[5].split(' · ').includes(jn(j)));};
- function html(){const j=last&&last.joints&&last.joints[JK];if(!j)return '';const B=barsOf(j),V=Math.abs(j.seg[0]-j.seg[2])<1e-6,s1=V?'esq.':'sup.',s2=V?'dir.':'inf.',O=ovrMap();
+ function html(){if(JK===-2&&CVM)return `<div class="ch"><b>⚠ Aviso</b><button class="x" data-a="close">✕</button></div><div class="cr bad">${esc(CVM.txt)}</div><div class="cr t" style="max-width:280px;white-space:normal">${MSG||'Se esta região realmente precisa de armadura, estique uma barra vizinha. Se não precisa, apague o aviso.'}</div><div class="cr"><button class="pri" data-a="ign">🗑 Apagar aviso</button>${(()=>{const n=(last.D.cover||[]).filter(m=>m.view===CVM.view&&m.txt===CVM.txt).length;return n>1?`<button data-a="ignAll">🗑 Apagar todos iguais (${n})</button>`:'';})()}</div>`;
+  const j=last&&last.joints&&last.joints[JK];if(!j)return '';const B=barsOf(j),V=Math.abs(j.seg[0]-j.seg[2])<1e-6,s1=V?'esq.':'sup.',s2=V?'dir.':'inf.',O=ovrMap();
   const L=Math.hypot(j.seg[2]-j.seg[0],j.seg[3]-j.seg[1])/SCALE,cov=(last.D.cover||[]).filter(m=>m.view==='neg'&&m.txt.startsWith(jn(j)));
   let h=`<div class="ch"><b>Viga ${esc(jn(j))}</b><span class="t">${nf(L,2)} m · M ${nf(j.Mc||0,2)}</span><button class="x" data-a="close">✕</button></div>`;
   if(B.length){h+=`<div class="cr t"><span class="nb"></span><i style="width:58px">Ø</i><i style="width:48px">c/</i><i style="width:48px">${s1}</i><i style="width:48px">${s2}</i><i>C</i></div>`;
@@ -3052,11 +3055,13 @@ const WALLS={};
      `<span class="t" style="min-width:42px">${Math.round(o.len*100)}${tag}</span><button class="x" data-a="del" data-k="${k}" title="excluir esta barra">🗑</button></div>`;}}
   else h+=`<div class="cr bad">Esta viga está sem negativo.</div>`;
   if(cov.length)h+=`<div class="cr bad">⚠ trecho da viga sem negativo</div>`;
-  h+=`<div class="cr"><button class="pri" data-a="calc">➕ Lançar negativo calculado</button><button data-a="pos">✎ janela das barras</button></div>`+(window.vigaPick&&PT?`<div class="cr"><button data-a="unir" title="remove este trecho de viga: as duas lajes viram uma só">✂ Excluir trecho da viga e unir lajes</button></div>`:'');
+  h+=`<div class="cr"><button class="pri" data-a="calc">➕ Lançar negativo calculado</button><button data-a="pos">✎ janela das barras</button></div>`+(CVM?`<div class="cr"><button data-a="ign" title="aqui não precisa de negativo">🗑 Apagar aviso</button></div>`:'')+(window.vigaPick&&PT?`<div class="cr"><button data-a="unir" title="remove este trecho de viga: as duas lajes viram uma só">✂ Excluir trecho da viga e unir lajes</button></div>`:'');
   h+=`<div class="cr t">${MSG||'Lados em cm a partir da face da viga · Enter aplica'}</div>`;return h;}
- function render(){if(JK<0){W.hidden=true;return;}const h=html();if(!h){close();return;}W.innerHTML=h;W.hidden=false;}
- function close(){JK=-1;MSG='';W.hidden=true;}
- function open(k,x,y,msg){if(!last||!last.joints||!last.joints[k])return;JK=k;PT=x!=null?[x,y]:null;MSG=msg||'';render();if(x!=null){const r=W.getBoundingClientRect();W.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+16))+'px';W.style.top=Math.max(54,Math.min(innerHeight-r.height-8,y-20))+'px';}}
+ function render(){if(JK===-1){W.hidden=true;return;}const h=html();if(!h){close();return;}W.innerHTML=h;W.hidden=false;}
+ function close(){JK=-1;MSG='';CVM=null;W.hidden=true;}
+ const place=(x,y)=>{if(x==null)return;const r=W.getBoundingClientRect();W.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+16))+'px';W.style.top=Math.max(54,Math.min(innerHeight-r.height-8,y-20))+'px';};
+ function openCv(m,x,y){JK=-2;CVM=m;PT=null;MSG='';render();place(x,y);}
+ function open(k,x,y,msg,m){if(!last||!last.joints||!last.joints[k])return;JK=k;CVM=m||null;PT=x!=null?[x,y]:null;MSG=msg||'';render();if(x!=null){const r=W.getBoundingClientRect();W.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+16))+'px';W.style.top=Math.max(54,Math.min(innerHeight-r.height-8,y-20))+'px';}}
  window.openJWin=open;
  function recalc(m){MSG=m||'';if(typeof saveCfg==='function')saveCfg();calculateAll();}
  W.addEventListener('change',e=>{const t=e.target,k=t.dataset.k,f=t.dataset.f;if(!k||!f)return;if(locked()){lockMsg();render();return;}const o=last.D.all.find(o=>o.okey===k);if(!o)return;const O=ovrMap(),x=O[k]=O[k]||{},v=parseFloat(String(t.value).replace(',','.'));
@@ -3066,7 +3071,9 @@ const WALLS={};
   else if(f==='s'){X.forEach(y=>{y.s=M.length>1?2*v:v;delete y.n;});recalc(`${o.pos}: c/${nf(v,0)}`);}
   else{const g0=f==='e1'?'gx0':'gx1',cur=Math.max(...M.map(q=>(f==='e1'?q.e1:q.e2)+(q[g0]||0))),dv=v/100-cur;X.forEach((y,i)=>{delete y.len;y[g0]=+((+y[g0]||0)+dv).toFixed(3);y.gx0=y.gx0||0;y.gx1=y.gx1||0;y.gm=y.gm||0;});recalc(`${o.pos}: lado ${f==='e1'?1:2} = ${nf(v,0)} cm${M.length>1?' (nas duas barras do par)':''}`);}});
  W.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur();}if(e.key==='Escape')close();e.stopPropagation();});
- W.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='close'){close();return;}const j=last.joints[JK];if(!j)return;
+ W.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='close'){close();return;}
+  if(a==='ignAll'&&CVM){if(locked()){lockMsg();return;}const O=ovrMap();for(const m of (last.D.cover||[]).filter(m=>m.view===CVM.view&&m.txt===CVM.txt))O[ck(m)]={ign:true};close();recalc();return;}
+  if(a==='ign'&&CVM){if(locked()){lockMsg();return;}const O=ovrMap();O[ck(CVM)]={ign:true};close();recalc();const st=$i('status');return;}const j=last.joints[JK];if(!j)return;
   if(locked()){lockMsg();return;}const O=ovrMap();
   if(a==='del'){const k=b.dataset.k,o=last.D.all.find(o=>o.okey===k);O[k]={del:true,slab:o&&o.slab};recalc(`${o?o.pos:''} excluída — o aviso vermelho mostra se a viga ficou sem negativo`);}
   else if(a==='calc'){let n=0;for(const k of delKeys(j)){delete O[k];n++;}for(const o of barsOf(j))if(O[o.okey]){delete O[o.okey];n++;}recalc(n?'Negativo calculado relançado nesta viga (edições do trecho desfeitas).':'O negativo calculado já está lançado.');}
@@ -3075,15 +3082,18 @@ const WALLS={};
  {const _c=calculateAll;calculateAll=function(){const r=_c.apply(this,arguments);try{if(JK>=0)render();}catch(e){console.error(e);}return r;};}
  if(window.winBind)winBind('jWin','.ch');
  // alvos clicáveis sobre as vigas (vista NEG) e avisos vermelhos clicáveis
- function hook(){const sc=$i('scene');if(!sc||!last||!last.joints||window.CADV!=='neg')return;const z=(sc.getScreenCTM&&sc.getScreenCTM().a)||1;let h='';
+ function hook(){const sc=$i('scene'),V=window.CADV;if(!sc||!last||!last.D||!(V==='pos'||V==='neg'))return;const z=(sc.getScreenCTM&&sc.getScreenCTM().a)||1;let h='';const LC=(last.D.cover||[]).filter(m=>m.view===V);
+  sc.querySelectorAll('.cvMark').forEach((g,i)=>{const m=LC[i];if(!m)return;g.setAttribute('pointer-events','all');g.style.cursor='pointer';g.setAttribute('data-cv','1');g.setAttribute('data-cvi',i);const k=(last.joints||[]).findIndex(j=>m.txt.startsWith(jn(j)+':'));if(k>=0)g.setAttribute('data-jk',k);});
+  {const n=last.D.cvIgn||0,st=$i('status'),old=$i('cvShow');if(old)old.remove();if(n&&st){st.insertAdjacentHTML('beforeend',` <a href="#" id="cvShow" style="color:#ffd166">· ${n} aviso(s) apagado(s) — mostrar de novo</a>`);$i('cvShow').onclick=e=>{e.preventDefault();const O=ovrMap();for(const k of Object.keys(O))if(k.startsWith('cv:'))delete O[k];recalc();};}}
+  if(V!=='neg'||!last.joints)return;
   last.joints.forEach((j,k)=>{const[x1,y1,x2,y2]=j.seg;h+=`<line class="jHit" data-jk="${k}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="${12/z}" style="cursor:pointer"><title>Viga ${esc(jn(j))} — clique para editar os negativos</title></line>`;});
   sc.insertAdjacentHTML('beforeend',h);sc.querySelectorAll('.pmGrip,.pmGripT,.cvMark').forEach(e=>sc.appendChild(e));
-  sc.querySelectorAll('.cvMark').forEach(g=>{const t=g.querySelector('text');const m=(last.D.cover||[]).find(m=>m.view==='neg'&&t&&t.textContent.includes(m.txt));if(!m)return;const k=last.joints.findIndex(j=>m.txt.startsWith(jn(j)+':'));if(k<0)return;
-   g.setAttribute('pointer-events','all');g.style.cursor='pointer';g.setAttribute('data-jk',k);g.setAttribute('data-cv','1');});}
+  }
  const under=(ev,el)=>document.elementsFromPoint(ev.clientX,ev.clientY).find(e=>e!==el&&e.closest&&e.closest('[data-okey],.pmGrip'));
  document.addEventListener('pointerdown',ev=>{const el=ev.target.closest&&ev.target.closest('.jHit,[data-cv]');if(!el)return;const u=el.classList.contains('jHit')&&under(ev,el);if(u){el.style.pointerEvents='none';setTimeout(()=>el.style.pointerEvents='',500);u.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:ev.clientX,clientY:ev.clientY,button:0,pointerId:ev.pointerId}));}ev.stopPropagation();},true);
  document.addEventListener('click',ev=>{const el=ev.target.closest&&ev.target.closest('.jHit,[data-cv]');if(!el)return;ev.stopPropagation();ev.preventDefault();const u=el.classList.contains('jHit')&&under(ev,el);if(u){u.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:ev.clientX,clientY:ev.clientY}));return;}
-  open(+el.dataset.jk,ev.clientX,ev.clientY,el.dataset.cv?'Trecho sem negativo: clique em ➕ para lançar o negativo calculado, ou estique a distribuição (ø5) de um negativo vizinho.':'');},true);
+  if(el.dataset.cv){const m=(last.D.cover||[]).filter(m=>m.view===window.CADV)[+el.dataset.cvi];if(!m)return;if(el.dataset.jk!=null&&el.dataset.jk!=='')open(+el.dataset.jk,ev.clientX,ev.clientY,'Trecho sem negativo: ➕ lança o negativo calculado; ou estique a distribuição (ø5) de um vizinho; ou apague o aviso.',m);else openCv(m,ev.clientX,ev.clientY);return;}
+  open(+el.dataset.jk,ev.clientX,ev.clientY,'');},true);
  {const _cd=cadDraw;cadDraw=function(){const r=_cd.apply(this,arguments);try{hook();}catch(e){console.error(e);}return r;};}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&JK>=0)close();});
 })();</script>
