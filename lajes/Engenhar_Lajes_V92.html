@@ -3198,4 +3198,96 @@ const WALLS={};
  for(const f of ['dxfAll','buildPlot']){const o=window[f];if(typeof o==='function')window[f]=function(){ensureFull();return o.apply(this,arguments);};}
  window.addEventListener('beforeprint',()=>ensureFull());
 })();</script>
+<style>
+#capJan{position:fixed;z-index:92;left:14px;top:104px;width:500px;background:#fbfcfe;border:2px solid #f4a62a;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#16263a;font-size:12px;overflow:hidden}
+#capJan .ch{display:flex;align-items:center;gap:6px;padding:6px 9px;background:#f4a62a;color:#1b1300;cursor:grab;user-select:none}
+#capJan .ch b{flex:1;font-size:13px}
+#capJan .x{background:transparent!important;border:0!important;font-weight:700;cursor:pointer;font-size:13px;color:#1b1300;padding:0 4px!important;height:auto!important}
+#capJan .ls{max-height:50vh;overflow:auto}
+#capJan table{width:100%;border-collapse:collapse}
+#capJan td{padding:3px 6px!important;height:auto!important;line-height:1.35!important;font-size:12px!important;color:#16263a;border-bottom:1px solid #eef2f6;white-space:nowrap;vertical-align:middle}
+#capJan select{background:#fff!important;color:#16263a!important;-webkit-text-fill-color:#16263a;padding:0 4px!important;text-indent:0!important;line-height:normal!important;height:24px!important;border:1px solid #b9c6d3!important;border-radius:4px;font-size:12px!important;width:100%!important;max-width:370px}
+#capJan .ft{display:flex;gap:6px;align-items:center;padding:7px 9px;border-top:1px solid #e3e8ef;flex-wrap:wrap}
+#capJan .ft button{cursor:pointer;font-size:12px;padding:3px 10px!important;height:26px!important;border-radius:4px;border:1px solid #b9c6d3;background:#fff;color:#16263a}
+#capJan .ft .pri{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
+#capJan .t{color:#5b6b7c;font-size:11px;padding:5px 9px}
+#capJan .ok{color:#137333;font-weight:700}#capJan .bad{color:#b3261e;font-weight:700}#capJan .sk{color:#7a8794;font-style:italic}
+#capJan .bar{height:4px;background:#e3e8ef}#capJan .bar i{display:block;height:4px;background:#1f6feb;width:0}
+</style>
+<div id="capJan" hidden></div>
+<script>/* V92: inserir capitéis por janela — o programa testa tamanhos (fôrmas inteiras e meia fôrma, centrados no pilar) e oferece só os que passam */
+(function(){const NS='http://www.w3.org/2000/svg',cad=document.getElementById('cad'),W=document.getElementById('capJan');let S=null,justDragged=false,RUN=0,CUR=null;
+ const on=()=>window.CAPTOOL==='edit',cm=v=>Math.round(v*100),esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ // ---------- janela de seleção (igual à do excluir)
+ cad.addEventListener('pointerdown',e=>{if(!on()||e.button!==0)return;S={p0:svgPt(e),c0:[e.clientX,e.clientY],r:null};},true);
+ window.addEventListener('pointermove',e=>{if(!S)return;if(!S.r){if(Math.hypot(e.clientX-S.c0[0],e.clientY-S.c0[1])<8)return;S.r=document.createElementNS(NS,'rect');document.getElementById('scene').appendChild(S.r);}
+  e.stopPropagation();const p=svgPt(e),k=1/((document.getElementById('scene').getScreenCTM()||{a:1}).a||1);S.p1=p;
+  S.r.setAttribute('x',Math.min(p.x,S.p0.x));S.r.setAttribute('y',Math.min(p.y,S.p0.y));S.r.setAttribute('width',Math.abs(p.x-S.p0.x));S.r.setAttribute('height',Math.abs(p.y-S.p0.y));
+  S.r.setAttribute('fill','rgba(244,166,42,.14)');S.r.setAttribute('stroke','#f4a62a');S.r.setAttribute('stroke-width',1.5*k);S.r.setAttribute('pointer-events','none');},true);
+ window.addEventListener('pointerup',e=>{if(!S)return;const s=S;S=null;if(!s.r)return;s.r.remove();justDragged=true;setTimeout(()=>justDragged=false,300);
+  if(window.isLocked&&isLocked()){lockMsg();return;}
+  const X0=Math.min(s.p0.x,s.p1.x),X1=Math.max(s.p0.x,s.p1.x),Y0=Math.min(s.p0.y,s.p1.y),Y1=Math.max(s.p0.y,s.p1.y),sel=[];
+  (MODEL.flatsM||[]).forEach((fl,fi)=>{for(const cc of fl.cols||[]){const [x,y]=LU(cc.x,cc.y);if(x>=X0&&x<=X1&&y>=Y0&&y<=Y1)sel.push({fi,cc});}});
+  if(!sel.length){capMsg('nenhum pilar dentro da janela');return;}startIns(sel);},true);
+ window.addEventListener('click',e=>{if(justDragged){e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();}},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S){if(S.r)S.r.remove();S=null;}});
+ // ---------- candidatos
+ const tick=()=>new Promise(r=>setTimeout(r,0));
+ function geo(fi){const fl=MODEL.flatsM[fi],k=flatCfg(fi),P=lisaPrm(fl,k),a=P.a/100,b=P.bw/100,G=modGrid(fl,a),A=atexByKey(k.forma),meia=!A||!!A.M.meia,c=C(),cn=N(c.cn||c.c),d=(P.hc-cn-1)/100;return {fl,k,P,a,b,G,meia,d,st:meia?.5:1};}
+ // tamanho n (em fôrmas) mais centrado no pilar: devolve início e desvio
+ function place(g,cen,org,n){const u=(cen-org)/g.a;let best=null;const st=g.st;for(let i0=Math.floor((u-n/2)/st-2)*st;i0<=u-n/2+2;i0+=st){const i1=i0+n,c0=org+i0*g.a-g.b/2,c1=org+i1*g.a+g.b/2,dv=Math.abs((c0+c1)/2-cen);if(!best||dv<best.dv-1e-9)best={i0:+i0.toFixed(2),i1:+i1.toFixed(2),dv};}return best;}
+ function nMin(g,half){return Math.max(g.st,Math.ceil(((2*half)-g.b)/g.a/g.st-1e-6)*g.st);}
+ function cand(g,cc,tx,ty){const nx=nMin(g,cc.bx/2+2*g.d)+tx*g.st,ny=nMin(g,cc.by/2+2*g.d)+ty*g.st,X=place(g,cc.x,g.G.x0,nx),Y=place(g,cc.y,g.G.y0,ny);
+  return {i0:X.i0,i1:X.i1,j0:Y.i0,j1:Y.i1,dx:X.dv,dy:Y.dv,tx,ty,meia:[X.i0,X.i1,Y.i0,Y.i1].some(v=>Math.abs(v-Math.round(v))>1e-6)};}
+ // avalia, num cálculo só, um candidato para cada pilar
+ function evalSet(fi,items,pick){const g=geo(fi),others=(g.k.capsMan||[]).filter(m=>!items.some(it=>it.rep.includes(m.uid)));let uid=Math.max(0,...(g.k.capsMan||[]).map(m=>m.uid))+1000;
+  const add=items.map(it=>{const c=pick(it);return c?{...c,uid:++uid,__it:it}:null;}).filter(Boolean);
+  const kk={...g.k,capMode:'manual',capsMan:[...others,...add.map(({__it,tx,ty,dx,dy,meia,...m})=>m)],fast:true},caps=capMan(g.fl,kk),L=lisaCalc({...g.fl,caps,capsIFC:g.fl.caps},kk);L.D=lisaDesign(L);L.PU=lisaPuncao(L);
+  for(const c of add){const it=c.__it,cap=caps.find(q=>q.uid===c.uid);if(!cap){c.res={ok:false,why:['fora da laje']};continue;}const why=[];
+   const r=L.PU.find(q=>Math.abs(q.cx-it.cc.x)<1e-6&&Math.abs(q.cy-it.cc.y)<1e-6);if(r&&!r.okFinal)why.push('punção');
+   try{for(const f of capSideFails(L,cap,g.k.capCrit||'misto'))why.push(f.why);}catch(e){}
+   c.res={ok:!why.length,why:[...new Set(why)],w:cap.x1-cap.x0,h:cap.y1-cap.y0,stud:r&&r.studs&&!r.obrig?'com armadura de punção':r?'sem armadura de punção':''};}
+  return add;}
+ async function startIns(sel){const my=++RUN;const items=[];
+  for(const {fi,cc} of sel){const g=geo(fi);const inside=inP(g.fl.poly,cc.x,cc.y);const caps=(last&&last.FL&&last.FL[fi]&&last.FL[fi].fl.caps)||[];const cur=caps.filter(c=>c.uid&&c.cols.includes(cc));
+   items.push({fi,cc,skip:inside?'':'pilar de borda — apoio na viga de borda',cur,rep:cur.filter(c=>c.cols.length<=1).map(c=>c.uid),opts:[],sel:0});}
+  CUR={items};render('analisando…',0);const act=items.filter(it=>!it.skip),fis=[...new Set(act.map(it=>it.fi))],LV=6;let done=0,tot=fis.length*(LV+1+2);
+  for(const fi of fis){const its=act.filter(it=>it.fi===fi),g=geo(fi);
+   // 1) crescimento uniforme
+   for(let t=0;t<=LV;t++){if(my!==RUN)return;const r=evalSet(fi,its.filter(it=>it.okT==null||t<=it.okT+1),it=>cand(g,it.cc,t,t));for(const c of r){c.__it.opts.push(c);if(c.res.ok&&c.__it.okT==null)c.__it.okT=t;}render('analisando…',++done/tot);await tick();}
+   // 2) variantes: uma direção a menos
+   for(const [ax,ay] of [[-1,0],[0,-1]]){if(my!==RUN)return;const r=evalSet(fi,its.filter(it=>it.okT>0),it=>cand(g,it.cc,it.okT+ax,it.okT+ay));for(const c of r)c.__it.opts.push(c);render('analisando…',++done/tot);await tick();}}
+  for(const it of act){const seen=new Set();let o=it.opts.filter(c=>{const k=[c.i0,c.i1,c.j0,c.j1].join();if(seen.has(k))return false;seen.add(k);return true;});
+   const ok=o.filter(c=>c.res.ok).sort((p,q)=>p.res.w*p.res.h-q.res.w*q.res.h||(p.dx+p.dy)-(q.dx+q.dy));
+   it.opts=ok.length?ok.slice(0,5):o.sort((p,q)=>q.res.w*q.res.h-p.res.w*p.res.h).slice(0,1);it.sel=0;}
+  render('',1);}
+ // ---------- janela
+ const fr=v=>{const n=Math.floor(v+1e-6),h=v-n>.25;return (n||!h?n:'')+(h?'½':'');};
+ const lab=c=>`${cm(c.res.w)}×${cm(c.res.h)} cm · ${fr(c.i1-c.i0)}×${fr(c.j1-c.j0)} fôrmas${c.meia?' (c/ meia)':''} · ${c.dx+c.dy<.02?'centrado':'desvio '+cm(Math.max(c.dx,c.dy))+' cm'}${c.res.ok?'':' · ✘ '+c.res.why.join(', ')}`;
+ function prev(){const sc=document.getElementById('scene');let g=document.getElementById('capPrev');if(g)g.remove();if(!CUR||!sc)return;g=document.createElementNS(NS,'g');g.id='capPrev';g.setAttribute('pointer-events','none');const k=1/((sc.getScreenCTM()||{a:1}).a||1);
+  for(const it of CUR.items){if(it.skip||it.sel<0||!it.opts[it.sel])continue;const c=it.opts[it.sel],gg=geo(it.fi),[x0,y0]=LU(gg.G.x0+c.i0*gg.a-gg.b/2,gg.G.y0+c.j0*gg.a-gg.b/2),[x1,y1]=LU(gg.G.x0+c.i1*gg.a+gg.b/2,gg.G.y0+c.j1*gg.a+gg.b/2),r=document.createElementNS(NS,'rect');
+   r.setAttribute('x',Math.min(x0,x1));r.setAttribute('y',Math.min(y0,y1));r.setAttribute('width',Math.abs(x1-x0));r.setAttribute('height',Math.abs(y1-y0));r.setAttribute('fill',c.res.ok?'rgba(34,197,94,.18)':'rgba(239,68,68,.18)');r.setAttribute('stroke',c.res.ok?'#22c55e':'#ef4444');r.setAttribute('stroke-width',2*k);r.setAttribute('stroke-dasharray',`${7*k} ${4*k}`);g.appendChild(r);}
+  sc.appendChild(g);}
+ function render(msg,f){if(!CUR){W.hidden=true;prev();return;}const its=CUR.items;let rows='';
+  its.forEach((it,i)=>{const nm=it.cc.name.split(' ')[0],cur=it.cur.length?`<span class="sk"> (tem ${it.cur.map(c=>c.id).join(', ')})</span>`:'';
+   if(it.skip){rows+=`<tr><td><b>${nm}</b></td><td class="sk">${it.skip}</td><td></td></tr>`;return;}
+   if(msg){rows+=`<tr><td><b>${nm}</b>${cur}</td><td class="sk">testando tamanhos…</td><td></td></tr>`;return;}
+   const ok=it.opts[0]&&it.opts[0].res.ok;
+   rows+=`<tr data-i="${i}"><td><b>${nm}</b>${cur}</td><td><select data-i="${i}" title="${esc(it.opts.map(lab).join('\n'))}">${it.opts.map((c,j)=>`<option value="${j}"${j===it.sel?' selected':''}>${esc(lab(c))}</option>`).join('')}<option value="-1"${it.sel===-1?' selected':''}>não inserir</option></select></td><td class="${ok?'ok':'bad'}">${ok?'✔':'✘'}</td></tr>`;});
+  const n=its.filter(it=>!it.skip&&it.sel>=0&&it.opts.length).length;
+  W.innerHTML=`<div class="ch"><b>Inserir capitéis · ${its.length} pilar(es)</b><button class="x" data-a="x" title="cancelar">✕</button></div>`+(msg?`<div class="bar"><i style="width:${Math.round(f*100)}%"></i></div>`:'')+
+   `<div class="ls"><table>${rows}</table></div>`+(msg?`<div class="t">${msg} o programa testa fôrmas inteiras e meia fôrma, centradas no pilar</div>`:
+   `<div class="t">Só aparecem os tamanhos que passam (punção e nervuras de saída), do menor para o maior. Se nenhum passa, aparece o maior testado com o motivo.</div><div class="ft"><button class="pri" data-a="ok">Inserir ${n} capitel(éis)</button><button data-a="big">um tamanho acima em todos</button><button data-a="x">Cancelar</button></div>`);W.hidden=false;if(!msg)prev();}
+ W.addEventListener('change',e=>{const s=e.target.closest('select[data-i]');if(s){CUR.items[+s.dataset.i].sel=+s.value;render('',1);}});
+ W.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const A=a.dataset.a;
+  if(A==='x'){RUN++;CUR=null;W.hidden=true;prev();return;}
+  if(A==='big'){for(const it of CUR.items)if(!it.skip&&it.sel>=0&&it.sel<it.opts.length-1)it.sel++;render('',1);return;}
+  if(A==='ok'){if(window.isLocked&&isLocked()){lockMsg();return;}let n=0;const ids=[];
+   for(const it of CUR.items){if(it.skip||it.sel<0||!it.opts[it.sel])continue;const c=it.opts[it.sel],k=flatCfg(it.fi);k.capMode='manual';
+    k.capsMan=(k.capsMan||[]).filter(m=>!it.rep.includes(m.uid));const uid=Math.max(0,...k.capsMan.map(m=>m.uid))+1;k.capsMan.push({uid,i0:c.i0,i1:c.i1,j0:c.j0,j1:c.j1});n++;ids.push(it.cc.name.split(' ')[0]);}
+   CUR=null;W.hidden=true;prev();if(!n)return;capMsg(`inserindo ${n} capitel(éis)…`);setTimeout(()=>{calculateAll();capMsg(`${n} capitel(éis) inserido(s): ${ids.join(', ')}`);},20);}});
+ if(window.winBind)winBind('capJan','.ch');
+ {const b=document.querySelector('#capBar [data-m="edit"]');if(b){b.title='Clique num pilar para editar o capitel, ou arraste uma janela sobre vários pilares: o programa sugere os tamanhos que passam';b.addEventListener('click',()=>setTimeout(()=>capMsg('Inserir: clique num pilar, ou arraste uma janela sobre os pilares — o programa sugere os tamanhos que passam'),0));}}
+ {const _off=capToolOff;capToolOff=function(){RUN++;CUR=null;W.hidden=true;prev();return _off.apply(this,arguments);};}
+})();</script>
 </body></html>
