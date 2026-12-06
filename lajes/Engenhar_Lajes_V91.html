@@ -3131,4 +3131,53 @@ const WALLS={};
  // dica na barra
  {const b=document.querySelector('#capBar [data-m="del"]');if(b){b.addEventListener('click',()=>setTimeout(()=>capMsg('Excluir: clique num capitel, ou arraste uma janela — esquerda→direita pega os inteiros dentro, direita→esquerda pega os tocados'),0));}if(b)b.title='Clique num capitel para excluí-lo, ou arraste uma janela: esquerda→direita exclui os inteiros dentro; direita→esquerda exclui os tocados';}
 })();</script>
+<style>
+#capList{position:fixed;z-index:91;right:14px;top:104px;width:300px;background:#fbfcfe;border:2px solid #f4a62a;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#16263a;font-size:12px;overflow:hidden}
+#capList .ch{display:flex;align-items:center;gap:6px;padding:6px 9px;background:#f4a62a;color:#1b1300;cursor:grab;user-select:none}
+#capList .ch b{flex:1;font-size:13px}
+#capList .x{background:transparent;border:0;font-weight:700;cursor:pointer;font-size:13px;color:#1b1300}
+#capList .fl{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;border-bottom:1px solid #e3e8ef}
+#capList .fl button{cursor:pointer;font-size:11px;padding:2px 8px;border-radius:4px;border:1px solid #b9c6d3;background:#fff;color:#16263a}
+#capList .fl button.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+#capList .ls{max-height:46vh;overflow:auto}
+#capList table{width:100%;border-collapse:collapse}
+#capList td{padding:3px 6px!important;height:auto!important;line-height:1.35!important;font-size:12px!important;color:#16263a;border-bottom:1px solid #eef2f6;white-space:nowrap}
+#capList td.eg{color:#7a8794!important}#capList td.ok{color:#137333!important}#capList td.bad{color:#b3261e!important}
+#capList .d{color:#b3261e!important;opacity:.85;padding:0 3px!important;height:auto!important;min-height:0!important;line-height:1!important;margin:0!important;box-shadow:none!important}#capList .d:hover{opacity:1}
+#capWin select{background:#fff!important;color:#16263a!important;-webkit-text-fill-color:#16263a;padding:0 4px!important;text-indent:0!important;line-height:normal!important;border:1px solid #b9c6d3!important;border-radius:4px;height:24px;font-size:12px!important;max-width:100%}
+#capWin select option{color:#16263a;background:#fff}
+#capList tr.r{cursor:pointer}#capList tr.r:hover{background:#fff4dc}#capList tr.sel{background:#ffe7b0}
+#capList .ok{color:#137333;font-weight:700}#capList .eg{color:#7a8794;font-style:italic}#capList .fl button.dl{margin-left:auto;border-color:#e0a3a0;color:#b3261e}#capList .bad{color:#b3261e;font-weight:700}
+#capList .d{background:transparent;border:0;cursor:pointer;font-size:12px}
+#capList .t{color:#5b6b7c;font-size:11px;padding:4px 8px}
+</style>
+<div id="capList" hidden></div>
+<script>/* V91: lista compacta dos capitéis (substitui o painel lateral no modo CAPITÉIS) */
+(function(){const W=document.getElementById('capList');let FIL='all',CLOSED=false;
+ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ function bad(L,cp){const out=[];(L.PU||[]).filter(r=>r.cap===cp.id&&!r.okFinal).forEach(r=>out.push(r.semCap||'punção'));const m=(L.man||[]).find(q=>q.cap===cp);(m&&m.fails||[]).forEach(f=>out.push(f.why));return out;}
+ const edge=cp=>!cp.cols.length;
+ function render(){if(window.CAPTOOL==null||CLOSED||!last||!last.FL){W.hidden=true;return;}let rows='',n=0,nb=0,ne=0;
+  last.FL.forEach((L,fi)=>{if(!L||!L.fl)return;for(const cp of L.fl.caps||[]){if(!cp.uid)continue;n++;const b=bad(L,cp),E=edge(cp);if(E)ne++;else if(b.length)nb++;if(FIL==='bad'&&(E||!b.length))continue;if(FIL==='edge'&&!E)continue;
+   rows+=`<tr class="r${window.SELCAP===cp.uid?' sel':''}" data-fi="${fi}" data-uid="${cp.uid}" title="${esc(E?'capitel de borda sem pilar dentro: a viga de borda já apoia a laje aí — pode excluir':(b.join(' · ')||'atende'))}"><td><b>${cp.id}</b></td><td>${esc(cp.cols.map(q=>q.name.split(' ')[0]).join(', ')||'—')}</td><td>${Math.round((cp.x1-cp.x0)*100)}×${Math.round((cp.y1-cp.y0)*100)}</td><td class="${E?'eg':b.length?'bad':'ok'}">${E?'borda':b.length?'✘':'✔'}</td><td><button class="d" data-del="${cp.uid}" data-fi="${fi}" title="excluir">🗑</button></td></tr>`;}});
+  W.innerHTML=`<div class="ch"><b>Capitéis · ${n}</b><span>✔ ${n-nb-ne} · ✘ ${nb}${ne?' · borda '+ne:''}</span><button class="x" data-a="close" title="fechar a lista">✕</button></div>`+
+   `<div class="fl"><button data-f="all" class="${FIL==='all'?'on':''}">todos</button><button data-f="bad" class="${FIL==='bad'?'on':''}">só ✘ (${nb})</button>${ne?`<button data-f="edge" class="${FIL==='edge'?'on':''}">borda (${ne})</button><button data-a="deledge" class="dl" title="exclui os capitéis de borda que não têm pilar dentro — a viga de borda apoia a laje">🗑 borda</button>`:''}</div>`+
+   `<div class="ls"><table>${rows||'<tr><td class="t">nenhum capitel</td></tr>'}</table></div><div class="t">Clique num capitel para editar · ✘ passe o mouse para ver o motivo</div>`;W.hidden=false;}
+ window.capListRender=render;
+ W.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&a.dataset.a==='close'){CLOSED=true;W.hidden=true;return;}
+  if(a&&a.dataset.a==='deledge'){if(window.isLocked&&isLocked()){lockMsg();return;}let n=0;last.FL.forEach((L,fi)=>{if(!L||!L.fl)return;const del=new Set((L.fl.caps||[]).filter(c=>c.uid&&edge(c)).map(c=>c.uid));if(!del.size)return;const k=flatCfg(fi);k.capsMan=(k.capsMan||[]).filter(m=>!del.has(m.uid));n+=del.size;});if(FIL==='edge')FIL='all';capMsg(`excluindo ${n} capitel(éis) de borda…`);setTimeout(()=>{calculateAll();capMsg(`${n} capitel(éis) de borda excluído(s) — a viga de borda apoia a laje`);},20);return;}
+  const f=e.target.closest('[data-f]');if(f){FIL=f.dataset.f;render();return;}
+  const d=e.target.closest('[data-del]');if(d){if(window.isLocked&&isLocked()){lockMsg();return;}const fi=+d.dataset.fi,uid=+d.dataset.del,k=flatCfg(fi);k.capsMan=(k.capsMan||[]).filter(m=>m.uid!==uid);if(window.SELCAP===uid)window.SELCAP=null;capMsg('capitel excluído');setTimeout(()=>calculateAll(),10);return;}
+  const r=e.target.closest('tr.r');if(r){const fi=+r.dataset.fi,uid=+r.dataset.uid,cp=last.FL[fi].fl.caps.find(c=>c.uid===uid);window.SELCAP=uid;render();if(typeof draw==='function')draw();
+   if(cp&&cp.cols[0]&&window.openCapWin){const b=W.getBoundingClientRect();openCapWin(fi,MODEL.flatsM[fi].cols.indexOf(cp.cols[0]),b.left-310,b.top+40);}
+   else if(cp){const L=last.FL[fi],b=bad(L,cp);capMsg(cp.id+': '+(edge(cp)?'capitel de borda sem pilar dentro — a viga de borda já apoia a laje; pode excluir (🗑)':(b.join(' · ')||'atende')));}}});
+ if(window.winBind)winBind('capList','.ch');
+ // no modo CAPITÉIS a gaveta lateral não abre sozinha: a lista compacta faz o papel
+ {const _o=window.openR;window.openR=function(){if(window.CAPTOOL!=null)return;return _o&&_o.apply(this,arguments);};}
+ {const _on=capToolOn;capToolOn=function(){const r=_on.apply(this,arguments);CLOSED=false;const R=document.getElementById('drawR');if(R&&R.classList.contains('open')){R.classList.remove('open');const b=document.getElementById('tbProps');if(b)b.classList.remove('on');}render();return r;};}
+ {const _off=capToolOff;capToolOff=function(){const r=_off.apply(this,arguments);W.hidden=true;return r;};}
+ {const _c=calculateAll;calculateAll=function(){const r=_c.apply(this,arguments);try{render();}catch(e){console.error(e);}return r;};}
+ // botão na barra para reabrir a lista
+ {const bar=document.getElementById('capBar'),ok=document.getElementById('cbOk');if(bar&&ok){const b=document.createElement('button');b.id='cbList';b.textContent='☰ Lista';b.title='mostra a lista compacta dos capitéis';ok.before(b);b.onclick=()=>{CLOSED=false;render();};}}
+})();</script>
 </body></html>
