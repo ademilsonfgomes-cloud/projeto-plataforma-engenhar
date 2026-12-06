@@ -4332,17 +4332,20 @@ function iniciaNiveis() {
 let filtroTipo = null;
 const NOME_SEC = {cargas: 'Fundação', prancha: 'Fundação', obra: 'Pranchas', pav: 'Pavimento', projeto: 'Projeto e carimbo', arquivos: 'Arquivos em trabalho'};
 function vaiPara(alvo) {        // "obra" ou "obra|VIGAS,BALDRAME" (só as pranchas desses tipos) ou "pav:<id>:<PILAR|VIGA|...>" ou "fund:<ABA>"
-  if (alvo === 'cargas') alvo = 'fund:CARGAS'; else if (alvo === 'prancha') alvo = 'fund:LOCACAO';
+  const desceLoc = alvo === 'prancha';     // "Ver prancha de locação": como antes, desce até a prancha na tela de cargas
+  if (alvo === 'cargas' || alvo === 'prancha') alvo = 'fund:CARGAS';
   if (alvo.startsWith('fund:')) {
     FUNDSEL = alvo.split(':')[1] || 'CARGAS'; ATUAL = alvo; filtroTipo = null;
     $$('aside .tool').forEach(x => x.classList.remove('on'));
     const corpo = FUNDSEL === 'CARGAS' ? 'cargas' : FUNDSEL === 'LOCACAO' ? 'prancha' : 'fundBody';
-    $$('section').forEach(s => s.classList.toggle('on', s.id === 'fundTop' || s.id === corpo));
+    // como antes: em Cargas a prancha de locação continua logo abaixo do quadro
+    $$('section').forEach(s => s.classList.toggle('on', s.id === 'fundTop' || s.id === corpo || (FUNDSEL === 'CARGAS' && s.id === 'prancha' && !!cur())));
     $('#wsLabel').textContent = 'Fundação · ' + ELEM_FUND.find(e => e[0] === FUNDSEL)[1];
     $('#fdMsg').textContent = '';
     try { renderSbPavs(); } catch (e) { console.warn('níveis', e); }
     renderFund();
-    if (FUNDSEL === 'LOCACAO') renderSheet();
+    if (FUNDSEL === 'LOCACAO' || FUNDSEL === 'CARGAS') renderSheet();
+    if (desceLoc && cur()) setTimeout(() => $('#locTopo').scrollIntoView({block: 'start'}), 50);
     return;
   }
   if (alvo.startsWith('pav:')) {
