@@ -92,6 +92,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
 .tela-escura svg{background:transparent!important;filter:invert(.92) hue-rotate(180deg)}
 .tela-escura svg .fundo{fill:transparent}
 .tela-escura svg svg{filter:none}
+body.prevEscura .pvPrev{background:transparent;border:1px solid var(--bd)}
+body.prevEscura .pvPrev svg{filter:invert(.92) hue-rotate(180deg)}
 svg.todas svg[data-folha]{cursor:zoom-in}
 .tela-grade{background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff22 1px,transparent 1px),linear-gradient(90deg,#ffffff22 1px,transparent 1px)!important;
  background-size:16px 16px,16px 16px,80px 80px,80px 80px!important}
@@ -5620,6 +5622,7 @@ function ativaZoom(box) {
 function aplicaTela() {
   let t = 'escura'; try { t = localStorage.getItem('engenhar_tela') || 'escura'; } catch {}
   for (const id of ['#oVerBox', '#lBox', '#sheetBox']) { const el = $(id); if (!el) continue; el.classList.toggle('tela-escura', t !== 'branca'); el.classList.toggle('tela-grade', t === 'grade'); }
+  document.body.classList.toggle('prevEscura', t !== 'branca');     // prévias de pilares/vigas seguem a cor da tela
   $$('.selTela').forEach(s => { s.value = t; });
 }
 document.addEventListener('change', e => { if (!e.target.classList || !e.target.classList.contains('selTela')) return; try { localStorage.setItem('engenhar_tela', e.target.value); } catch {} aplicaTela(); });
