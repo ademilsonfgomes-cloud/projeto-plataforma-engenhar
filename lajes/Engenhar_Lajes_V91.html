@@ -952,23 +952,31 @@ function kLocal(EI,GJ,L){const a=EI/L**3,K=Array.from({length:6},()=>new Float64
   for(let i=0;i<4;i++)for(let j=0;j<4;j++)K[ib[i]][ib[j]]=a*B[i][j];const t=GJ/L;K[2][2]=t;K[5][5]=t;K[2][5]=-t;K[5][2]=-t;return K;}
 // transformação local → global por nó: [w,θb,θt] = T·[w,rx,ry]
 const Tn=(c,s)=>[[1,0,0],[0,c,s],[0,-s,c]];
-function solveSkyline(n,ent,F){ // ent: Map de (i<=j) → valor; resolve K u = F (K simétrica positiva definida)
-  const top=new Int32Array(n).fill(1e9);for(const k of ent.keys()){const i=Math.floor(k/n),j=k%n;if(i<top[j])top[j]=i;}
-  for(let j=0;j<n;j++)if(top[j]>j)top[j]=j;
+function solveSkylineF(n,ent){ // fatoração LDLᵀ em perfil (skyline), índices já reordenados
+  const top=new Int32Array(n);for(let j=0;j<n;j++)top[j]=j;for(const k of ent.keys()){const i=Math.floor(k/n),j=k-i*n;if(i<top[j])top[j]=i;}
   const ptr=new Int32Array(n+1);for(let j=0;j<n;j++)ptr[j+1]=ptr[j]+(j-top[j]+1);const A=new Float64Array(ptr[n]);
-  const at=(i,j)=>ptr[j]+(i-top[j]);for(const [k,v] of ent){const i=Math.floor(k/n),j=k%n;A[at(i,j)]+=v;}
-  // fatoração LDLᵀ (coluna ativa)
-  for(let j=0;j<n;j++){const tj=top[j];
-    for(let i=tj;i<j;i++){const ti=top[i],m=Math.max(ti,tj);let s=A[at(i,j)];for(let k=m;k<i;k++)s-=A[at(k,i)]*A[at(k,j)];A[at(i,j)]=s;}
-    let d=A[at(j,j)];for(let k=tj;k<j;k++){const u=A[at(k,j)],dk=A[at(k,k)];A[at(k,j)]=u/dk;d-=u*u/dk;}A[at(j,j)]=d;}
-  const u=Float64Array.from(F);
-  for(let j=0;j<n;j++){let s=u[j];for(let k=top[j];k<j;k++)s-=A[at(k,j)]*u[k];u[j]=s;}
-  for(let j=0;j<n;j++)u[j]/=A[at(j,j)];
-  for(let j=n-1;j>=0;j--){const uj=u[j];for(let k=top[j];k<j;k++)u[k]-=A[at(k,j)]*uj;}
+  for(const [k,v] of ent){const i=Math.floor(k/n),j=k-i*n;A[ptr[j]+i-top[j]]+=v;}
+  for(let j=0;j<n;j++){const tj=top[j],pj=ptr[j]-tj;
+    for(let i=tj;i<j;i++){const ti=top[i],pi=ptr[i]-ti,m=ti>tj?ti:tj;let s=A[pj+i];for(let k=m;k<i;k++)s-=A[pi+k]*A[pj+k];A[pj+i]=s;}
+    let d=A[pj+j];for(let k=tj;k<j;k++){const pk=ptr[k]-top[k],u=A[pj+k],dk=A[pk+k];A[pj+k]=u/dk;d-=u*u/dk;}A[pj+j]=d;}
+  return {n,top,ptr,A};}
+function solveSkylineS(f,F){const {n,top,ptr,A}=f,u=Float64Array.from(F);
+  for(let j=0;j<n;j++){const pj=ptr[j]-top[j];let s=u[j];for(let k=top[j];k<j;k++)s-=A[pj+k]*u[k];u[j]=s;}
+  for(let j=0;j<n;j++)u[j]/=A[ptr[j]+j-top[j]];
+  for(let j=n-1;j>=0;j--){const pj=ptr[j]-top[j],uj=u[j];for(let k=top[j];k<j;k++)u[k]-=A[pj+k]*uj;}
   return u;}
+function solveSkyline(n,ent,F){return solveSkylineS(solveSkylineF(n,ent),F);}
+// ordem dos nós por Cuthill–McKee reverso (reduz o perfil da matriz)
+function rcm(N,bars){const adj=Array.from({length:N},()=>[]);for(const b of bars){adj[b.i].push(b.j);adj[b.j].push(b.i);}
+  const deg=adj.map(a=>a.length),seen=new Uint8Array(N),order=[];
+  const idx=[...Array(N).keys()].sort((a,b)=>deg[a]-deg[b]);
+  for(const s of idx){if(seen[s])continue;let q=[s];seen[s]=1;while(q.length){const nq=[];for(const v of q){order.push(v);const nb=adj[v].filter(w=>!seen[w]).sort((a,b)=>deg[a]-deg[b]);for(const w of nb){if(seen[w])continue;seen[w]=1;nq.push(w);}}q=nq;}}
+  order.reverse();const pos=new Int32Array(N);order.forEach((v,k)=>pos[v]=k);return pos;}
+const FACT=new WeakMap();
 // modelo: nodes [{x,y}], bars [{i,j,EI,GJ,q}], sup [{n, kw, krx, kry}]
-function solve(M,loadKey='q'){const N=M.nodes.length,n=3*N,ent=new Map(),F=new Float64Array(n);
-  const add=(i,j,v)=>{if(!v)return;if(i>j){const t=i;i=j;j=t;}const k=i*n+j;ent.set(k,(ent.get(k)||0)+v);};
+function solve(M,loadKey='q'){const N=M.nodes.length,n=3*N,ent=new Map(),F0=new Float64Array(n);let fc=FACT.get(M);const PO=fc?fc.pos:rcm(N,M.bars),pd=d=>3*PO[(d/3)|0]+d%3;
+  const F=new Proxy(F0,{get:(t,k)=>typeof k==='string'&&/^\d+$/.test(k)?t[pd(+k)]:t[k],set:(t,k,v)=>{if(typeof k==='string'&&/^\d+$/.test(k))t[pd(+k)]=v;else t[k]=v;return true;}});
+  const add=(i,j,v)=>{if(!v||fc)return;i=pd(i);j=pd(j);if(i>j){const t=i;i=j;j=t;}const k=i*n+j;ent.set(k,(ent.get(k)||0)+v);};
   for(const b of M.bars){const A=M.nodes[b.i],B=M.nodes[b.j],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),c=dx/L,s=dy/L;b.L=L;b.c=c;b.s=s;
     const K=kLocal(b.EI,b.GJ,L),T=Tn(c,s),dof=[3*b.i,3*b.i+1,3*b.i+2,3*b.j,3*b.j+1,3*b.j+2];
     // G = Tᵀ K T (blocos 3x3)
@@ -980,7 +988,7 @@ function solve(M,loadKey='q'){const N=M.nodes.length,n=3*N,ent=new Map(),F=new F
   for(const s of M.sup){add(3*s.n,3*s.n,s.kw||1e12);add(3*s.n+1,3*s.n+1,s.krx||0);add(3*s.n+2,3*s.n+2,s.kry||0);}
   // pequena rigidez nos giros de nós soltos (evita singularidade em nó só com barras numa direção)
   for(let i=0;i<N;i++){add(3*i+1,3*i+1,1e-3);add(3*i+2,3*i+2,1e-3);}
-  const u=solveSkyline(n,ent,F);
+  if(!fc){fc={pos:PO,f:solveSkylineF(n,ent)};FACT.set(M,fc);}const up=solveSkylineS(fc.f,F0),u=new Float64Array(n);for(let d=0;d<n;d++)u[d]=up[pd(d)];
   // esforços nas barras: momentos com tração embaixo positiva (M>0 positivo), cortante
   const R={u,bar:[],sup:[]};
   for(const b of M.bars){const T=Tn(b.c,b.s),L=b.L,q=b[loadKey]||0,ul=[];
@@ -990,7 +998,7 @@ function solve(M,loadKey='q'){const N=M.nodes.length,n=3*N,ent=new Map(),F=new F
     R.bar.push({M1,M2,Mmid,V1,V2,T:T1,w1:ul[0],w2:ul[3]});}
   for(const s of M.sup){const i=s.n;R.sup.push({n:i,R:(s.kw||1e12)*u[3*i],Mx:(s.krx||0)*u[3*i+1],My:(s.kry||0)*u[3*i+2]});}
   return R;}
-return {inPoly,solve,solveSkyline,kLocal};
+return {inPoly,solve,solveSkyline,kLocal,rcm};
 })();
 
 // ===== Laje lisa nervurada sobre pilares (com capitéis) · grelha equivalente · NBR 6118:2014 =====
