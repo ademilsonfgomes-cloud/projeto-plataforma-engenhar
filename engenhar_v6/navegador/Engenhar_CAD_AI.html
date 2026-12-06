@@ -108,6 +108,28 @@ svg.todas svg[data-folha]{cursor:zoom-in}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:r 1s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
 @media(max-width:600px){main{padding:8px}.panel{padding:10px}}
+
+/* janela de edição padrão dos programas Engenhar (clara, igual à Modulação) */
+.dlgEng{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto;border:0;border-radius:12px;padding:24px;background:#fff;color:#203348;box-shadow:0 12px 48px #0004;font:14px Arial,sans-serif}
+.dlgEng::backdrop{background:#102e4b66}
+.dlgEng h3{margin:0 0 4px;font-size:18px;color:#102e4b}
+.dlgEng .note{margin:0 0 14px;color:#586c7c;font-size:13px}
+.dlgEng .row{display:flex;gap:12px;flex-wrap:wrap}
+.dlgEng .row>label{flex:1;min-width:140px}
+.dlgEng label{display:block;font-size:13px;color:#586c7c}
+.dlgEng input[type=number],.dlgEng input[type=text],.dlgEng select{display:block;box-sizing:border-box;padding:9px;border:1px solid #c2ced9;border-radius:5px;font:14px Arial,sans-serif;width:100%;margin-top:6px;background:#fff9df;color:#203348}
+.dlgEng .info{margin-top:10px;font-size:13px;color:#586c7c;min-height:1em}
+.dlgEng .info b{color:#203348}
+.dlgEng .warn{color:#a66b00}.dlgEng .err{color:#a22}
+.dlgEng fieldset{border:1px solid #d6e0ea;border-radius:8px;margin:14px 0 0;padding:8px 12px 10px}
+.dlgEng legend{font-size:13px;color:#586c7c;padding:0 4px}
+.dlgEng fieldset label{display:flex;align-items:center;gap:8px;color:#203348;font-size:14px;margin-top:6px;cursor:pointer}
+.dlgEng fieldset input{accent-color:#174a78;margin:0}
+.dlgEng .dlgBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+.dlgEng button{border:0;border-radius:6px;padding:12px 16px;font:bold 14px Arial,sans-serif;cursor:pointer;background:#e9f0f7;color:#174a78}
+.dlgEng button.pri{background:#174a78;color:#fff}
+.dlgEng button:hover{filter:brightness(.95)}
+.dlgEng .mutd{color:#586c7c;font-size:12px}
 </style>
 <script>/* jsPDF 2.5.1 (MIT) embutido */
 /** @license
@@ -4166,32 +4188,32 @@ function abreEdPil(ctx, tag) {
   const o = PILCTX[ctx]; if (!o) return;
   const tipo = tag[0] === 'L' ? 'barra' : 'estribo', pos = +tag.slice(1), g = o.g, i0 = o.esp ? 0 : o.n - 1, lance = o.ps[i0];
   const fck = +((String(g.concreto || '').match(/(\d+)/) || [])[1]) || 25;
-  let d = $('#dPil'); if (!d) { d = document.createElement('dialog'); d.id = 'dPil'; d.style.cssText = 'background:var(--pan);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:16px;min-width:360px'; document.body.appendChild(d); }
-  const esc_ = `<div style="margin-top:10px"><b>Aplicar em</b>
-      <label style="display:block;margin-top:4px"><input type="radio" name="epEsc" value="so"> Só este nível</label>
-      <label style="display:block"><input type="radio" name="epEsc" value="cima" checked> Deste nível para cima <span class="mut">(padrão)</span></label>
-      <label style="display:block"><input type="radio" name="epEsc" value="iguais"> Todos os níveis iguais a este</label></div>
-    <div class="bar" style="margin-top:12px;justify-content:flex-end"><button class="b" id="epCanc">Cancelar</button><button class="b pri" id="epOk">Aplicar</button></div>`;
+  let d = $('#dPil'); if (!d) { d = document.createElement('dialog'); d.id = 'dPil'; d.className = 'dlgEng'; document.body.appendChild(d); }
+  const esc_ = `<fieldset><legend>Aplicar em</legend>
+      <label><input type="radio" name="epEsc" value="so"> Só este nível</label>
+      <label><input type="radio" name="epEsc" value="cima" checked> Deste nível para cima <span class="mutd">(padrão)</span></label>
+      <label><input type="radio" name="epEsc" value="iguais"> Todos os níveis iguais a este</label></fieldset>
+    <div class="dlgBtns"><button id="epCanc">Cancelar</button><button class="pri" id="epOk">Aplicar</button></div>`;
   let ler;
   if (tipo === 'barra') {
     const b = o.sg.longs.find(x => x.pos === pos); if (!b) return;
     const bg = g.longs.find(x => x.pos === pos && Math.abs(x.de - b.de) < .01) || b, u = acimaDe(g, bg), tr = u ? Math.round((bg.ate - u.de) * 100) : null;
-    d.innerHTML = `<b style="font-size:15px">${esc(g.nomes.join('='))} · barra N${pos}</b><div class="mut">${b.q} barras Ø${fdP(b.diam)} · C=${b.C} · lance ${esc(lance.nome)} → ${esc(o.ps[i0 + 1].nome)}</div>
-      <div class="bar" style="margin-top:12px"><span>Bitola</span><select id="epDiam">${BITOLAS_L.map(v => `<option value="${v}" ${v === b.diam ? 'selected' : ''}>Ø ${fdP(v)}</option>`).join('')}</select>
-      <span style="margin-left:10px">Traspasse</span>${u ? `<input id="epTr" type="number" min="0" step="1" value="${tr}" style="width:70px"> cm` : '<span class="mut">sem emenda acima</span>'}</div>
-      <div class="mut" id="epMin" style="margin-top:6px"></div>` + esc_;
+    d.innerHTML = `<h3>${esc(g.nomes.join('='))} · Barra N${pos}</h3><p class="note">${b.q} barras Ø${fdP(b.diam)} · C=${b.C} · lance ${esc(lance.nome)} → ${esc(o.ps[i0 + 1].nome)}</p>
+      <div class="row"><label>Bitola<select id="epDiam">${BITOLAS_L.map(v => `<option value="${v}" ${v === b.diam ? 'selected' : ''}>Ø ${fdP(v)}</option>`).join('')}</select></label>
+      <label>Traspasse (cm)${u ? `<input id="epTr" type="number" min="0" step="1" value="${tr}">` : '<input type="text" value="sem emenda acima" disabled>'}</label></div>
+      <div class="info" id="epMin"></div>` + esc_;
     const atualizaMin = (auto) => { if (!u) return; const dm = +$('#epDiam').value, mn = traspasseMin(Math.max(dm, u.diam), fck), v = +$('#epTr').value;
       if (auto && v < mn) $('#epTr').value = mn;
-      $('#epMin').innerHTML = `Traspasse mínimo (NBR 6118, Ø${fdP(Math.max(dm, u.diam))}, C${fck}): <b>${mn} cm</b>` + (auto && v < mn ? ` · <span style="color:var(--warn)">ajustado de ${v} para ${mn} cm</span>` : +$('#epTr').value < mn ? ' · <span style="color:var(--err)">abaixo do mínimo</span>' : ''); };
+      $('#epMin').innerHTML = `Traspasse mínimo (NBR 6118, Ø${fdP(Math.max(dm, u.diam))}, C${fck}): <b>${mn} cm</b>` + (auto && v < mn ? ` · <span class="warn">ajustado de ${v} para ${mn} cm</span>` : +$('#epTr').value < mn ? ' · <span class="err">abaixo do mínimo</span>' : ''); };
     d.querySelector('#epDiam').onchange = () => atualizaMin(true); if (u) d.querySelector('#epTr').oninput = () => atualizaMin(false); atualizaMin(false);
     ler = () => { const op = {tipo, pos, lance: nomePiso(lance.nome)}, dm = +$('#epDiam').value; if (dm !== b.diam) op.diam = dm;
       if (u && +$('#epTr').value !== tr) op.trasp = +$('#epTr').value; return op.diam != null || op.trasp != null ? op : null; };
   } else {
     const f = o.sg.faixas.find(x => x.pos === pos); if (!f) return; const e = g.estribos.find(x => x.pos === pos);
-    d.innerHTML = `<b style="font-size:15px">${esc(g.nomes.join('='))} · estribo N${pos}</b><div class="mut">${f.n} Ø${fdP(f.diam)} c/${f.esp}${e ? ' · C=' + e.C : ''} · lance ${esc(lance.nome)} → ${esc(o.ps[i0 + 1].nome)}</div>
-      <div class="bar" style="margin-top:12px"><span>Diâmetro</span><select id="epDiam">${BITOLAS_E.map(v => `<option value="${v}" ${v === f.diam ? 'selected' : ''}>Ø ${fdP(v)}</option>`).join('')}</select>
-      <span style="margin-left:10px">Espaçamento c/</span><input id="epEsp" type="number" min="5" step="1" value="${f.esp}" style="width:64px"> cm</div>
-      <div class="mut" id="epMin" style="margin-top:6px"></div>` + esc_;
+    d.innerHTML = `<h3>${esc(g.nomes.join('='))} · Estribo N${pos}</h3><p class="note">${f.n} Ø${fdP(f.diam)} c/${f.esp}${e ? ' · C=' + e.C : ''} · lance ${esc(lance.nome)} → ${esc(o.ps[i0 + 1].nome)}</p>
+      <div class="row"><label>Diâmetro<select id="epDiam">${BITOLAS_E.map(v => `<option value="${v}" ${v === f.diam ? 'selected' : ''}>Ø ${fdP(v)}</option>`).join('')}</select></label>
+      <label>Espaçamento c/ (cm)<input id="epEsp" type="number" min="5" step="1" value="${f.esp}"></label></div>
+      <div class="info" id="epMin"></div>` + esc_;
     const altura = f.de != null ? Math.round((f.ate - f.de) * 100) : null;
     const nova = () => { const v = +$('#epEsp').value; $('#epMin').textContent = altura && v > 0 ? `Faixa de ${altura} cm: ${Math.ceil(altura / v - 1e-6) + 1} estribos (eram ${f.n}).` : ''; };
     d.querySelector('#epEsp').oninput = nova; nova();
