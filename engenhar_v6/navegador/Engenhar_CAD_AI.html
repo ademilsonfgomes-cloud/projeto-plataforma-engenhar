@@ -3178,6 +3178,8 @@ function painelPilar(g, cob = 2.5) {
     const de = Math.min(...bs.map(b => b.de)), ate = Math.max(...bs.map(b => b.ate));
     return Y((de + ate) / 2);
   };
+  // detalhe por nível: uma seção só (a de cima, com as barras do próprio lance) e o estribo logo abaixo
+  if (g._lance && secs.length > 1) secs.splice(0, secs.length, [...secs].sort((a, b) => yAlvo(b) - yAlvo(a) || a.refs.length - b.refs.length)[0]);
   const blocos = secs.map((s, i) => {
     const ests = i === 0 ? fechados : [], grs = i === 0 ? grampos : [];
     const hSec = s.h * S + 2.2 + s.refs.length * 2.6 + 3;
