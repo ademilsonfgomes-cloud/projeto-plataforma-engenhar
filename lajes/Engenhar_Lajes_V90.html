@@ -2875,10 +2875,11 @@ const RMV={};
  function del(){if(!SEL||!SEL.seg)return;if(window.isLocked&&isLocked()){lockMsg();return;}const k=key(),S=SCALE,[x1,y1,x2,y2]=SEL.seg;(RMV[k]=RMV[k]||[]).push({x1:x1/S,y1:y1/S,x2:x2/S,y2:y2/S,name:nm(SEL.q),a:SEL.A.id,b:SEL.B.id,keep:[SEL.A,SEL.B].map(r=>({...cfg[r.id],_sig:roomSig(r)}))});
   reload(`Trecho da viga ${nm(SEL.q)} excluído — ${SEL.A.id} e ${SEL.B.id} viraram uma laje só (lajes renumeradas).`);}
  document.addEventListener('click',e=>{const cad=document.getElementById('cad');if(!cad||!cad.contains(e.target)||!MODEL||window.TOOL||window.__blkDrag)return;
-  if(e.target.closest&&(e.target.closest('[data-npos],[data-blk],.blkGrip,.pmGrip,[data-area]')))return;
+  if(e.target.closest&&(e.target.closest('[data-npos],[data-blk],.blkGrip,.pmGrip,[data-area],.jHit,[data-cv]')))return;
   for(const el of document.elementsFromPoint(e.clientX,e.clientY))if(el.closest&&el.closest('[data-npos],[data-blk]'))return;
   const p=svgPt(e),hit=findBeam(p);if(!hit){if(SEL){SEL=null;hl();win();}return;}e.stopPropagation();e.preventDefault();
   const sr=sideRooms(hit,p);SEL={...hit,...sr};hl();win(e.clientX,e.clientY);},true);
+ window.vigaPick=(cx,cy)=>{const p=svgPt({clientX:cx,clientY:cy}),hit=findBeam(p);if(!hit)return false;SEL={...hit,...sideRooms(hit,p)};hl();win(cx,cy);return true;};
  document.addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;if(e.key==='Delete'&&SEL&&SEL.seg){e.preventDefault();e.stopImmediatePropagation();del();}if(e.key==='Escape'&&SEL){SEL=null;hl();W.hidden=true;}},true);
  {const _cd=cadDraw;cadDraw=function(){const r=_cd.apply(this,arguments);try{hl();}catch(e){}return r;};}
  {const _d=draw;draw=function(){const r=_d.apply(this,arguments);try{hl();}catch(e){}return r;};}
@@ -3018,7 +3019,7 @@ const WALLS={};
 #jWin .cr{display:flex;align-items:center;gap:4px;margin:5px 9px;flex-wrap:nowrap}
 #jWin i{font-style:normal}
 #jWin input{background:#fff;color:#16263a;width:44px;height:23px;padding:1px 4px;border:1px solid #b9c6d3;border-radius:4px;font-size:12px}
-#jWin select{background:#fff;color:#16263a;height:23px;border:1px solid #b9c6d3;border-radius:4px;font-size:12px}
+#jWin select{background:#fff!important;color:#16263a!important;-webkit-text-fill-color:#16263a;height:23px;width:58px;padding:0 2px!important;text-indent:0!important;border:1px solid #b9c6d3;border-radius:4px;font-size:12px!important;line-height:normal!important}
 #jWin button{cursor:pointer;font-size:12px;padding:2px 9px;height:25px;border-radius:4px;border:1px solid #b9c6d3;background:#fff;color:#16263a}
 #jWin .pri{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
 #jWin .x{background:transparent;border:0;font-weight:700}
@@ -3033,10 +3034,11 @@ const WALLS={};
  for(let i=dists.length-1;i>=0;i--){const d=dists[i],o=d.ref;if(!o||o.kind!=='neg')continue;if(!pos.includes(o)){dists.splice(i,1);continue;}
   const g0=+d.gx0||0,g1=+d.gx1||0;if(!g0&&!g1)continue;const sg=o.seg.slice(),ax=o.vert?1:0,lo=sg[ax]<=sg[ax+2]?ax:ax+2,hi=lo===ax?ax+2:ax;sg[lo]-=g0*S;sg[hi]+=g1*S;
   const P=pos.filter(q=>q===o||(q.altS&&q.altOf===o));for(const q of P){const ds=Math.round((g0+g1)/(q.s/100));q.n=Math.max(1,q.n+ds);q.seg=sg;q.faixa=true;q.kg=q.n*q.len*(KG[q.d]||0.006165*q.d*q.d);}}}catch(e){console.error(e);}return r;};}
-(function(){const $i=id=>document.getElementById(id),W=$i('jWin'),DS=[5,6.3,8,10,12.5,16];let JK=-1,MSG='';
+(function(){const $i=id=>document.getElementById(id),W=$i('jWin'),DS=[5,6.3,8,10,12.5,16];let JK=-1,MSG='',PT=null;
  const nf=(v,d=0)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
  const locked=()=>window.isLocked&&isLocked();
  const jn=j=>j.a+'/'+j.b;
+ const mem=o=>{const q=last.D.all.find(q=>q.kind==='neg'&&q.altS&&q.inter&&q.altOf===o);return q?[o,q]:[o];};
  // barras de negativo que pertencem a esta viga (inclusive as unidas com a viga vizinha)
  const barsOf=j=>last.D.all.filter(o=>o.kind==='neg'&&o.seg&&(o.joint===j||String(o.where||'').split(' · ').includes(jn(j))));
  const delKeys=j=>{const O=ovrMap(),n='|'+jn(j);return Object.keys(O).filter(k=>k.startsWith('neg|')&&k.split('|')[5]&&k.split('|')[5].split(' · ').includes(jn(j)));};
@@ -3044,29 +3046,31 @@ const WALLS={};
   const L=Math.hypot(j.seg[2]-j.seg[0],j.seg[3]-j.seg[1])/SCALE,cov=(last.D.cover||[]).filter(m=>m.view==='neg'&&m.txt.startsWith(jn(j)));
   let h=`<div class="ch"><b>Viga ${esc(jn(j))}</b><span class="t">${nf(L,2)} m · M ${nf(j.Mc||0,2)}</span><button class="x" data-a="close">✕</button></div>`;
   if(B.length){h+=`<div class="cr t"><span class="nb"></span><i style="width:58px">Ø</i><i style="width:48px">c/</i><i style="width:48px">${s1}</i><i style="width:48px">${s2}</i><i>C</i></div>`;
-   for(const o of B){const k=esc(o.okey),a=Math.round((o.e1+(o.gx0||0))*100),b=Math.round((o.e2+(o.gx1||0))*100),tag=o.inter?' intercal.':o.altS||o.altL?' alt.':'';
+   for(const o of B){if(o.altS&&o.inter&&B.includes(o.altOf))continue;const M=mem(o),k=esc(o.okey),a=Math.round(Math.max(...M.map(q=>q.e1+(q.gx0||0)))*100),b=Math.round(Math.max(...M.map(q=>q.e2+(q.gx1||0)))*100),tag=M.length>1?' intercal.':o.altS||o.altL?' alt.':'',sp=M.length>1?o.s/2:o.s;
     h+=`<div class="cr"><span class="nb" title="${esc(o.where)}${tag}">${o.pos}</span><select data-k="${k}" data-f="d">${DS.map(d=>`<option value="${d}"${Math.abs(d-o.d)<1e-6?' selected':''}>${nf(d,d%1?1:0)}</option>`).join('')}</select>`+
-     `<input data-k="${k}" data-f="s" value="${nf(o.s,0)}"><input data-k="${k}" data-f="e1" value="${a}" title="comprimento reto para o lado ${s1} (cm, a partir da face da viga)"><input data-k="${k}" data-f="e2" value="${b}" title="comprimento reto para o lado ${s2} (cm)">`+
+     `<input data-k="${k}" data-f="s" value="${nf(sp,0)}"><input data-k="${k}" data-f="e1" value="${a}" title="comprimento reto para o lado ${s1} (cm, a partir da face da viga)"><input data-k="${k}" data-f="e2" value="${b}" title="comprimento reto para o lado ${s2} (cm)">`+
      `<span class="t" style="min-width:42px">${Math.round(o.len*100)}${tag}</span><button class="x" data-a="del" data-k="${k}" title="excluir esta barra">🗑</button></div>`;}}
   else h+=`<div class="cr bad">Esta viga está sem negativo.</div>`;
   if(cov.length)h+=`<div class="cr bad">⚠ trecho da viga sem negativo</div>`;
-  h+=`<div class="cr"><button class="pri" data-a="calc">➕ Lançar negativo calculado</button><button data-a="pos">✎ janela das barras</button></div>`;
+  h+=`<div class="cr"><button class="pri" data-a="calc">➕ Lançar negativo calculado</button><button data-a="pos">✎ janela das barras</button></div>`+(window.vigaPick&&PT?`<div class="cr"><button data-a="unir" title="remove este trecho de viga: as duas lajes viram uma só">✂ Excluir trecho da viga e unir lajes</button></div>`:'');
   h+=`<div class="cr t">${MSG||'Lados em cm a partir da face da viga · Enter aplica'}</div>`;return h;}
  function render(){if(JK<0){W.hidden=true;return;}const h=html();if(!h){close();return;}W.innerHTML=h;W.hidden=false;}
  function close(){JK=-1;MSG='';W.hidden=true;}
- function open(k,x,y,msg){if(!last||!last.joints||!last.joints[k])return;JK=k;MSG=msg||'';render();if(x!=null){const r=W.getBoundingClientRect();W.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+16))+'px';W.style.top=Math.max(54,Math.min(innerHeight-r.height-8,y-20))+'px';}}
+ function open(k,x,y,msg){if(!last||!last.joints||!last.joints[k])return;JK=k;PT=x!=null?[x,y]:null;MSG=msg||'';render();if(x!=null){const r=W.getBoundingClientRect();W.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+16))+'px';W.style.top=Math.max(54,Math.min(innerHeight-r.height-8,y-20))+'px';}}
  window.openJWin=open;
  function recalc(m){MSG=m||'';if(typeof saveCfg==='function')saveCfg();calculateAll();}
  W.addEventListener('change',e=>{const t=e.target,k=t.dataset.k,f=t.dataset.f;if(!k||!f)return;if(locked()){lockMsg();render();return;}const o=last.D.all.find(o=>o.okey===k);if(!o)return;const O=ovrMap(),x=O[k]=O[k]||{},v=parseFloat(String(t.value).replace(',','.'));
   if(!(v>0)){render();return;}if(!x.slab&&o.slab)x.slab=o.slab;delete x.del;
-  if(f==='d'){x.d=v;delete x.s;delete x.n;recalc(`${o.pos}: Ø ${nf(v,1)} — espaçamento recalculado`);}
-  else if(f==='s'){x.s=v;delete x.n;recalc(`${o.pos}: c/${nf(v,0)}`);}
-  else{delete x.len;const g=v/100-(f==='e1'?o.e1:o.e2);x[f==='e1'?'gx0':'gx1']=+g.toFixed(3);x.gm=x.gm||0;if(f==='e1')x.gx1=x.gx1||0;else x.gx0=x.gx0||0;recalc(`${o.pos}: lado ${f==='e1'?1:2} = ${nf(v,0)} cm`);}});
+  const M=mem(o),X=M.map(q=>{const y=O[q.okey]=O[q.okey]||{};if(!y.slab&&q.slab)y.slab=q.slab;delete y.del;return y;});
+  if(f==='d'){X.forEach(y=>{y.d=v;delete y.s;delete y.n;});recalc(`${o.pos}: Ø ${nf(v,1)} — espaçamento recalculado`);}
+  else if(f==='s'){X.forEach(y=>{y.s=M.length>1?2*v:v;delete y.n;});recalc(`${o.pos}: c/${nf(v,0)}`);}
+  else{const g0=f==='e1'?'gx0':'gx1',cur=Math.max(...M.map(q=>(f==='e1'?q.e1:q.e2)+(q[g0]||0))),dv=v/100-cur;X.forEach((y,i)=>{delete y.len;y[g0]=+((+y[g0]||0)+dv).toFixed(3);y.gx0=y.gx0||0;y.gx1=y.gx1||0;y.gm=y.gm||0;});recalc(`${o.pos}: lado ${f==='e1'?1:2} = ${nf(v,0)} cm${M.length>1?' (nas duas barras do par)':''}`);}});
  W.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur();}if(e.key==='Escape')close();e.stopPropagation();});
  W.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='close'){close();return;}const j=last.joints[JK];if(!j)return;
   if(locked()){lockMsg();return;}const O=ovrMap();
   if(a==='del'){const k=b.dataset.k,o=last.D.all.find(o=>o.okey===k);O[k]={del:true,slab:o&&o.slab};recalc(`${o?o.pos:''} excluída — o aviso vermelho mostra se a viga ficou sem negativo`);}
   else if(a==='calc'){let n=0;for(const k of delKeys(j)){delete O[k];n++;}for(const o of barsOf(j))if(O[o.okey]){delete O[o.okey];n++;}recalc(n?'Negativo calculado relançado nesta viga (edições do trecho desfeitas).':'O negativo calculado já está lançado.');}
+  else if(a==='unir'){const q=PT;close();if(q&&!vigaPick(q[0],q[1])){const st=$i('status');if(st)st.textContent='Não achei a viga neste ponto.';}}
   else if(a==='pos'){const B=barsOf(j);if(B.length&&window.openPosModal){const r=W.getBoundingClientRect();close();openPosModal(B[0].pos,B[0].slab,r.left,r.top);}}});
  {const _c=calculateAll;calculateAll=function(){const r=_c.apply(this,arguments);try{if(JK>=0)render();}catch(e){console.error(e);}return r;};}
  if(window.winBind)winBind('jWin','.ch');
