@@ -2018,7 +2018,8 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
  const BLK=[];const tipos=[...new Set(caps.map(c=>c.tipo))].sort();
  const callout=(d,px,py,tx,ty,txt,an='start',h=ts*.8)=>{d.L(px,py,tx,ty,'COTA');const s=an==='start'?1:-1;d.L(tx,ty,tx+s*ts*.8,ty,'COTA');d.T(tx+s*ts,ty-ts*.3,txt,'TEXTO',{h,an});};
  for(const T of tipos){const cs=caps.filter(c=>c.tipo===T),withP=cs.filter(c=>L.PU.some(r=>r.cap===c.id));
-  const rep=(withP.length?withP:cs).slice().sort((p,q)=>(q.x1-q.x0)*(q.y1-q.y0)-(p.x1-p.x0)*(p.y1-p.y0))[0];
+  const ecc=c=>{const r=L.PU.find(q=>q.cap===c.id);if(!r)return 9;return Math.abs(r.cx-(c.x0+c.x1)/2)/(c.x1-c.x0)+Math.abs(r.cy-(c.y0+c.y1)/2)/(c.y1-c.y0);};const ar=c=>(c.x1-c.x0)*(c.y1-c.y0);
+  const rep=(withP.length?withP:cs).slice().sort((p,q)=>(ar(q)-ar(p))>0.05?1:(ar(p)-ar(q))>0.05?-1:ecc(p)-ecc(q))[0];
   const rows=L.PU.filter(r=>r.cap===rep.id),w=(rep.x1-rep.x0)*k,h=(rep.y1-rep.y0)*k,X=x=>(x-rep.x0)*k,Y=y=>-(y-rep.y0)*k;
   const negs=all.filter(o=>o.kind==='nneg'&&o.g&&o.g.tag===rep.id),mX=all.find(o=>o.kind==='ncapm'&&o.cap===rep&&o.dir==='X'),mY=all.find(o=>o.kind==='ncapm'&&o.cap===rep&&o.dir==='Y');
   const ccpOf=(r,dir)=>all.find(o=>o.kind==='nccp'&&o.r===r&&o.dir===dir),zzOf=r=>all.filter(o=>o.kind==='nzz'&&o.r===r);
@@ -2080,9 +2081,9 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
   const tb=Dwg.at(25);{const itens=[];const add=(o,q)=>{if(!o)return;let it=itens.find(i=>i.pos===o.pos);if(!it){it={pos:o.pos,d:o.d,len:o.len,q:0,qt:0,desc:posDesc0?posDesc0(o):o.kind};itens.push(it);}};
    const inT=o=>{const cid=o.kind==='ncapm'?(o.cap&&o.cap.id):o.kind==='nneg'?(o.g&&o.g.tag):(o.r&&o.r.cap);return cs.some(c=>c.id===cid);};
    for(const o of all){if(!['nneg','ncapm','nccp','nzz'].includes(o.kind)||!inT(o))continue;add(o);const it=itens.find(i=>i.pos===o.pos);it.qt+=o.n;const cid=o.kind==='ncapm'?o.cap.id:o.kind==='nneg'?o.g.tag:o.r.cap;if(cid===rep.id)it.q+=o.n;}
-   itens.sort((p,q)=>+p.pos.slice(1)-+q.pos.slice(1));const W0=[0,18,32,48,64,84,104].map(v=>v*ts*.8),rh=ts*1.5,hd=['POS','Ø','C (cm)','QUANT./CAP.','QUANT. TOTAL','PESO (kg)'];
+   itens.sort((p,q)=>+p.pos.slice(1)-+q.pos.slice(1));const W0=[0,18,32,48,64,84,104].map(v=>v*ts*.8),rh=ts*1.5,hd=['POS','Ø','C (cm)','QUANT. CAP. '+rep.id,'QUANT. TOTAL','PESO (kg)'];
    let y=0;tb.T(0,y+ts*.6,`QUADRO DE AÇO — CAPITEL TIPO ${T} (${cs.length} capitéis)`,'TEXTO',{h:ts*.9});hd.forEach((t,i)=>tb.T(W0[i]+ts*.3,y-rh*.7,t,'TEXTO',{h:ts*.6}));tb.L(0,y,W0.at(-1),y,'COTA');y-=rh;tb.L(0,y,W0.at(-1),y,'COTA');let kg=0;
-   for(const it of itens){const p=it.qt*it.len*(KG[it.d]||0.006165*it.d*it.d);kg+=p;[it.pos,fd(it.d),String(Math.round(it.len*100)),String(it.q),String(it.qt),p.toFixed(1).replace('.',',')].forEach((t,i)=>tb.T(W0[i]+ts*.3,y-rh*.7,t,'TEXTO',{h:ts*.6}));y-=rh;tb.L(0,y,W0.at(-1),y,'COTA');}
+   for(const it of itens){const p=it.qt*it.len*(KG[it.d]||0.006165*it.d*it.d);kg+=p;[it.pos,fd(it.d),String(Math.round(it.len*100)),it.q?String(it.q):'var.',String(it.qt),p.toFixed(1).replace('.',',')].forEach((t,i)=>tb.T(W0[i]+ts*.3,y-rh*.7,t,'TEXTO',{h:ts*.6}));y-=rh;tb.L(0,y,W0.at(-1),y,'COTA');}
    W0.forEach(x=>tb.L(x,0,x,y,'COTA'));tb.T(0,y-rh*.8,`total do tipo: ${kg.toFixed(1).replace('.',',')} kg (sem perdas)`,'TEXTO',{h:ts*.65});
    const capsTxt=cs.map(c=>c.id+(c.cols.length?' ('+c.cols.map(q=>q.name.split(' ')[0]).join('+')+')':' (borda)')).join(', ');
    tb.notes(0,y-rh*2.4,[`Capitéis deste tipo: ${capsTxt}.`,`Armaduras dos capitéis (negativo, malha inferior, colapso progressivo e punção) com ${Math.round((CF-1)*100)}% a mais que o calculado (As,adot = ${String(CF).replace('.',',')} × As,calc), cálculo elástico.`,
