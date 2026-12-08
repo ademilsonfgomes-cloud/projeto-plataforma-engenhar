@@ -17,7 +17,7 @@
     "ringLen": "154.6",
     "spacing": "10",
     "pileKind": "0",
-    "noBlock": "0",
+    "noBlock": "1",
     "topZone": "70",
     "topSpacing": "10"
   },
@@ -75,8 +75,8 @@
     "y": 260
   },
   "tubuloOffset": {
-    "x": 799.3991760253906,
-    "y": 41.00392951965332
+    "x": 52.59193725585942,
+    "y": 481.693370437622
   },
   "wallOffset": {
     "x": 236.86996002197264,
@@ -128,7 +128,7 @@
   "planRefs": [],
   "sheetNumbering": {
     "start": 1,
-    "total": 2
+    "total": 1
   },
   "beamArms": {
     "N1": {
@@ -175,7 +175,8 @@
     "hDia": 8,
     "vDia": 8,
     "vSpace": 60,
-    "found": true
+    "found": true,
+    "oneSheet": true
   },
   "calcSettings": {
     "gamma": 18,
@@ -225,7 +226,7 @@
   "foundationBaseModels": {
     "pile": {
       "pileKind": "0",
-      "noBlock": "0",
+      "noBlock": "1",
       "shaft": "60",
       "base": "120",
       "depth": "250",
@@ -257,19 +258,19 @@
   "extraDetailOffsets": {
     "P1": {
       "x": 104.79195709228516,
-      "y": 1053.2078956127166
+      "y": 1493.8973365306854
     },
     "VB1": {
-      "x": 3672.5991283416747,
+      "x": 839.506367111206,
       "y": 55.80392637252817
     },
     "VT1": {
-      "x": 4631.0507152557375,
-      "y": 55.80392637252805
+      "x": 934.0398754119874,
+      "y": 404.4933367729187
     },
     "EL1": {
-      "x": 3669.6,
-      "y": 582.683369731903
+      "x": 1219.6967529296876,
+      "y": 1487.697334575653
     }
   },
   "detailScale": {
@@ -335,29 +336,15 @@
         "kinds": [
           "planta",
           "fundacoes",
-          "pilares"
-        ],
-        "title": "PLANTA DE LOCAÇÃO DOS ARRIMOS · FUNDAÇÕES — TUBULÕES · PILARES",
-        "mixed": true
-      },
-      {
-        "id": 2,
-        "format": "A1",
-        "orientation": "landscape",
-        "scale": 50,
-        "x": 3579.9,
-        "y": 0,
-        "done": false,
-        "kind": "vigas",
-        "kinds": [
+          "pilares",
           "vigas",
           "elevacoes"
         ],
-        "title": "VIGAS BALDRAME E CINTAS DE TOPO · ELEVAÇÕES DOS ARRIMOS",
-        "mixed": false
+        "title": "PLANTA DE LOCAÇÃO DOS ARRIMOS · FUNDAÇÕES — TUBULÕES · PILARES · VIGAS BALDRAME E CINTAS DE TOPO · ELEVAÇÕES DOS ARRIMOS",
+        "mixed": true
       }
     ],
     "active": 1,
-    "next": 3
+    "next": 2
   }
 }
