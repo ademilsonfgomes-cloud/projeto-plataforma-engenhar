@@ -6,7 +6,7 @@
     "id": "T1",
     "shaft": "60",
     "base": "120",
-    "depth": "300",
+    "depth": "250",
     "baseHeight": "50",
     "skirt": "35",
     "cover": "5",
@@ -75,7 +75,7 @@
     "y": 260
   },
   "tubuloOffset": {
-    "x": 799.3992065429687,
+    "x": 799.3991760253906,
     "y": 41.00392951965332
   },
   "wallOffset": {
@@ -207,7 +207,7 @@
     "alvModel": "placa",
     "spt": "",
     "soil": "areia",
-    "minDepth": 3,
+    "minDepth": 2.5,
     "fsVert": 2,
     "asMinPile": 0.4,
     "minArm": 2,
@@ -228,7 +228,7 @@
       "noBlock": "0",
       "shaft": "60",
       "base": "120",
-      "depth": "300",
+      "depth": "250",
       "baseHeight": "50",
       "skirt": "35",
       "bars": "6",
@@ -257,7 +257,7 @@
   "extraDetailOffsets": {
     "P1": {
       "x": 104.79195709228516,
-      "y": 1131.2078345775606
+      "y": 1053.2078956127166
     },
     "VB1": {
       "x": 3672.5991283416747,
