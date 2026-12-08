@@ -2507,7 +2507,7 @@ function caixaPrim(p) {
   if (p.k === 'pl') { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [x, y] of p.pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; }
   if (p.k === 'circ') return [p.c[0] - p.r, p.c[1] - p.r, p.c[0] + p.r, p.c[1] + p.r];
-  if (p.k === 'text') { const w = p.fitW || p.h * (p.bold ? 0.7 : 0.62) * p.s.length * (p.wf || 1), a = (p.ang || 0) * Math.PI / 180;
+  if (p.k === 'text') { const w = p.fitW || p.h * (p.bold ? 0.9 : 0.62) * p.s.length * (p.wf || 1), a = (p.ang || 0) * Math.PI / 180;
     const fx = {l: 0, c: .5, r: 1}[p.ha || 'l'], fy = {b: 0, m: .5, t: 1}[p.va || 'b'];
     const pts = [[-fx * w, -fy * p.h], [(1 - fx) * w, -fy * p.h], [(1 - fx) * w, (1 - fy) * p.h], [-fx * w, (1 - fy) * p.h]]
       .map(([u, v]) => [p.p[0] + u * Math.cos(a) - v * Math.sin(a), p.p[1] + u * Math.sin(a) + v * Math.cos(a)]);
@@ -2727,7 +2727,7 @@ function empacotaColunas(grupos, area) {
 function encheFolha(lista, area, maxPulos = 12) {
   const xF = area.xFull || area.x1, PAD = 3, H = area.y1 - area.y0;
   const lim = (y0, y1) => { let x = xF; for (const b of area.bloq || []) if (y0 < b[3] && y1 > b[1]) x = Math.min(x, b[0]); return x; };
-  let sky = [{x: area.x0, y: area.y0, w: xF - area.x0}];
+  let sky = area._sky ? area._sky.map(q => ({...q})) : [{x: area.x0, y: area.y0, w: xF - area.x0}];
   const acha = (w, h) => {
     let best = null;
     for (let i = 0; i < sky.length; i++) {
@@ -2756,6 +2756,18 @@ function encheFolha(lista, area, maxPulos = 12) {
     postos.push({...it, x: pos.x + PAD, y: pos.y + PAD}); ocupa(pos.x, pos.y + h, w);
   }
   return {postos, fora};
+}
+// sobra de uma folha já montada: os desenhos novos entram embaixo dos que já estão (linha do horizonte pelos ocupados),
+// na ordem; o primeiro que não couber e os seguintes ficam de fora
+function encheSobra(ocupados, lista, area) {
+  const PAD = 3, xF = area.xFull || area.x1;
+  const caixas = ocupados.map(o => [o.x - PAD, o.y - PAD, o.x + o.g.w + PAD, o.y + o.g.h + PAD]);
+  const xs = [...new Set([area.x0, xF, ...caixas.flatMap(c => [c[0], c[2]])].map(v => Math.min(xF, Math.max(area.x0, v))))].sort((a, b) => a - b);
+  const sky = [];
+  for (let i = 0; i + 1 < xs.length; i++) { const a = xs[i], b = xs[i + 1]; if (b - a < 1e-6) continue;
+    const y = Math.max(area.y0, ...caixas.filter(c => c[0] < b - 1e-6 && c[2] > a + 1e-6).map(c => c[3]));
+    const l = sky[sky.length - 1]; if (l && Math.abs(l.y - y) < 1e-6) l.w += b - a; else sky.push({x: a, y, w: b - a}); }
+  return encheFolha(lista, {...area, _sky: sky}, 0);
 }
 const AREA_TIT = 16, GAPC = 6;
 function areaDesenho(fmt, linhasIndice = 0) {
@@ -3271,7 +3283,7 @@ function _pena() {
     PL([[x, yTop], [x + w, yTop], [x + w, yTop - rh], [x, yTop - rh]], true, 'QUADRO', .1, '#e4ebf1');
     [cols.map(c => c[0]), ...linhas].forEach((row, i) => {
       let xx = x; const yy = yTop - i * rh - rh / 2;
-      row.forEach((v, j) => { const cw = cols[j][1], s = String(v ?? ''), h = Math.min(1.8, (cw - 1) / (.62 * Math.max(1, s.length)));
+      row.forEach((v, j) => { const cw = cols[j][1], s = String(v ?? ''), h = Math.min(1.8, (cw - 1) / (.8 * Math.max(1, s.length)));
         T(s, xx + cw / 2, yy, h, 'c', 'm', 0, i === 0 || /^total/i.test(String(row[0]))); xx += cw; });
     });
     const n = linhas.length + 1;
@@ -4091,21 +4103,39 @@ function pilaresPorNivel(conj, nIdx) {
     const esp = subs[k].some(sg => sg && sg.longs.some(b => b.espera)), b = blocos[blocos.length - 1];
     if (b && !b.esp && !esp && b.k1 === k - 1 && sig[k] === sig[b.k0]) { b.k1 = k; b.n++; } else blocos.push({k0: k, k1: k, n: 1, esp});
   });
-  const folhas = [], fmts = [], titulos = [], base = tituloDe(conj[0]).toUpperCase();
+  const folhas = [], fmts = [], titulos = [], rotulos = [], base = tituloDe(conj[0]).toUpperCase();
   const nEsp = ordem.filter(L => L.esp).length, nL = k => k - nEsp + 1;
   for (const b of blocos) {
     const L0 = ordem[b.k0], L1 = ordem[b.k1], de0 = L0.de + cotaP(L0.base);
     const nome = b.esp ? `ESPERAS - ${de0} A ${L0.ate}` : b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)} - ${de0} A ${L1.ate} (REPETE ${b.n}×)` : `LANCE ${nL(b.k0)} - ${de0} A ${L0.ate}`;
     const sgs = subs[b.k0].filter(Boolean);
-    const grupos = sgs.map(sg => ({...painelPilar({...sg, _titLance: b.esp ? `Esperas (${L0.de})` : b.n > 1 ? `Lances ${nL(b.k0)} a ${nL(b.k1)} (${b.n}×)` : `Lance ${nL(b.k0)}`}), _chave: 'pil|' + sg.nomes.join('=') + '|' + L0.nome})).filter(g => !excluido(g._chave)).sort((a, c) => a.num - c.num);
+    const grupos = sgs.map(sg => ({...painelPilar({...sg, _titLance: b.esp ? `Esperas ${L0.de.length <= 12 ? '(' + L0.de + ')' : fmtNiv(L0.base)}` : b.n > 1 ? `Lances ${nL(b.k0)} a ${nL(b.k1)} (${b.n}×)` : `Lance ${nL(b.k0)}`}), _chave: 'pil|' + sg.nomes.join('=') + '|' + L0.nome})).filter(g => !excluido(g._chave)).sort((a, c) => a.num - c.num);
     const topo = L => Math.max(...L.ates.values()), faixaC = (L, M) => `(${fmtNiv(L.base)} A ${fmtNiv(topo(M))})`;
     const fixo = paineisAco(sgs, {total: true, sufixo: ' - ' + (b.esp ? `ESPERAS ${L0.de} ${faixaC(L0, L0)}` : b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)} ${faixaC(L0, L1)}` : `LANCE ${nL(b.k0)} ${faixaC(L0, L0)}`).toUpperCase() + (b.n > 1 ? ' (1 NÍVEL)' : ''),
       nota: b.n > 1 ? `Quantidades de 1 nível. Repete ${b.n}× (${L0.de} a ${L1.ate}).` : null})[0] || null;
     if (fixo) fixo._chave = 'tab|pilares|' + L0.nome;
-    const r = empacotaComFixo(grupos, fixo, folhas.length ? 0 : nIdx);
-    if (!r) return null;
-    r.folhas.forEach((f, i) => { folhas.push(f); fmts.push(r.fmts[i]); titulos.push(`${base} - ${nome}`.toUpperCase()); });
+    const curto = b.esp ? `ESPERAS ${L0.de}` : b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)} ${faixaC(L0, L1)}` : `LANCE ${nL(b.k0)} ${faixaC(L0, L0)}`;
+    const rot = {nome, curto};
+    // o nível começa na sobra da última folha (desenhos na ordem; a relação de aço vai junto com os últimos)
+    let gr = grupos, fx = fixo;
+    const ult = folhas.length - 1;
+    if (ult >= 0 && fmts[ult] === 'A1' && gr.length) {
+      const A = areaDesenho('A1', ult === 0 ? nIdx : 0);
+      const {postos, fora} = encheSobra(folhas[ult], gr.map(g => ({g})), A);
+      const pg = [...postos]; let resto = fora.map(o => o.g);
+      if (pg.length && !resto.length && fx) {
+        const t = encheSobra([...folhas[ult], ...pg], [{g: fx}], A);
+        if (t.postos.length) { pg.push(t.postos[0]); fx = null; } else resto = [pg.pop().g];
+      }
+      if (pg.length) { folhas[ult].push(...pg); rotulos[ult].push(rot); gr = resto; }
+    }
+    if (gr.length || fx) {
+      const r = empacotaComFixo(gr, fx, folhas.length ? 0 : nIdx);
+      if (!r) return null;
+      r.folhas.forEach((f, i) => { folhas.push(f); fmts.push(r.fmts[i]); rotulos.push([rot]); });
+    }
   }
+  for (const rs of rotulos) titulos.push((rs.length === 1 ? `${base} - ${rs[0].nome}` : `${base} - ${rs.map(r => r.curto).join(' + ')}`).toUpperCase());
   // relação de aço de todos os níveis juntos (a obra inteira)
   const pa = paineisAco(gs, {sufixo: ' - TODOS OS NÍVEIS', maxLinhas: 125}), fx = pa.pop() || null;
   pa.forEach((p, k) => { p._chave = 'tab|pilares|todos|' + (k + 1); });
