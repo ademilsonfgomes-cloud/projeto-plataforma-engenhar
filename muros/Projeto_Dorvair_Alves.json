@@ -71,12 +71,12 @@
     }
   },
   "blockOffset": {
-    "x": -248.6129394531249,
-    "y": 41.00392951965332
+    "x": 475,
+    "y": 260
   },
   "tubuloOffset": {
-    "x": 52.5919677734375,
-    "y": 489.49335823059084
+    "x": 799.3992065429687,
+    "y": 41.00392951965332
   },
   "wallOffset": {
     "x": 236.86996002197264,
@@ -217,12 +217,10 @@
   },
   "projectRevisions": [],
   "beamCompact": [
-    "VB1",
     "VT1"
   ],
   "detailSheetK": {
-    "T1": 2,
-    "B1": 2
+    "T1": 2
   },
   "foundationBaseModels": {
     "pile": {
@@ -258,33 +256,32 @@
   },
   "extraDetailOffsets": {
     "P1": {
-      "x": 3684.6919570922846,
-      "y": 62.003928327560516
+      "x": 104.79195709228516,
+      "y": 1131.2078345775606
     },
     "VB1": {
       "x": 3672.5991283416747,
-      "y": 732.0333453178406
+      "y": 55.80392637252817
     },
     "VT1": {
-      "x": 3672.5991283416747,
-      "y": 1258.9127886772158
+      "x": 4631.0507152557375,
+      "y": 55.80392637252805
     },
     "EL1": {
-      "x": 4445.958630371094,
-      "y": 732.0333453178406
+      "x": 3669.6,
+      "y": 582.683369731903
     }
   },
   "detailScale": {
     "PLANTA": 50,
     "T1": 25,
-    "B1": 25,
     "P1": 50,
     "VB1": 50,
     "VT1": 50,
     "EL1": 50
   },
   "block": {
-    "blockEnabled": true,
+    "blockEnabled": false,
     "blockId": "B1",
     "blockX": "80",
     "blockY": "80",
@@ -337,9 +334,10 @@
         "kind": "planta",
         "kinds": [
           "planta",
-          "fundacoes"
+          "fundacoes",
+          "pilares"
         ],
-        "title": "PLANTA DE LOCAÇÃO DOS ARRIMOS · FUNDAÇÕES — TUBULÕES E BLOCOS",
+        "title": "PLANTA DE LOCAÇÃO DOS ARRIMOS · FUNDAÇÕES — TUBULÕES · PILARES",
         "mixed": true
       },
       {
@@ -350,13 +348,12 @@
         "x": 3579.9,
         "y": 0,
         "done": false,
-        "kind": "pilares",
+        "kind": "vigas",
         "kinds": [
-          "pilares",
           "vigas",
           "elevacoes"
         ],
-        "title": "PILARES · VIGAS BALDRAME E CINTAS DE TOPO · ELEVAÇÕES DOS ARRIMOS",
+        "title": "VIGAS BALDRAME E CINTAS DE TOPO · ELEVAÇÕES DOS ARRIMOS",
         "mixed": false
       }
     ],
