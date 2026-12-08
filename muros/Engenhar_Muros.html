@@ -165,11 +165,14 @@ $('foundationApply').onclick=()=>{if(!foundationEditing)return;const {kind,key}=
 
 const wallIds=['wallLength','wallPillars','wallBeamWidth','wallBeamHeight','wallColX','wallColY','wallHeight','wallSlope','wallSoil','wallSoilLevel','wallFrontLevel','wallNum','wallSoilMax'];
 // V294 — número do arrimo escolhido pelo usuário e altura máxima de terra acima do topo da VB (talude que contorna).
+// V308 — Trecho de ligação (oculto): só emenda a polilinha para lançar um muro em T (ex.: divisa que nasce no muro dos fundos).
+// Não é desenhado, não tem pilares próprios (as pontas coincidem com pilares dos muros vizinhos) e fica fora de cálculo, vigas e elevações.
+function wallSkip(i){return String(wallSegments?.[i]?.parameters?.wallSkip||'')==='1'}
 function wallNum(i){const v=Math.round(Number(wallSegments?.[i]?.parameters?.wallNum));return v>0?v:i+1}
 function wallDefaults(){return Object.fromEntries(wallIds.map(id=>[id,$(id).value]))}
-function wallSyncOptions(){const sel=$('wallActive');sel.innerHTML='';wallSegments.forEach((seg,i)=>{const o=document.createElement('option');o.value=i;o.textContent='Arrimo '+wallNum(i);sel.appendChild(o)});if(wallSegments.length){wallActive=Math.max(0,Math.min(wallActive,wallSegments.length-1));sel.value=String(wallActive)}}
+function wallSyncOptions(){const sel=$('wallActive');sel.innerHTML='';wallSegments.forEach((seg,i)=>{const o=document.createElement('option');o.value=i;o.textContent=wallSkip(i)?'Ligação (oculta)':'Arrimo '+wallNum(i);sel.appendChild(o)});if(wallSegments.length){wallActive=Math.max(0,Math.min(wallActive,wallSegments.length-1));sel.value=String(wallActive)}}
 function wallSelect(i){if(!wallSegments[i])return;wallActive=i;wallIds.forEach(id=>{if(wallSegments[i].parameters[id]!=null)$(id).value=wallSegments[i].parameters[id]});wallSyncOptions();draw()}
-function wallUpdateActive(){if(!wallSegments[wallActive])return;wallSegments[wallActive].parameters=wallDefaults();draw()}
+function wallUpdateActive(){if(!wallSegments[wallActive])return;const sk=wallSegments[wallActive].parameters?.wallSkip;wallSegments[wallActive].parameters={...wallDefaults(),...(sk?{wallSkip:sk}:{})};draw()}
 function wallRebuild(){wallSegments=[];for(let i=1;i<wallPoints.length;i++)wallSegments.push({parameters:wallDefaults()});wallActive=Math.max(0,wallSegments.length-1);wallSyncOptions()}
 $('wallActive').onchange=()=>wallSelect(Number($('wallActive').value));
 function wallOrigin(){return wallStart}
@@ -539,6 +542,7 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
  function pId(point){const key=`${Math.round(point.x*100)/100}:${Math.round(point.y*100)/100}`;if(!junctionIds.has(key))junctionIds.set(key,'P'+nextP++);return junctionIds.get(key)}
  function drawSegment(a,b,idx,temporary=false){
   const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<1)return;
+  if(!temporary&&wallSkip(idx))return;
   const data=wallSegments[idx]?.parameters||wallDefaults();const num=id=>Number(data[id])||0;
   const ux=dx/len,uy=dy/len,nx=-uy,ny=ux;
   const width=Math.max(10,num('wallBeamWidth')||40)*scaleW,hw=width/2;
@@ -889,7 +893,7 @@ function focusFirstElevation(){
 function profileNum(v){const n=Number(v);return v===''||v==null||!Number.isFinite(n)?null:n}
 function wallProfile(i){
  const a=wallPoints[i],b=wallPoints[i+1],seg=wallSegments[i],d=seg?.parameters||wallDefaults();
- if(!a||!b)return null;
+ if(!a||!b||wallSkip(i))return null;
  const L=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(2,Math.min(50,Math.round(Number(d.wallPillars)||4)));
  const h=Math.max(30,Number(d.wallHeight)||250),bh=Math.max(10,Number(d.wallBeamHeight)||40),course=Math.max(10,Number(elevationSettings.course)||20);
  const pr=seg?.profile||{};
@@ -1115,6 +1119,7 @@ function drawWallElevations(parent){
   stackY+=Math.max(380,ny+30*U,secBot+20*U);
  }
  if(panelCfg().conc){drawPanelDetails(parent,{x:left-25,y:stackY});drawCornerDetail(parent,{x:left-25,y:stackY+900})}
+ if(elevationSettings.site)drawSitePlan(parent,{x:left-25,y:stackY+(panelCfg().conc?1800:60)});
 }
 // V306 — Peças da parede de concreto (telas, grampos, barras) e volumes, por arrimo. Uma única fonte para
 // as elevações (cortes de cada arrimo), a prancha de detalhes (tabela de dobramento, quadro de telas e volumes).
@@ -1376,6 +1381,51 @@ T(x0-1*U,y0+ph/2+1*U,p.H,cE,1.9,{'text-anchor':'end','font-weight':'bold'});T(x0
 }
 // V307 — Detalhe 1: reforço de canto (encontro de dois arrimos), em planta, esc. 1:25.
 // Barras em L Ø10 c/10 na face do aterro, por dentro da tela, atravessando o pilar de canto.
+// V308 — Planta de situação: terreno, edificações, arrimos (com pilares) e drenos, no mesmo sistema de
+// coordenadas do lançamento (cm). Dados em elevationSettings.site = {lot:[[x,y]…], houses:[{name,sub,poly}],
+// drains:[{pts,label}], texts:[{t,x,y,rot,cap}], levels:[{t,x,y}], wallLabels:{i:'…'}, dims:true}.
+function drawSitePlan(parent,origin){
+ const S=elevationSettings.site;if(!S||!Array.isArray(S.lot)||S.lot.length<3||wallPoints.length<2)return;
+ const code='SIT1';if(!detailScale[code])detailScale[code]=100;
+ const pos=extraDetailOffsets[code]||origin;
+ const g=el('g',{transform:`translate(${pos.x} ${pos.y})`,'data-extra-code':code,style:'cursor:move'},parent);
+ const sc=detailScale[code],U=unitFor(sc),TF=c=>c/CAP*U,k=10*U/sc;
+ const ink='#d7e8f3',gold='#f5c845',cyan='#64d1f3',red='#f06b76',green='#74d8a4',gray='#9fb6c4';
+ const xs=S.lot.map(q=>q[0]),ys=S.lot.map(q=>q[1]),minX=Math.min(...xs),minY=Math.min(...ys),maxX=Math.max(...xs),maxY=Math.max(...ys);
+ const ox=TF(14),oy=TF(30),X=x=>ox+(x-minX)*k,Y=y=>oy+(y-minY)*k;
+ const T=(x,y,str,color=ink,cap=2.2,attrs={})=>text(x,y,String(str),color,TF(cap),g,{'data-pt':'1','data-anchor':'1',...attrs});
+ const poly=(pts,stroke,fill,w,attrs={})=>path('M'+pts.map(q=>`${X(q[0])} ${Y(q[1])}`).join(' L')+' Z',stroke,fill,w,g,attrs);
+ const rot=(x,y)=>({transform:`rotate(-90 ${x} ${y})`});
+ text(0,8*U,'PLANTA DE SITUAÇÃO — ARRIMOS E DRENOS',gold,15,g,{'font-weight':'bold','data-role':'title'});
+ text(0,15*U,'',cyan,10,g,{'data-scale-label':'ESC. 1:{s} · COTAS EM cm · '+(S.subtitle||'TERRENO, EDIFICAÇÕES, MUROS DE ARRIMO E DRENAGEM')});
+ poly(S.lot,ink,'none',1.6);
+ for(const h of S.houses||[]){if(!h.poly||h.poly.length<3)continue;poly(h.poly,gray,gray,1,{'fill-opacity':.12});
+  const cx=h.poly.reduce((a,q)=>a+q[0],0)/h.poly.length,cy=h.poly.reduce((a,q)=>a+q[1],0)/h.poly.length;
+  T(X(cx),Y(cy),h.name||'',ink,3.5,{'text-anchor':'middle','font-weight':'bold'});if(h.sub)T(X(cx),Y(cy)+TF(5),h.sub,gray,2.2,{'text-anchor':'middle'})}
+ for(const d of S.drains||[]){if(!d.pts||d.pts.length<2)continue;path('M'+d.pts.map(q=>`${X(q[0])} ${Y(q[1])}`).join(' L'),green,'none',1.6,g,{'stroke-dasharray':`${TF(3)} ${TF(1.5)}`});
+  if(d.label){const a=d.pts[0],b=d.pts[1],vert=Math.abs(b[0]-a[0])<Math.abs(b[1]-a[1]),f=d.at??.5,mx=a[0]+(b[0]-a[0])*f,my=a[1]+(b[1]-a[1])*f,sd=d.side??1;
+   const tx=X(mx)+(vert?sd*TF(2.6):0),ty=Y(my)+(vert?0:sd*TF(3.4));T(tx,ty,d.label,green,2,vert?{...rot(tx,ty),'text-anchor':'middle'}:{'text-anchor':'middle'})}}
+ const ids=pillarIds();
+ for(let i=0;i<wallPoints.length-1;i++){const P=wallProfile(i);if(!P)continue;const a=wallPoints[i],b=wallPoints[i+1],L=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;
+  const bw=Math.max(10,Number(P.d.wallBeamWidth)||20);line(X(a.x),Y(a.y),X(b.x),Y(b.y),red,Math.max(2.2,bw*k),g,{'stroke-linecap':'square'});
+  const pc=Math.max(10,Number(P.d.wallColX)||20),py=Math.max(10,Number(P.d.wallColY)||30);
+  P.xs.forEach(x=>{const cx=a.x+ux*x,cy=a.y+uy*x,hw=pc/2,hh=py/2;poly([[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([u,v])=>[cx+ux*u-uy*v,cy+uy*u+ux*v]),ink,ink,.6)});
+  const W=(S.walls&&S.walls[i])||{},sg=P.d.wallSoil==='right'?-1:1,nx=-uy*sg,ny=ux*sg,f=W.at??.5,mx=a.x+(b.x-a.x)*f,my=a.y+(b.y-a.y)*f,vert=Math.abs(uy)>Math.abs(ux);
+  const lab=W.label||`ARRIMO ${wallNum(i)} · H = ${String(P.h/100).replace('.',',')} m`,sd=W.side??-1,off=sd*((bw/2)*k+TF(W.off??(vert?2.2:2.8)));
+  const tx=X(mx)+nx*off,ty=Y(my)+ny*off+(vert?0:TF(.8)),tx2=vert?tx+sd*nx*TF(3.2):tx,ty2=vert?ty:ty+sd*ny*TF(3.2);
+  T(tx,ty,lab,red,2.5,{...(vert?rot(tx,ty):{}),'text-anchor':'middle','font-weight':'bold'});
+  T(tx2,ty2,`${P.n} PILARES ${pc}×${py} · EIXOS ≈ ${(P.L/(P.n-1)/100).toFixed(2).replace('.',',')} m · L = ${(P.L/100).toFixed(2).replace('.',',')} m`,ink,1.8,{...(vert?rot(tx2,ty2):{}),'text-anchor':'middle'});
+  const id0=ids[i]?.[0],id1=ids[i]?.at(-1),pl=(q,id,s2)=>{if(!id)return;const x=X(q.x)+nx*(-sd)*TF(3)+s2*ux*TF(2.5),y=Y(q.y)+ny*(-sd)*TF(3)+s2*uy*TF(2.5)+TF(.7);T(x,y,'P'+id,cyan,1.8,{'text-anchor':'middle'})};
+  if(W.ends!==false){pl(a,id0,1);pl(b,id1,-1)}}
+ for(const t of S.texts||[]){const x=X(t.x),y=Y(t.y);T(x,y,t.t,t.color||ink,t.cap||3,{'text-anchor':'middle',...(t.rot?{transform:`rotate(${t.rot} ${x} ${y})`}:{}),...(t.bold?{'font-weight':'bold'}:{})})}
+ for(const l of S.levels||[]){const x=X(l.x),y=Y(l.y);circle(x,y,TF(.9),cyan,'none',.6,g);T(x+TF(1.6),y-TF(.8),l.t,cyan,1.8)}
+ if(S.dims!==false){const dy=Y(minY)-TF(8),dx=X(minX)-TF(8),tk=TF(1.2);
+  line(X(minX),dy,X(maxX),dy,ink,.6,g);for(const x of [minX,maxX])line(X(x)-tk,dy+tk,X(x)+tk,dy-tk,ink,.9,g);T((X(minX)+X(maxX))/2,dy-TF(1),String(Math.round(maxX-minX)),ink,2.2,{'text-anchor':'middle'});
+  line(dx,Y(minY),dx,Y(maxY),ink,.6,g);for(const y of [minY,maxY])line(dx-tk,Y(y)+tk,dx+tk,Y(y)-tk,ink,.9,g);const my=(Y(minY)+Y(maxY))/2;T(dx-TF(1),my,String(Math.round(maxY-minY)),ink,2.2,{'text-anchor':'middle',...rot(dx-TF(1),my)})}
+ const ly=Y(maxY)+TF(S.legendDy??14);line(ox,ly,ox+TF(10),ly,red,3,g);T(ox+TF(12),ly+TF(.8),'MURO DE ARRIMO · ■ PILAR',ink,2);
+ line(ox+TF(62),ly,ox+TF(72),ly,green,1.6,g,{'stroke-dasharray':`${TF(3)} ${TF(1.5)}`});T(ox+TF(74),ly+TF(.8),'DRENO — VER DETALHE DE IMPERMEABILIZAÇÃO E DRENAGEM',ink,2);
+ for(const [k2,n] of (S.notes||[]).entries())T(ox,ly+TF(6+k2*4),n,gray,2);
+}
 function drawCornerDetail(parent,origin){
  const PS=panelSteel();if(!PS.corners.length)return;
  const code='DC1';if(!detailScale[code])detailScale[code]=25;
@@ -1531,7 +1581,7 @@ function drawBeamDetails(parent,kind="VB"){
  // VI: um detalhe por nível (1º = logo acima da VB) e por arrimo; o nome é o do nível.
  const levels=kind==="VI"?Array.from({length:Math.min(5,Math.max(0,Math.round(elevationSettings.mid)||0))},(_,k)=>k+1):[0];
  for(const level of levels)for(let i=0;i<wallSegments.length;i++){
-  const d=wallSegments[i].parameters||{},p0=wallPoints[i],p1=wallPoints[i+1];if(!p0||!p1)continue;
+  const d=wallSegments[i].parameters||{},p0=wallPoints[i],p1=wallPoints[i+1];if(!p0||!p1||wallSkip(i))continue;
   for(const piece of beamPieces(kind,i)){
   const lengthCm=piece.len;
   const width=Math.max(10,Number(d.wallBeamWidth)||20),height=Math.max(10,Number(d.wallBeamHeight)||40);
@@ -1668,7 +1718,7 @@ function drawPillarDetails(parent){
   const d=wallSegments[i].parameters||{};
   const a=Math.max(12,Number(d.wallColX)||20),b=Math.max(12,Number(d.wallColY)||40),wallH=Math.max(30,Number(d.wallHeight)||250),beamH=Math.max(10,Number(d.wallBeamHeight)||40);
   // Altura de cada pilar pelo perfil do arrimo: do topo da fundação ao topo do muro (inclui a VB).
-  const p0=wallPoints[i],p1=wallPoints[i+1];if(!p0||!p1)continue;
+  const p0=wallPoints[i],p1=wallPoints[i+1];if(!p0||!p1||wallSkip(i))continue;
   const PF=wallProfile(i);
   const n=Math.max(2,Math.min(50,Math.round(Number(d.wallPillars)||4)));
   for(let j=0;j<n;j++){
@@ -2092,9 +2142,10 @@ function sheetDims(sh){let [w,h]=sheetSizes[sh.format];if(sh.orientation==='port
 // posiciona em faixas dentro da área útil da folha, sem sobreposição.
 let detailScale={};
 const unitFor=s=>sheetModelUnit*s/10;
-const SHEET_KIND_TITLES={planta:'PLANTA DE LOCAÇÃO DOS ARRIMOS',fundacoes:'FUNDAÇÕES — TUBULÕES E BLOCOS',pilares:'PILARES',vigas:'VIGAS BALDRAME E CINTAS DE TOPO',elevacoes:'ELEVAÇÕES DOS ARRIMOS',canto:'DETALHE 1 — REFORÇO DE CANTO',telas:'PAREDE DE CONCRETO MACIÇO — DOBRAMENTO, VOLUMES E TELAS',notas:'NOTAS GERAIS · DRENAGEM E IMPERMEABILIZAÇÃO'};
+const SHEET_KIND_TITLES={planta:'PLANTA DE LOCAÇÃO DOS ARRIMOS',fundacoes:'FUNDAÇÕES — TUBULÕES E BLOCOS',pilares:'PILARES',vigas:'VIGAS BALDRAME E CINTAS DE TOPO',elevacoes:'ELEVAÇÕES DOS ARRIMOS',situacao:'PLANTA DE SITUAÇÃO',canto:'DETALHE 1 — REFORÇO DE CANTO',telas:'PAREDE DE CONCRETO MACIÇO — DOBRAMENTO, VOLUMES E TELAS',notas:'NOTAS GERAIS · DRENAGEM E IMPERMEABILIZAÇÃO'};
 const SHEET_PLAN=[
  {kind:'planta',scales:[50,75,100,125,150,200],newSheet:true,match:c=>c==='PLANTA'},
+ {kind:'situacao',scales:[100,125,150,200,250],newSheet:false,match:c=>/^SIT\d+$/.test(c)},
  {kind:'fundacoes',scales:[25,50,75],newSheet:true,match:c=>/^[TBE]\d+$/.test(c)},
  {kind:'pilares',scales:[50,75,25],newSheet:false,match:c=>/^P\d+$/.test(c)},
  {kind:'vigas',scales:[50,75,100],newSheet:true,match:c=>/^(V[BT]\d+|VI\d+-\d+)$/.test(c)},
@@ -2278,7 +2329,7 @@ function organizeSheets(quiet=false){
  // V254 — Medição de cada tipo de elemento (escala e tamanho de cada desenho).
  const cats=[];
  for(const cat of SHEET_PLAN){
-  {const pc=panelCfg();if(pc.conc&&pc.onlyPanel&&!['planta','elevacoes','telas','canto'].includes(cat.kind))continue}
+  {const pc=panelCfg();if(pc.conc&&pc.onlyPanel&&!['planta','situacao','elevacoes','telas','canto'].includes(cat.kind))continue}
   draw();
   const codes=detailGroups().map(groupCode).filter(c=>cat.match(c)).sort((a,b)=>{const k=c=>/^[TE]\d/.test(c)?0:/^B\d/.test(c)?1:/^VB/.test(c)?2:/^VI/.test(c)?3:/^VT/.test(c)?4:5;return k(a)-k(b)||a.localeCompare(b,undefined,{numeric:true})});
   if(!codes.length)continue;
@@ -2436,7 +2487,7 @@ function buildSteelRegistry(sceneG){
  if(baseBlock&&baseBlock.getAttribute('display')!=='none'&&baseBlock.style.display!=='none')sources.push({g:baseBlock,code:'B1',kind:'block',count:foundationCounts('block').B1||0});
  for(const g of sceneG.querySelectorAll('[data-extra-code]')){
   if(!groupVisible(g))continue;
-  const code=g.getAttribute('data-extra-code');const kind=code.startsWith('EL')?'elevation':code.startsWith('CT')?'telas':/^[TE]\d/.test(code)?'pile':code.startsWith('B')?'block':code.startsWith('P')?'pillar':'beam';
+  const code=g.getAttribute('data-extra-code');if(code.startsWith('SIT'))continue;const kind=code.startsWith('EL')?'elevation':code.startsWith('CT')?'telas':/^[TE]\d/.test(code)?'pile':code.startsWith('B')?'block':code.startsWith('P')?'pillar':'beam';
   const count=kind==='pile'?foundationCounts('pile')[code]||0:kind==='block'?foundationCounts('block')[code]||0:kind==='pillar'?(g.hasAttribute('data-steel-count')?Number(g.getAttribute('data-steel-count')):Number((g.querySelector('text')?.textContent||'').match(/(\d+)\s*UN/)?.[1]||1)):1;
   sources.push({g,code,kind,count});
  }
@@ -2526,16 +2577,17 @@ function stampContents(sceneG,sh){
  const results=[];
  // Determina o conteúdo pelos centros de referência dos grupos efetivamente presentes na folha.
  if(wallPoints.length>=2){const mx=wallStart.x+wallOffset.x+wallPoints.reduce((a,p)=>a+p.x*.78,0)/wallPoints.length,my=wallStart.y+wallOffset.y+wallPoints.reduce((a,p)=>a+p.y*.78,0)/wallPoints.length;if(steelOwner(mx,my)?.id===sh.id)results.push('PLANTA DOS ARRIMOS')}
- const codes={pile:[],block:[],pillar:[],beam:[],elevation:[],telas:[],canto:[]};
+ const codes={pile:[],block:[],pillar:[],beam:[],elevation:[],telas:[],canto:[],situacao:[]};
  for(const group of sceneG.querySelectorAll('[data-extra-code], [data-tubulo-group], [data-block-group]')){
   const code=group.getAttribute('data-extra-code')||(group.hasAttribute('data-tubulo-group')?'T1':'B1');
-  const kind=code.startsWith('EL')?'elevation':code.startsWith('CT')?'telas':code.startsWith('DC')?'canto':/^[TE]\d/.test(code)?'pile':code.startsWith('B')?'block':code.startsWith('P')?'pillar':'beam';
+  const kind=code.startsWith('SIT')?'situacao':code.startsWith('EL')?'elevation':code.startsWith('CT')?'telas':code.startsWith('DC')?'canto':/^[TE]\d/.test(code)?'pile':code.startsWith('B')?'block':code.startsWith('P')?'pillar':'beam';
   if(group.style.display==='none'||group.getAttribute('display')==='none')continue;
   if(kind==='pile'&&!(foundationCounts('pile')[code]||0))continue;
   if(kind==='block'&&!(foundationCounts('block')[code]||0))continue;
   const xy=steelXY(group),ax=xy.x+(kind==='block'&&code==='B1'?650:kind==='pile'?145:kind==='beam'?70:300),ay=xy.y+(kind==='beam'?150:kind==='block'?145:kind==='pile'?140:160);
   if((groupOwner(group)||steelOwner(ax,ay))?.id===sh.id&&!codes[kind].includes(code))codes[kind].push(code);
  }
+ if(codes.situacao.length)results.push('PLANTA DE SITUAÇÃO');
  for(const [kind,label] of [['pile','TUBULÕES'],['block','BLOCOS'],['pillar','PILARES'],['beam','VIGAS'],['elevation','ELEVAÇÕES'],['telas','PAREDE DE CONCRETO MACIÇO'],['canto','REFORÇO DE CANTO']])if(codes[kind]?.length)results.push('DETALHAMENTO '+label+' '+codes[kind].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).join(', '));
  return results.length?results:['CONTEÚDO A DEFINIR'];
 }
@@ -3892,7 +3944,7 @@ function calcOptSetPiles(D){foundationFreezeDefaults();for(const code of ['T1',.
  const v=foundationValues('pile',code);if(Number(v.pileKind)===1||Number(v.base)<D)calcSetPile(code,'base',D)}}
 function calcOptEval(cb,ch,sp,D){
  const S=calcSettings,kgm=d=>.006165*d*d;
- wallSegments.forEach((s,i)=>{const P=wallProfile(i);s.parameters.wallColX=String(cb);s.parameters.wallColY=String(ch);s.parameters.wallPillars=String(Math.max(2,Math.ceil(P.L/100/sp-1e-6)+1))});
+ wallSegments.forEach((s,i)=>{const P=wallProfile(i);if(!P)return;s.parameters.wallColX=String(cb);s.parameters.wallColY=String(ch);s.parameters.wallPillars=String(Math.max(2,Math.ceil(P.L/100/sp-1e-6)+1))});
  calcOptSetPiles(D);
  const sig=wallSegments.map(x=>x.parameters.wallPillars).join(','),P0=wallProfile(0);sp=P0?P0.L/100/(P0.n-1):sp;
  const rs=calcPillar();if(!rs.length)return null;
@@ -3924,7 +3976,7 @@ function calcOptRun(){
 function calcOptCurrent(){const s=wallSegments[0]?.parameters||{},P=wallProfile(0);return {cb:Number(s.wallColX),ch:Number(s.wallColY),sp:P?P.L/100/(P.n-1):0,D:Number(foundationValues('pile','T1').shaft)}}
 function calcOptUse(k){
  const r=calcOptResult?.ok?.[k];if(!r)return;
- wallSegments.forEach((s,i)=>{const P=wallProfile(i);s.parameters.wallColX=String(r.cb);s.parameters.wallColY=String(r.ch);s.parameters.wallPillars=String(Math.max(2,Math.ceil(P.L/100/r.sp-1e-6)+1))});
+ wallSegments.forEach((s,i)=>{const P=wallProfile(i);if(!P)return;s.parameters.wallColX=String(r.cb);s.parameters.wallColY=String(r.ch);s.parameters.wallPillars=String(Math.max(2,Math.ceil(P.L/100/r.sp-1e-6)+1))});
  if(wallSegments[wallActive])for(const id of ['wallColX','wallColY','wallPillars'])$(id).value=wallSegments[wallActive].parameters[id];
  calcOptSetPiles(r.D);if($('blockPile'))$('blockPile').value=r.D;
  if($('blockX')&&Number($('blockX').value)<r.blkSide){$('blockX').value=r.blkSide;$('blockY').value=r.blkSide}
@@ -4112,7 +4164,7 @@ function calcReportHtml(){
   const label=rows=>idRange(rows.map(r=>r.pid));
   // 1 Figuras do projeto
   const figs=[rptFigure('PLANTA','Figura 1 — Planta de locação dos arrimos'),...wallSegments.map((_,i)=>rptFigure(`EL${i+1}`,`Figura — Elevação do arrimo ${i+1} (vista pela face externa)`)),rptFigure('P1','Figura — Detalhamento dos pilares'),rptFigure('T1','Figura — Estaca/tubulão'),rptFigure('B1','Figura — Bloco de coroamento')].filter(Boolean);
-  const geo=wallSegments.map((s,i)=>{const P0=wallProfile(i),d=s.parameters;return `<tr><td>Arrimo ${wallNum(i)}</td><td>${rf(P0.L/100)} m</td><td>${P0.n}</td><td>${rf(P0.L/100/(P0.n-1))} m</td><td>${d.wallColX}×${d.wallColY} cm</td><td>${rf(d.wallHeight/100)} m</td><td>${d.wallBeamWidth}×${d.wallBeamHeight} cm</td><td>${d.wallSoilLevel?levelFmt(levelIn(d.wallSoilLevel)):'topo do muro'}</td></tr>`}).join('');
+  const geo=wallSegments.map((s,i)=>{const P0=wallProfile(i),d=s.parameters;if(!P0)return '';return `<tr><td>Arrimo ${wallNum(i)}</td><td>${rf(P0.L/100)} m</td><td>${P0.n}</td><td>${rf(P0.L/100/(P0.n-1))} m</td><td>${d.wallColX}×${d.wallColY} cm</td><td>${rf(d.wallHeight/100)} m</td><td>${d.wallBeamWidth}×${d.wallBeamHeight} cm</td><td>${d.wallSoilLevel?levelFmt(levelIn(d.wallSoilLevel)):'topo do muro'}</td></tr>`}).join('');
   html+=sec(1,'Descrição da estrutura e geometria',`<p>Muro de arrimo em alvenaria armada com pilares de concreto armado engastados na fundação (topo da viga baldrame = ±0,00). O empuxo do aterro é resistido pela alvenaria e pelas vigas (VB, VI, VT), que o transmitem aos pilares; os pilares, em balanço, levam os esforços às ${F[0]?.kind==='Estaca'?'estacas':'fundações'} por meio dos blocos de coroamento.</p>
    <table><thead><tr><th>Trecho</th><th>Comprimento</th><th>Pilares</th><th>Vão</th><th>Pilar</th><th>Altura</th><th>VB/VI/VT</th><th>Aterro</th></tr></thead><tbody>${geo}</tbody></table>${figs.join('')}`);
   html+=sec(2,'Premissas de cálculo',calcReportPremisses());
@@ -4400,7 +4452,7 @@ function ceDia(v){return String(v).replace('.',',')}
 function ceF(k,label,v,kind){if(kind==='dia'){const n=Number(v),opts=CE_DIAS.includes(n)||!Number.isFinite(n)?CE_DIAS:[...CE_DIAS,n].sort((a,b)=>a-b);return `<label>${label}<select data-ce="${k}">${opts.map(d=>`<option value="${d}"${n===d?' selected':''}>Ø${ceDia(d)}</option>`).join('')}</select></label>`}
  return `<label>${label}<input data-ce="${k}" data-kind="${kind||'num'}" type="number" step="${kind==='int'?1:'any'}" min="0" value="${esc2(v??'')}"></label>`}
 function ceBox(title,groups,note){return `<details class="calc-edit"${calcEditOpen?' open':''}><summary>✎ ${title}</summary>${groups.filter(Boolean).map(([h,fs])=>`<div class="ce-g"><b>${h}</b><div class="ce-f">${fs.join('')}</div></div>`).join('')}<p class="calc-hint" style="margin:6px 0 0">${note||''} Altere e tecle Enter (ou saia do campo): o desenho é atualizado e as verificações abaixo refazem na hora. Vale nos dois modos.</p></details>`}
-function ceSegs(){const S=calcSettings;return wallSegments.map((s,i)=>[s,i]).filter(([s,i])=>S.wall==='all'||Number(S.wall)===i)}
+function ceSegs(){const S=calcSettings;return wallSegments.map((s,i)=>[s,i]).filter(([s,i])=>!wallSkip(i)&&(S.wall==='all'||Number(S.wall)===i))}
 function ceSetSeg(id,val){for(const [s,i] of ceSegs()){s.parameters[id]=String(val);if(i===wallActive&&$(id))$(id).value=String(val)}}
 let ceSelId=null,ceCopyOpen=false;const ceCopySet=new Set();
 function cePillarIds(){return [...new Set(calcPillar().map(r=>r.id))]}
