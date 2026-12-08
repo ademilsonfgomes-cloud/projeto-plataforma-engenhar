@@ -1,0 +1,866 @@
+{
+  "app": "Engenhar Muros",
+  "version": "V125",
+  "module": "tubuloes",
+  "parameters": {
+    "id": "T1",
+    "shaft": "60",
+    "base": "120",
+    "depth": "250",
+    "baseHeight": "50",
+    "skirt": "35",
+    "cover": "5",
+    "bars": "6",
+    "barDia": "12.5",
+    "barLen": "150",
+    "stDia": "6.3",
+    "ringLen": "154.6",
+    "spacing": "10",
+    "pileKind": "0",
+    "noBlock": "1",
+    "topZone": "70",
+    "topSpacing": "10"
+  },
+  "printScale": "25",
+  "wall": {
+    "points": [
+      {
+        "x": 45,
+        "y": 1425
+      },
+      {
+        "x": 45,
+        "y": 45
+      },
+      {
+        "x": 1515,
+        "y": 45
+      },
+      {
+        "x": 2965,
+        "y": 45
+      },
+      {
+        "x": 1515,
+        "y": 1600
+      },
+      {
+        "x": 1515,
+        "y": 45
+      }
+    ],
+    "segments": [
+      {
+        "parameters": {
+          "wallLength": "9",
+          "wallPillars": "7",
+          "wallBeamWidth": "20",
+          "wallBeamHeight": "40",
+          "wallColX": "20",
+          "wallColY": "30",
+          "wallHeight": "220",
+          "wallSlope": "0",
+          "wallSoil": "right",
+          "wallSoilLevel": "",
+          "wallFrontLevel": "",
+          "wallNum": "1",
+          "wallSoilMax": ""
+        }
+      },
+      {
+        "parameters": {
+          "wallLength": "9",
+          "wallPillars": "8",
+          "wallBeamWidth": "20",
+          "wallBeamHeight": "40",
+          "wallColX": "20",
+          "wallColY": "30",
+          "wallHeight": "150",
+          "wallSlope": "0",
+          "wallSoil": "right",
+          "wallSoilLevel": "",
+          "wallFrontLevel": "",
+          "wallNum": "3",
+          "wallSoilMax": ""
+        }
+      },
+      {
+        "parameters": {
+          "wallLength": "9",
+          "wallPillars": "8",
+          "wallBeamWidth": "20",
+          "wallBeamHeight": "40",
+          "wallColX": "20",
+          "wallColY": "30",
+          "wallHeight": "220",
+          "wallSlope": "0",
+          "wallSoil": "right",
+          "wallSoilLevel": "",
+          "wallFrontLevel": "",
+          "wallNum": "4",
+          "wallSoilMax": ""
+        },
+        "profile": {
+          "top": [
+            260,
+            236,
+            211,
+            187,
+            163,
+            139,
+            114,
+            90
+          ],
+          "base": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "pts": []
+        }
+      },
+      {
+        "parameters": {
+          "wallLength": "9",
+          "wallPillars": "2",
+          "wallBeamWidth": "20",
+          "wallBeamHeight": "40",
+          "wallColX": "20",
+          "wallColY": "30",
+          "wallHeight": "150",
+          "wallSlope": "0",
+          "wallSoil": "right",
+          "wallSoilLevel": "",
+          "wallFrontLevel": "",
+          "wallNum": "9",
+          "wallSoilMax": "",
+          "wallSkip": "1"
+        }
+      },
+      {
+        "parameters": {
+          "wallLength": "9",
+          "wallPillars": "8",
+          "wallBeamWidth": "20",
+          "wallBeamHeight": "40",
+          "wallColX": "20",
+          "wallColY": "30",
+          "wallHeight": "180",
+          "wallSlope": "0",
+          "wallSoil": "right",
+          "wallSoilLevel": "",
+          "wallFrontLevel": "",
+          "wallNum": "2",
+          "wallSoilMax": ""
+        }
+      }
+    ],
+    "active": 4,
+    "finished": true,
+    "parameters": {
+      "wallLength": "9",
+      "wallPillars": "4",
+      "wallBeamWidth": "20",
+      "wallBeamHeight": "40",
+      "wallColX": "20",
+      "wallColY": "30",
+      "wallHeight": "250",
+      "wallSlope": "0",
+      "wallSoil": "right",
+      "wallSoilLevel": "",
+      "wallFrontLevel": "",
+      "wallNum": "",
+      "wallSoilMax": ""
+    }
+  },
+  "blockOffset": {
+    "x": 2940,
+    "y": 275
+  },
+  "tubuloOffset": {
+    "x": 4955.07027130127,
+    "y": 908.9000007629394
+  },
+  "wallOffset": {
+    "x": 216.95171915690105,
+    "y": -99.03333943684895
+  },
+  "wallOrtho": false,
+  "detailsPlaced": true,
+  "foundationOverrides": {},
+  "foundationTypes": {
+    "pile": {},
+    "block": {}
+  },
+  "pillarArms": {
+    "N1": {
+      "dia": 5,
+      "spacing": 12,
+      "cover": 3,
+      "hook": 10,
+      "zone": 0,
+      "spacing2": 0,
+      "dia2": 0
+    },
+    "N2": {
+      "dia": 10,
+      "qty": 6,
+      "topCover": 3,
+      "bottomCover": 3,
+      "cornerDia": 12.5,
+      "cornerExtDia": 10,
+      "soloLen": 90,
+      "soloN2": 0,
+      "soloDia2": 12.5,
+      "soloN": 2,
+      "soloDia": 12.5,
+      "extN": 0,
+      "extDia": 10,
+      "latN": 1,
+      "latDia": 10
+    },
+    "N3": {
+      "dia": 10,
+      "qty": 6,
+      "lapFactor": 55,
+      "bend": 21,
+      "follow": 1
+    }
+  },
+  "pillarArmsBy": {},
+  "planRefs": [],
+  "sheetNumbering": {
+    "start": 1,
+    "total": 6
+  },
+  "beamArms": {
+    "N1": {
+      "dia": 5,
+      "spacing": 15,
+      "cover": 3,
+      "hook": 10
+    },
+    "N2": {
+      "dia": 10,
+      "qty": 2,
+      "bend": 15
+    },
+    "N3": {
+      "dia": 10,
+      "qty": 2,
+      "bend": 15
+    }
+  },
+  "topBeamArms": {
+    "N1": {
+      "dia": 5,
+      "spacing": 15,
+      "cover": 3,
+      "hook": 10
+    },
+    "N2": {
+      "dia": 10,
+      "qty": 2,
+      "bend": 15
+    },
+    "N3": {
+      "dia": 10,
+      "qty": 2,
+      "bend": 15
+    }
+  },
+  "midBeamArms": null,
+  "elevationEnabled": true,
+  "elevationSettings": {
+    "top": true,
+    "mid": 0,
+    "course": 20,
+    "hDia": 8,
+    "vDia": 8,
+    "vSpace": 20,
+    "found": true,
+    "site": {
+      "lot": [
+        [
+          0,
+          0
+        ],
+        [
+          3000,
+          0
+        ],
+        [
+          3000,
+          1600
+        ],
+        [
+          180,
+          1600
+        ],
+        [
+          0,
+          1425
+        ]
+      ],
+      "houses": [
+        {
+          "poly": [
+            [
+              309,
+              202
+            ],
+            [
+              757,
+              202
+            ],
+            [
+              757,
+              1124
+            ],
+            [
+              748,
+              1124
+            ],
+            [
+              748,
+              1094
+            ],
+            [
+              479,
+              1094
+            ],
+            [
+              479,
+              965
+            ],
+            [
+              309,
+              965
+            ]
+          ],
+          "name": "CASA 01",
+          "sub": "Nº 212 · PISO +98,56"
+        },
+        {
+          "poly": [
+            [
+              907,
+              202
+            ],
+            [
+              1505,
+              202
+            ],
+            [
+              1505,
+              1124
+            ],
+            [
+              1495,
+              1124
+            ],
+            [
+              1495,
+              1094
+            ],
+            [
+              1226,
+              1094
+            ],
+            [
+              1226,
+              965
+            ],
+            [
+              907,
+              965
+            ]
+          ],
+          "name": "CASA 02",
+          "sub": "Nº 214 · PISO +98,56"
+        },
+        {
+          "poly": [
+            [
+              1654,
+              202
+            ],
+            [
+              2253,
+              202
+            ],
+            [
+              2253,
+              1124
+            ],
+            [
+              2243,
+              1124
+            ],
+            [
+              2243,
+              1094
+            ],
+            [
+              1974,
+              1094
+            ],
+            [
+              1974,
+              965
+            ],
+            [
+              1654,
+              965
+            ]
+          ],
+          "name": "CASA 03",
+          "sub": "Nº 216 · PISO +96,43"
+        },
+        {
+          "poly": [
+            [
+              2402,
+              202
+            ],
+            [
+              3000,
+              202
+            ],
+            [
+              3000,
+              1124
+            ],
+            [
+              2990,
+              1124
+            ],
+            [
+              2990,
+              1094
+            ],
+            [
+              2722,
+              1094
+            ],
+            [
+              2722,
+              965
+            ],
+            [
+              2402,
+              965
+            ]
+          ],
+          "name": "CASA 04",
+          "sub": "Nº 218 · PISO +96,43"
+        }
+      ],
+      "drains": [
+        {
+          "pts": [
+            [
+              15,
+              1425
+            ],
+            [
+              15,
+              15
+            ],
+            [
+              2985,
+              15
+            ]
+          ],
+          "label": "DRENO DN100 · i ≥ 0,5 % (ATRÁS DO MURO)",
+          "at": 0.55,
+          "side": -1
+        },
+        {
+          "pts": [
+            [
+              1485,
+              60
+            ],
+            [
+              1485,
+              1560
+            ]
+          ],
+          "label": "DRENO DN100 · i ≥ 0,5 % → SAÍDA NA FRENTE",
+          "at": 0.88,
+          "side": -1
+        }
+      ],
+      "dimOff": 14,
+      "top": 46,
+      "walls": {
+        "0": {
+          "label": "ARRIMO 1 — LATERAL ESQUERDA · H = 2,20 m",
+          "off": 3,
+          "at": 0.45
+        },
+        "1": {
+          "label": "ARRIMO 3 — FUNDOS, 1º LANCE · H = 1,50 m",
+          "off": 3
+        },
+        "2": {
+          "label": "ARRIMO 4 — FUNDOS, 2º LANCE · H = 2,20 → 0,50 m",
+          "off": 3
+        },
+        "4": {
+          "label": "ARRIMO 2 — DIVISA CASAS 02/03 · H = 1,80 m",
+          "off": 3,
+          "at": 0.3
+        }
+      },
+      "texts": [
+        {
+          "t": "RUA SÃO PEDRO",
+          "x": 1500,
+          "y": 1760,
+          "cap": 4,
+          "bold": true
+        },
+        {
+          "t": "RUA ANTÔNIO GABRIEL FILHO",
+          "x": -330,
+          "y": 800,
+          "rot": -90,
+          "cap": 4,
+          "bold": true
+        },
+        {
+          "t": "LOTE 03 — ATERRO",
+          "x": 1500,
+          "y": -260,
+          "cap": 3
+        }
+      ],
+      "levels": [
+        {
+          "t": "C +101,25",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "t": "B +96,35",
+          "x": 3000,
+          "y": 0
+        },
+        {
+          "t": "A +95,90",
+          "x": 3000,
+          "y": 1600
+        }
+      ],
+      "notes": [
+        "LOTE 04 · QUADRA 01 · ÁREA 480,00 m² · COTAS E NÍVEIS CONFORME PROJETO ARQUITETÔNICO (APROVAÇÃO SIMPLIFICADO A0-02).",
+        "ATERRO ATRÁS DOS MUROS: FUNDOS (LOTE 03), LATERAL ESQUERDA (RUA ANTÔNIO GABRIEL FILHO) E, NO ARRIMO 2, SOB A CASA 02. MUROS RECUADOS 35 cm DA DIVISA PARA A FAIXA DRENANTE.",
+        "DRENOS COM SAÍDA LIVRE E CAIXA DE INSPEÇÃO NAS PONTAS (FRENTE E FUNDOS); CALÇADA/CANALETA NAS ÁREAS DESCOBERTAS JUNTO AOS MUROS."
+      ]
+    },
+    "oneSheet": false
+  },
+  "calcSettings": {
+    "gamma": 18,
+    "phi": 30,
+    "c": 0,
+    "q": 5,
+    "mode": "coulomb",
+    "gf": 1.4,
+    "wall": "all",
+    "sel": null,
+    "useCalc": true,
+    "tab": "empuxo",
+    "fsTomb": 2,
+    "fsDesl": 1.5,
+    "fck": 25,
+    "fyk": 500,
+    "gc": 1.4,
+    "gs": 1.15,
+    "qDist": 0,
+    "useFront": true,
+    "vbSoil": true,
+    "noCalc": false,
+    "maxDia": 20,
+    "stagger": true,
+    "defDen": 250,
+    "defCap": 0,
+    "gAlv": 3,
+    "optR": 60,
+    "alvModel": "placa",
+    "spt": "",
+    "soil": "areia",
+    "minDepth": 2.5,
+    "fsVert": 2,
+    "asMinPile": 0.4,
+    "minArm": 2,
+    "water": "",
+    "gsat": 20,
+    "beta": 0
+  },
+  "projectRevisions": [],
+  "beamCompact": [],
+  "detailSheetK": {
+    "PLANTA": 0.6666666666666666,
+    "SIT1": 0.5,
+    "T1": 2
+  },
+  "foundationBaseModels": {
+    "pile": {
+      "pileKind": "0",
+      "noBlock": "1",
+      "shaft": "60",
+      "base": "120",
+      "depth": "250",
+      "baseHeight": "50",
+      "skirt": "35",
+      "bars": "6",
+      "barDia": "12.5",
+      "barLen": "150",
+      "stDia": "6.3",
+      "spacing": "10",
+      "topZone": "70",
+      "topSpacing": "10"
+    },
+    "block": {
+      "blockX": "80",
+      "blockY": "80",
+      "blockH": "80",
+      "blockPile": "50",
+      "blockCover": "5",
+      "blockDiaX": "10",
+      "blockDiaY": "10",
+      "blockDiaC": "8"
+    }
+  },
+  "foundationTypeCounter": {
+    "pile": 2,
+    "block": 2
+  },
+  "extraDetailOffsets": {
+    "P1": {
+      "x": 3685.740007019043,
+      "y": 64.10000123977662
+    },
+    "VB1": {
+      "x": 7257.2130489349365,
+      "y": 57.900000953674294
+    },
+    "VB2": {
+      "x": 7257.2130489349365,
+      "y": 547.5749460220337
+    },
+    "VB3": {
+      "x": 7257.2130489349365,
+      "y": 1037.249891090393
+    },
+    "VB4": {
+      "x": 7257.2130489349365,
+      "y": 1526.9248361587524
+    },
+    "VB5": {
+      "x": 7252.541482925415,
+      "y": 810.4008952140807
+    },
+    "SIT1": {
+      "x": 181.66797943115307,
+      "y": 1230.5500335057577
+    },
+    "VT1": {
+      "x": 10837.113048934938,
+      "y": 57.90000095367441
+    },
+    "VT2": {
+      "x": 10837.113048934938,
+      "y": 547.5749460220336
+    },
+    "VT3": {
+      "x": 10837.113048934938,
+      "y": 1037.2498910903932
+    },
+    "VT5": {
+      "x": 10837.113048934938,
+      "y": 1526.9248361587524
+    },
+    "EL3": {
+      "x": 14409.300000000001,
+      "y": 978.3000009536743
+    },
+    "EL1": {
+      "x": 14409.300000000001,
+      "y": 57.900000953674315
+    },
+    "EL2": {
+      "x": 17989.2,
+      "y": 323.1000009536742
+    },
+    "EL5": {
+      "x": 17989.2,
+      "y": 1070.1750619888307
+    }
+  },
+  "detailScale": {
+    "PLANTA": 75,
+    "T1": 25,
+    "P1": 50,
+    "VB1": 50,
+    "VB2": 50,
+    "VB3": 50,
+    "VB4": 50,
+    "VB5": 50,
+    "SIT1": 100,
+    "VT1": 50,
+    "VT2": 50,
+    "VT3": 50,
+    "VT5": 50,
+    "EL1": 50,
+    "EL2": 50,
+    "EL3": 50,
+    "EL5": 50
+  },
+  "block": {
+    "blockEnabled": false,
+    "blockId": "B1",
+    "blockX": "80",
+    "blockY": "80",
+    "blockH": "80",
+    "blockPile": "50",
+    "blockCover": "5",
+    "blockSameXY": true,
+    "blockDiaX": "10",
+    "blockDiaY": "10",
+    "blockDiaC": "8",
+    "blockQtyX": "4",
+    "blockQtyY": "4",
+    "blockQtyC": "3",
+    "blockSpX": "15",
+    "blockSpY": "15",
+    "blockSpC": "15"
+  },
+  "extra": [],
+  "seq": 3,
+  "stampData": {
+    "contractor": "ONEZIO BRASMUSSE DA SILVA",
+    "taxid": "078.330.396-32",
+    "address": "RUA ANTÔNIO GABRIEL FILHO, S/N",
+    "district": "BELA VISTA",
+    "complement": "ART MG20265515602",
+    "lot": "04",
+    "block": "01",
+    "city": "SÃO JOAQUIM DE BICAS",
+    "state": "MG",
+    "responsible": "ADEMILSON FIGUEIREDO GOMES",
+    "crea": "CREA-MG 229.868/D",
+    "revision": "00",
+    "date": "08/12/2026",
+    "email": "ademilsonfgomes@gmail.com",
+    "phone": "",
+    "fck": "25",
+    "coverNominal": "30",
+    "caa": ""
+  },
+  "sheet": {
+    "sheets": [
+      {
+        "id": 1,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 0,
+        "y": 0,
+        "done": false,
+        "kind": "planta",
+        "kinds": [
+          "planta",
+          "situacao"
+        ],
+        "title": "PLANTA DE LOCAÇÃO DOS ARRIMOS · PLANTA DE SITUAÇÃO",
+        "mixed": true
+      },
+      {
+        "id": 2,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 3579.9,
+        "y": 0,
+        "done": false,
+        "kind": "fundacoes",
+        "kinds": [
+          "fundacoes",
+          "pilares"
+        ],
+        "title": "FUNDAÇÕES — TUBULÕES · PILARES",
+        "mixed": true
+      },
+      {
+        "id": 3,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 7159.8,
+        "y": 0,
+        "done": false,
+        "kind": "vigas",
+        "kinds": [
+          "vigas"
+        ],
+        "title": "VIGAS BALDRAME E CINTAS DE TOPO",
+        "mixed": false
+      },
+      {
+        "id": 4,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 10739.7,
+        "y": 0,
+        "done": false,
+        "kind": "vigas",
+        "kinds": [
+          "vigas"
+        ],
+        "title": "VIGAS BALDRAME E CINTAS DE TOPO",
+        "mixed": false
+      },
+      {
+        "id": 5,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 14319.6,
+        "y": 0,
+        "done": false,
+        "kind": "elevacoes",
+        "kinds": [
+          "elevacoes"
+        ],
+        "title": "ELEVAÇÕES DOS ARRIMOS",
+        "mixed": false
+      },
+      {
+        "id": 6,
+        "format": "A1",
+        "orientation": "landscape",
+        "scale": 50,
+        "x": 17899.5,
+        "y": 0,
+        "done": false,
+        "kind": "elevacoes",
+        "kinds": [
+          "elevacoes"
+        ],
+        "title": "ELEVAÇÕES DOS ARRIMOS",
+        "mixed": false
+      }
+    ],
+    "active": 1,
+    "next": 7
+  }
+}

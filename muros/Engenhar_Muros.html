@@ -533,7 +533,7 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
  el('rect',{x:titleX-265,y:titleY-24,width:530,height:35,fill:'transparent','pointer-events':'all','data-wall-drag-handle':'1',style:'cursor:grab'},wg);
  text(titleX,titleY,panelCfg().conc&&panelCfg().onlyPanel?'PLANTA BAIXA DOS ARRIMOS — PAREDE DE CONCRETO MACIÇO':'PLANTA DOS ARRIMOS — VIGAS DE BASE E PILARES',yellow,17,wg,{'font-weight':'bold','text-anchor':'middle','data-wall-drag-handle':'1',style:'cursor:grab','data-role':'title'});text(titleX,titleY+22,'ESC. 1:{s} · COTAS EM cm',yellow,9,wg,{'text-anchor':'middle','data-scale-label':'ESC. 1:{s} · COTAS EM cm · NÍVEIS EM m'});
  }
- const junctionIds=new Map();const renderedFoundations=new Set();const elevMarks=[],planBubbles=[];let nextP=1;const globalIds=pillarIds();
+ const junctionIds=new Map();const renderedFoundations=new Set();const elevMarks=[],planBubbles=[],planWallLabels=[];let nextP=1;const globalIds=pillarIds();
  // V307 — Só a parede de concreto: planta baixa sem blocos/estacas detalhados; pilares com os nomes do projeto.
  const PCp=panelCfg(),onlyP=PCp.conc&&PCp.onlyPanel,pName=id=>(onlyP&&elevationSettings.pillarNames&&elevationSettings.pillarNames[id.slice(1)])||id;
  const PS=detailScale.PLANTA||50,mm=v=>v*unitFor(PS);
@@ -590,7 +590,7 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
    const lx=pcx+lsx*(reach+mm(8)),ly=pcy+lsy*(reach+mm(8));
    if(!onlyP){line(pcx+lsx*pileDiameter/2,pcy+lsy*pileDiameter/2,lx,ly,'#d9e9f2',.55,wg,{'data-layer':'cotas'});
    circle(pcx+lsx*pileDiameter/2,pcy+lsy*pileDiameter/2,mm(.45),'#d9e9f2','#d9e9f2',.4,wg);
-   const callText=blockOn?`${blockCode} · ${pileCode}`:`${pileCode} (SEM BLOCO)`;
+   const callText=blockOn?`${blockCode} · ${pileCode}`:pileCode;
    if(Math.abs(lsy)>=Math.abs(lsx))ptext(lx,ly+(lsy>0?mm(3.6):-mm(1.2)),callText,'#70e7ac',2.5,{'text-anchor':'middle'});
    else ptext(lx+(lsx>0?mm(1):-mm(1)),ly+mm(1.25),callText,'#70e7ac',2.5,{'text-anchor':lsx>0?'start':'end'});}
    // Eixo do pilar até o círculo de identificação, no lado das cotas.
@@ -643,7 +643,11 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
   }
   // Rótulo do arrimo além das chamadas de fundação (que são horizontais em muros verticais).
   const off=segReach+mm(19)+(Math.abs(uy)>Math.abs(ux)?mm(16):0);
-  rtext((a.x+b.x)/2+nx*sgn*off,(a.y+b.y)/2+ny*sgn*off,`ARRIMO ${wallNum(idx)} · ${(()=>{const nm=vbNames(),rs=vbRuns(idx).sort((p,q)=>q.base-p.base).map(r=>nm.get(`${idx}:${r.r}`));return rs.length>1?rs[0]+' A '+rs[rs.length-1]:rs[0]||'VB'+(idx+1)})()} ${num('wallBeamWidth')}×${num('wallBeamHeight')} · PILARES ${num('wallColX')}×${num('wallColY')} cm`,yellow,3.5,{'font-weight':'bold'});
+  // V308 — Posição ao longo do arrimo que não cruza o rótulo de outro arrimo (encontros em L e T).
+  const labStr=`ARRIMO ${wallNum(idx)} · ${(()=>{const nm=vbNames(),rs=vbRuns(idx).sort((p,q)=>q.base-p.base).map(r=>nm.get(`${idx}:${r.r}`));return rs.length>1?rs[0]+' A '+rs[rs.length-1]:rs[0]||'VB'+(idx+1)})()} ${num('wallBeamWidth')}×${num('wallBeamHeight')} · PILARES ${num('wallColX')}×${num('wallColY')} cm`;
+  const lw=labStr.length*mm(2.15),lh=mm(5),boxAt=t=>{const cx=a.x+(b.x-a.x)*t+nx*sgn*off,cy=a.y+(b.y-a.y)*t+ny*sgn*off,hx=(Math.abs(ux)*lw+Math.abs(uy)*lh)/2,hy=(Math.abs(uy)*lw+Math.abs(ux)*lh)/2;return {x0:cx-hx,x1:cx+hx,y0:cy-hy,y1:cy+hy,cx,cy}};
+  let lb=boxAt(.5);for(const t of [.5,.62,.38,.72,.28,.8,.2]){const q=boxAt(t);if(!planWallLabels.some(r=>q.x0<r.x1&&q.x1>r.x0&&q.y0<r.y1&&q.y1>r.y0)){lb=q;break}}planWallLabels.push(lb);
+  rtext(lb.cx,lb.cy,labStr,yellow,3.5,{'font-weight':'bold'});
  }
  for(let i=1;i<pts.length;i++)drawSegment(pts[i-1],pts[i],i-1);
  if(onlyP&&wallPoints.length>=2){const stc='#f0a65a',PSq=panelSteel(),cov=4.5*scaleW;
@@ -1392,7 +1396,7 @@ function drawSitePlan(parent,origin){
  const sc=detailScale[code],U=unitFor(sc),TF=c=>c/CAP*U,k=10*U/sc;
  const ink='#d7e8f3',gold='#f5c845',cyan='#64d1f3',red='#f06b76',green='#74d8a4',gray='#9fb6c4';
  const xs=S.lot.map(q=>q[0]),ys=S.lot.map(q=>q[1]),minX=Math.min(...xs),minY=Math.min(...ys),maxX=Math.max(...xs),maxY=Math.max(...ys);
- const ox=TF(14),oy=TF(30),X=x=>ox+(x-minX)*k,Y=y=>oy+(y-minY)*k;
+ const ox=TF(14),oy=TF(S.top??30),X=x=>ox+(x-minX)*k,Y=y=>oy+(y-minY)*k;
  const T=(x,y,str,color=ink,cap=2.2,attrs={})=>text(x,y,String(str),color,TF(cap),g,{'data-pt':'1','data-anchor':'1',...attrs});
  const poly=(pts,stroke,fill,w,attrs={})=>path('M'+pts.map(q=>`${X(q[0])} ${Y(q[1])}`).join(' L')+' Z',stroke,fill,w,g,attrs);
  const rot=(x,y)=>({transform:`rotate(-90 ${x} ${y})`});
@@ -1405,7 +1409,7 @@ function drawSitePlan(parent,origin){
  for(const d of S.drains||[]){if(!d.pts||d.pts.length<2)continue;path('M'+d.pts.map(q=>`${X(q[0])} ${Y(q[1])}`).join(' L'),green,'none',1.6,g,{'stroke-dasharray':`${TF(3)} ${TF(1.5)}`});
   if(d.label){const a=d.pts[0],b=d.pts[1],vert=Math.abs(b[0]-a[0])<Math.abs(b[1]-a[1]),f=d.at??.5,mx=a[0]+(b[0]-a[0])*f,my=a[1]+(b[1]-a[1])*f,sd=d.side??1;
    const tx=X(mx)+(vert?sd*TF(2.6):0),ty=Y(my)+(vert?0:sd*TF(3.4));T(tx,ty,d.label,green,2,vert?{...rot(tx,ty),'text-anchor':'middle'}:{'text-anchor':'middle'})}}
- const ids=pillarIds();
+ const ids=pillarIds(),shown=new Set();
  for(let i=0;i<wallPoints.length-1;i++){const P=wallProfile(i);if(!P)continue;const a=wallPoints[i],b=wallPoints[i+1],L=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;
   const bw=Math.max(10,Number(P.d.wallBeamWidth)||20);line(X(a.x),Y(a.y),X(b.x),Y(b.y),red,Math.max(2.2,bw*k),g,{'stroke-linecap':'square'});
   const pc=Math.max(10,Number(P.d.wallColX)||20),py=Math.max(10,Number(P.d.wallColY)||30);
@@ -1415,11 +1419,11 @@ function drawSitePlan(parent,origin){
   const tx=X(mx)+nx*off,ty=Y(my)+ny*off+(vert?0:TF(.8)),tx2=vert?tx+sd*nx*TF(3.2):tx,ty2=vert?ty:ty+sd*ny*TF(3.2);
   T(tx,ty,lab,red,2.5,{...(vert?rot(tx,ty):{}),'text-anchor':'middle','font-weight':'bold'});
   T(tx2,ty2,`${P.n} PILARES ${pc}×${py} · EIXOS ≈ ${(P.L/(P.n-1)/100).toFixed(2).replace('.',',')} m · L = ${(P.L/100).toFixed(2).replace('.',',')} m`,ink,1.8,{...(vert?rot(tx2,ty2):{}),'text-anchor':'middle'});
-  const id0=ids[i]?.[0],id1=ids[i]?.at(-1),pl=(q,id,s2)=>{if(!id)return;const x=X(q.x)+nx*(-sd)*TF(3)+s2*ux*TF(2.5),y=Y(q.y)+ny*(-sd)*TF(3)+s2*uy*TF(2.5)+TF(.7);T(x,y,'P'+id,cyan,1.8,{'text-anchor':'middle'})};
+  const id0=ids[i]?.[0],id1=ids[i]?.at(-1),pl=(q,id,s2)=>{if(!id||shown.has(id))return;shown.add(id);const x=X(q.x)+nx*(-sd)*TF(3)+s2*ux*TF(2.5),y=Y(q.y)+ny*(-sd)*TF(3)+s2*uy*TF(2.5)+TF(.7);T(x,y,'P'+id,cyan,1.8,{'text-anchor':'middle'})};
   if(W.ends!==false){pl(a,id0,1);pl(b,id1,-1)}}
  for(const t of S.texts||[]){const x=X(t.x),y=Y(t.y);T(x,y,t.t,t.color||ink,t.cap||3,{'text-anchor':'middle',...(t.rot?{transform:`rotate(${t.rot} ${x} ${y})`}:{}),...(t.bold?{'font-weight':'bold'}:{})})}
  for(const l of S.levels||[]){const x=X(l.x),y=Y(l.y);circle(x,y,TF(.9),cyan,'none',.6,g);T(x+TF(1.6),y-TF(.8),l.t,cyan,1.8)}
- if(S.dims!==false){const dy=Y(minY)-TF(8),dx=X(minX)-TF(8),tk=TF(1.2);
+ if(S.dims!==false){const dO=S.dimOff??8,dy=Y(minY)-TF(dO),dx=X(minX)-TF(dO),tk=TF(1.2);
   line(X(minX),dy,X(maxX),dy,ink,.6,g);for(const x of [minX,maxX])line(X(x)-tk,dy+tk,X(x)+tk,dy-tk,ink,.9,g);T((X(minX)+X(maxX))/2,dy-TF(1),String(Math.round(maxX-minX)),ink,2.2,{'text-anchor':'middle'});
   line(dx,Y(minY),dx,Y(maxY),ink,.6,g);for(const y of [minY,maxY])line(dx-tk,Y(y)+tk,dx+tk,Y(y)-tk,ink,.9,g);const my=(Y(minY)+Y(maxY))/2;T(dx-TF(1),my,String(Math.round(maxY-minY)),ink,2.2,{'text-anchor':'middle',...rot(dx-TF(1),my)})}
  const ly=Y(maxY)+TF(S.legendDy??14);line(ox,ly,ox+TF(10),ly,red,3,g);T(ox+TF(12),ly+TF(.8),'MURO DE ARRIMO · ■ PILAR',ink,2);
@@ -1868,18 +1872,21 @@ function drawPillarDetails(parent){
   if(v.variable){
    const QU=unitFor(detailScale[code]||25),F=c=>(c/CAP*QU).toFixed(2),qt=(x,y,str,attrs={})=>text(x,y,str,ink,9,g,{'data-pt':'1','font-size':F(2.5),...attrs});
    ty+=6*QU;txt(sx-12,ty,'QUADRO DE PILARES',12,cyan,{'font-weight':'bold'});ty+=4*QU;
-   const cols=[0,16,30,46,62,118,170,222].map(v=>sx-12+v*QU),head=['PILAR','H (cm)','TOPO','BASE','LONGITUDINAIS','ESTRIBOS','ESPERAS'];
-   const rowsQ=[...v.inst].sort((p,q)=>p[0]-q[0]);
-   const lineH=5.4*QU,heights=rowsQ.map(()=>Math.max(groups.length,waits.length,1)*lineH+2*QU),tblH=7*QU+heights.reduce((a,b)=>a+b,0);
-   el('rect',{x:cols[0],y:ty,width:cols[7]-cols[0],height:tblH,fill:'none',stroke:'#8198a8','stroke-width':.8},g);
+   // V308 — Pilares iguais (mesma altura, topo e base) numa só linha; as quantidades da linha somam os pilares dela.
+   const cols=[0,40,50,64,78,92,150,204,258].map(v=>sx-12+v*QU),head=['PILARES','QTD','H (cm)','TOPO','BASE','LONGITUDINAIS (TOTAL)','ESTRIBOS (TOTAL)','ESPERAS (TOTAL)'],NC=cols.length-1;
+   const rmap=new Map();for(const [pid,ins] of [...v.inst].sort((p,q)=>p[0]-q[0])){const key=[ins.h,ins.top,ins.base].join('|');if(!rmap.has(key))rmap.set(key,{ins,ids:[]});rmap.get(key).ids.push(pid)}
+   const rowsQ=[...rmap.values()];for(const R of rowsQ)R.lines=idRange(R.ids).split(/,\s*/).reduce((acc,t)=>{const last=acc[acc.length-1];if(last&&(last+', '+t).length<=14)acc[acc.length-1]=last+', '+t;else acc.push(t);return acc},[]);
+   const lineH=5.4*QU,heights=rowsQ.map(R=>Math.max(groups.length,waits.length,Math.ceil(R.lines.length*.8),1)*lineH+2*QU),tblH=7*QU+heights.reduce((a,b)=>a+b,0);
+   el('rect',{x:cols[0],y:ty,width:cols[NC]-cols[0],height:tblH,fill:'none',stroke:'#8198a8','stroke-width':.8},g);
    head.forEach((h,k)=>qt(cols[k]+1.5*QU,ty+5*QU,h,{fill:'#7ce3fa'}));
    let ry=ty+7*QU;
-   rowsQ.forEach(([pid,ins],r)=>{ln(cols[0],ry,cols[7],ry,'#8198a8',.5);
+   rowsQ.forEach(({ins,ids},r)=>{ln(cols[0],ry,cols[NC],ry,'#8198a8',.5);const m=ids.length;
     const hh=ins.h,len=Math.max(0,hh-pillarArms.N2.topCover-pillarArms.N2.bottomCover),SZq=stirZones(pillarArms.N1,hh),nst=SZq.difDia?SZq.q1:SZq.qty;
-    qt(cols[0]+1.5*QU,ry+4.6*QU,`P${pid}`,{'font-weight':'bold'});qt(cols[1]+1.5*QU,ry+4.6*QU,String(hh));qt(cols[2]+1.5*QU,ry+4.6*QU,levelFmt(ins.top));qt(cols[3]+1.5*QU,ry+4.6*QU,levelFmt(ins.base));
-    groups.forEach((gr,k)=>qt(cols[4]+1.5*QU,ry+4.6*QU+k*lineH,`${gr.qty} ${gr.token} Ø${gr.dia.toFixed(1).replace('.',',')} C${gr.len?'≈':'='}${gr.len?Math.round(Math.min(gr.len,len)+(v.noBlock?80*gr.dia/10:v.blockHeight)+(v.noBlock?0:pillarArms.N3.bend)):len} cm`,{'data-pillar-arm':'N2',...(gr.len?{'data-shape':v.noBlock?'reta':'espera'}:{})}));
-    qt(cols[5]+1.5*QU,ry+4.6*QU,`${nst} N1 Ø${pillarArms.N1.dia.toFixed(1).replace('.',',')} C≈${stirrupCut} cm`,{'data-pillar-arm':'N1'});if(SZq.difDia)qt(cols[5]+1.5*QU,ry+4.6*QU+lineH,`${SZq.q2} N19 Ø${ceDia(SZq.d2)} C≈${Math.round(2*((v.a-2*cover)+(v.b-2*cover))+2*SZq.d2)} cm`,{'data-pillar-arm':'N1'});
-    waits.forEach((w,k)=>{const emb=v.noBlock?80*w.dia/10:v.blockHeight,lap=lapFac()*w.dia/10,cutW=Math.round(emb+lap+(v.noBlock?0:pillarArms.N3.bend));qt(cols[6]+1.5*QU,ry+4.6*QU+k*lineH,`${w.qty} ${w.token} Ø${w.dia.toFixed(1).replace('.',',')} C≈${cutW} cm`,{'data-pillar-arm':'N3',...(v.noBlock?{'data-shape':'reta'}:{})})});
+    rowsQ[r].lines.forEach((t,k)=>qt(cols[0]+1.5*QU,ry+4.6*QU+k*lineH*.8,t,{'font-weight':'bold'}));
+    qt(cols[1]+1.5*QU,ry+4.6*QU,String(m));qt(cols[2]+1.5*QU,ry+4.6*QU,String(hh));qt(cols[3]+1.5*QU,ry+4.6*QU,levelFmt(ins.top));qt(cols[4]+1.5*QU,ry+4.6*QU,levelFmt(ins.base));
+    groups.forEach((gr,k)=>qt(cols[5]+1.5*QU,ry+4.6*QU+k*lineH,`${gr.qty*m} ${gr.token} Ø${gr.dia.toFixed(1).replace('.',',')} C${gr.len?'≈':'='}${gr.len?Math.round(Math.min(gr.len,len)+(v.noBlock?80*gr.dia/10:v.blockHeight)+(v.noBlock?0:pillarArms.N3.bend)):len} cm`,{'data-pillar-arm':'N2',...(gr.len?{'data-shape':v.noBlock?'reta':'espera'}:{})}));
+    qt(cols[6]+1.5*QU,ry+4.6*QU,`${nst*m} N1 Ø${pillarArms.N1.dia.toFixed(1).replace('.',',')} C≈${stirrupCut} cm`,{'data-pillar-arm':'N1'});if(SZq.difDia)qt(cols[6]+1.5*QU,ry+4.6*QU+lineH,`${SZq.q2*m} N19 Ø${ceDia(SZq.d2)} C≈${Math.round(2*((v.a-2*cover)+(v.b-2*cover))+2*SZq.d2)} cm`,{'data-pillar-arm':'N1'});
+    waits.forEach((w,k)=>{const emb=v.noBlock?80*w.dia/10:v.blockHeight,lap=lapFac()*w.dia/10,cutW=Math.round(emb+lap+(v.noBlock?0:pillarArms.N3.bend));qt(cols[7]+1.5*QU,ry+4.6*QU+k*lineH,`${w.qty*m} ${w.token} Ø${w.dia.toFixed(1).replace('.',',')} C≈${cutW} cm`,{'data-pillar-arm':'N3',...(v.noBlock?{'data-shape':'reta'}:{})})});
     ry+=heights[r];
    });
    for(const xx of cols.slice(1,-1))ln(xx,ty,xx,ty+tblH,'#8198a8',.5);
@@ -2309,7 +2316,7 @@ function organizeSheets(quiet=false){
  // V299 — Encaixe "mais acima, mais à esquerda": testa posições junto às bordas dos desenhos já colocados
  // e preenche os vazios (em vez de fileiras fixas). A coluna de tabelas (alto, à direita) continua reservada.
  const place=(sp,it,mode='top')=>{
-  const resH=kindTableHeight(it.kind&&!sp.kinds.includes(it.kind)?[...sp.kinds,it.kind]:sp.kinds,[...sp.items.map(i=>i.code),it.code]);
+  const resH=kindTableHeight(it.kind&&!sp.kinds.includes(it.kind)?[...sp.kinds,it.kind]:sp.kinds,[...new Set([...sp.items.map(i=>i.code),it.code,...(sp.future||[])])]);
   const tbl={x:area.w-TW-6,y:0,w:TW+6,h:resH+6};
   const rel=sp.items.map(i=>({x:i.x-area.x0,y:i.y-area.y0,w:i.w,h:i.h}));
   if(rel.some(r=>r.x<tbl.x+tbl.w&&r.x+r.w>tbl.x&&r.y<tbl.y+tbl.h&&r.y+r.h>tbl.y))return false;
@@ -2322,7 +2329,7 @@ function organizeSheets(quiet=false){
    for(const y of ys)for(const x of xs){if(!fits(x,y,v.w,v.h))continue;const sc=mode==='left'?x+v.w*.001+y*1e-6:y+v.h*.001+x*1e-6;if(!bestP||sc<bestP.sc)bestP={x,y,sc,...v}}
   if(!bestP)return false;
   sp.resH=resH;if(bestP.alt){it.useAlt=true;it.w=bestP.w;it.h=bestP.h}
-  sp.items.push({code:it.code,x:area.x0+bestP.x,y:area.y0+bestP.y,w:bestP.w,h:bestP.h,compact:!!bestP.alt,scale:it.scale});
+  sp.items.push({code:it.code,x:area.x0+bestP.x,y:area.y0+bestP.y,w:bestP.w,h:bestP.h,compact:!!bestP.alt,scale:it.scale,src:it.src||it});
   return true;
  };
  detailSheetK={};
@@ -2365,15 +2372,21 @@ function organizeSheets(quiet=false){
  // de encaixe (mais acima / mais à esquerda), com reaproveitamento das folhas anteriores do bloco
  // (um desenho pequeno volta para o vazio de uma folha já aberta). Fica a variante com menos folhas;
  // em empate, a ordem construtiva original.
+ // V308 — Se o desenho novo não cabe porque a tabela de aço da folha cresceria sobre um desenho já posto,
+ // refaz a folha com a tabela final já reservada (todos os desenhos, do mais alto ao mais baixo).
+ const repack=(sp,it,mode)=>{const all=[...sp.items.map(i=>i.src),it.src||it].map(x=>({...x,src:x.src||x}));
+  const sp2={kinds:[...new Set([...sp.kinds,...all.map(x=>x.kind).filter(Boolean)])],scale:sp.scale,items:[],cx:0,cy:0,rowH:0,resH:0,first:sp.first,future:all.map(x=>x.code)};
+  for(const x of [...all].sort((a,b)=>b.h-a.h)){const c={...x};if(!place(sp2,c,mode))return false}
+  sp.items=sp2.items;sp.resH=sp2.resH;sp.kinds=sp2.kinds;return true};
  const packBlock=(block,order,mode,fit)=>{
-  const items=block.flatMap(cat=>cat.sized.map((it0,k)=>({...it0,scale:cat.scale,kind:cat.kind,idx:cat.idx+k/1000})));
+  const items=block.flatMap(cat=>cat.sized.map((it0,k)=>({...it0,scale:cat.scale,kind:cat.kind,idx:cat.idx+k/1000})));for(const x of items)x.src={...x};
   const ar=i=>i.w*i.h;
   const fo=['PLANTA','T','E','B','P','VB','VI','VT','EL'],fk=i=>fo.indexOf(i.code.replace(/\d.*$/,''));
   if(order==='area')items.sort((a,b)=>ar(b)-ar(a));else if(order==='h')items.sort((a,b)=>b.h-a.h);else if(order==='w')items.sort((a,b)=>b.w-a.w);
   else if(order==='famh')items.sort((a,b)=>fk(a)-fk(b)||b.h-a.h);else if(order==='fama')items.sort((a,b)=>fk(a)-fk(b)||ar(b)-ar(a));
   const out=[];
   for(const it0 of items){const it={...it0};let ok=false;
-   for(const sp of (fit==='last'?out.slice(-1):fit==='two'?out.slice(-2):out)){if(place(sp,it,mode)){if(!sp.kinds.includes(it.kind))sp.kinds.push(it.kind);sp.first=Math.min(sp.first,it.idx);ok=true;break}}
+   for(const sp of (fit==='last'?out.slice(-1):fit==='two'?out.slice(-2):out)){if(place(sp,it,mode)||repack(sp,it,mode)){if(!sp.kinds.includes(it.kind))sp.kinds.push(it.kind);sp.first=Math.min(sp.first,it.idx);ok=true;break}}
    if(!ok){const sp={kinds:[it.kind],scale:it.scale,items:[],cx:0,cy:0,rowH:0,resH:0,first:it.idx};out.push(sp);place(sp,it,mode)}}
   return out};
  const simulate=blocks=>{const out=[];let splits=0;
@@ -3056,17 +3069,19 @@ const TECHNICAL_NOTES=[
 ['Armaduras','Respeitar bitolas, posições, espaçamentos, dobras, ancoragens e emendas do detalhamento.'],
 ['Armaduras','Cobrimento nominal: [VALOR] mm, conforme elemento e agressividade ambiental.'],
 ['Armaduras','Utilizar espaçadores adequados; não cortar nem substituir barras sem aprovação.'],
-['Drenagem','Executar sistema drenante no tardoz conforme projeto; impermeabilização não substitui drenagem.'],
-['Drenagem','Envolver o material drenante com geotêxtil filtrante especificado para o solo local.'],
-['Drenagem','Garantir continuidade e saída adequada dos drenos; manter dispositivos desobstruídos.'],
-['Impermeabilização','Regularizar e limpar o tardoz antes de aplicar o sistema impermeabilizante especificado.'],
+['Drenagem','Tardoz drenado: faixa livre de 25 cm de brita nº 1 ou 2 lavada, contínua em toda a extensão e altura; impermeabilização não substitui drenagem.'],
+['Drenagem','Envolver a brita com geotêxtil filtrante (tipo Bidim) na interface com o solo e no fechamento superior, sem rasgos e com sobreposições contínuas.'],
+['Drenagem','Tubo perfurado DN100 na base da faixa, com berço de brita, caimento de 0,5% a 1% e saída livre; prever inspeção e limpeza nas pontas.'],
+['Impermeabilização','Regularizar o tardoz com argamassa de 1,5 a 2 cm e meia-cana no encontro com a fundação; superfície limpa, firme e na umidade exigida.'],
 ['Impermeabilização','Tratar juntas, encontros e passagens de tubulações; garantir continuidade da barreira.'],
-['Impermeabilização','Proteger mecanicamente a impermeabilização antes da execução do reaterro.'],
+['Impermeabilização','Manta asfáltica 4 mm (com primer) pelo lado do aterro, protegida por membrana nodular de PEAD; não perfurar a manta na zona enterrada.'],
 ['Impermeabilização','Selecionar materiais conforme exposição à água, pressão prevista e fabricante.'],
 ['Controle','Realizar controle tecnológico do concreto e registrar eventuais não conformidades.'],
-['Controle','Inspecionar impermeabilização, drenagem e proteção antes do fechamento do reaterro.']
+['Controle','Antes do aterro: conferir regularização, manta, proteção, faixa de brita, geotêxtil, dreno com caimento e saída; registrar com fotos.'],
+['Drenagem','Prever canaleta ou caimento superficial afastando a água do topo; conduzir a descarga do dreno a destino autorizado, sem erosão.'],
+['Projeto','Referências: ABNT NBR 9575, NBR 9574 (impermeabilização), NBR 16868 (alvenaria estrutural) e NBR 11682, quando aplicável.']
 ];
-let technicalNoteSelection=[0,1,2,5,7,9,12,15,16,18,20,21,23,26],technicalDiagram=true,bendTableOn=true;
+let technicalNoteSelection=[0,1,2,5,7,9,12,15,16,18,19,20,21,23,26,27,28],technicalDiagram=true,bendTableOn=true;
 function notesDialogOpen(){
  const list=$('technicalNotesList');list.replaceChildren();
  TECHNICAL_NOTES.forEach(([group,msg],i)=>{
@@ -3115,6 +3130,8 @@ function drawWaterproofSection(g,x,y,w,h,u){
  A('polyline',{points:[[gL,soilTop+12],[gL,vbB+3],[wL-2,vbB+3]].map(([a,b])=>X(a)+','+Y(b)).join(' '),fill:'none',stroke:'#e6edf4','stroke-width':.9,'stroke-dasharray':`${K(3)} ${K(1.5)}`},'eixos');
  for(let yy=soilTop+17;yy<vbB-12;yy+=5.5)for(let xx=gL+3+((yy/5.5)%2)*2.5;xx<gR-1.5;xx+=5.5)C(xx,yy,1.6,'secundarias',.5);
  R(gL,soilTop,gR-gL,12,'secundarias');for(let xx=gL+2;xx<gR;xx+=3.5)L(xx,soilTop+12,xx+3.5,soilTop+1,'secundarias',.45);
+ L(gL,soilTop-4,wL-1.2,soilTop-4,'cotas',.5);L(gL,soilTop-6,gL,soilTop-2,'cotas',.5);L(wL-1.2,soilTop-6,wL-1.2,soilTop-2,'cotas',.5);T((gL+wL)/2-4,soilTop-5.5,'25 cm',2.2);
+ A('polyline',{points:[[wL-1.2,vbT-5],[wL-6,vbT],[wL-1.2,vbT]].map(([a,b])=>X(a)+','+Y(b)).join(' '),fill:'none',stroke:'#e6edf4','stroke-width':.6},'secundarias');
  // Tubo dreno perfurado.
  const tx=gL+7,ty=vbB-6;C(tx,ty,5,'cotas',1);C(tx,ty,3.6,'cotas',.6);
  // Proteção mecânica, membrana e regularização.
@@ -3130,7 +3147,7 @@ function drawWaterproofSection(g,x,y,w,h,u){
  L(wR,front,104,front,'formas',1.1);for(let xx=wR+3;xx<104;xx+=4.5)L(xx,front,xx-3.5,front+3.5,'secundarias',.5);
  T(4,soilTop+40,'ATERRO EM',2.5);T(4,soilTop+46,'CAMADAS ≤ 20 cm',2.5);
  // Chamadas numeradas à direita.
- const tags=[['1','SELO ARGILOSO COMPACTADO',gL+7,soilTop+6],['2','BRITA DRENANTE',gL+5,soilTop+45],['3','GEOTÊXTIL FILTRANTE',gL,soilTop+80],['4','PROTEÇÃO MECÂNICA',gR+1.2,top+46],['5','IMPERMEABILIZAÇÃO (MEMBRANA)',wL-1.2,top+64],['6','REGULARIZAÇÃO DO TARDOZ',wL-.4,top+82],['7',panelCfg().conc?'PAREDE DE CONCRETO MACIÇO':'ALVENARIA GRAUTEADA',wR-2,top+28],['8','TUBO DRENO PERFURADO',tx+5,ty],['9',(()=>{try{const ks=Object.keys(foundationCounts('pile'));return ks.length&&ks.every(c=>Number(foundationValues('pile',c).noBlock)===1)?'VB E TOPO DA FUNDAÇÃO':'VB E BLOCO DE FUNDAÇÃO'}catch(e){return 'VB E BLOCO DE FUNDAÇÃO'}})(),wR+2,vbB+8]];
+ const tags=[['1','GEOTÊXTIL NO TOPO + SELO',gL+7,soilTop+6],['2','BRITA LAVADA · FAIXA 25 cm',gL+5,soilTop+45],['3','GEOTÊXTIL FILTRANTE (BIDIM)',gL,soilTop+80],['4','MEMBRANA NODULAR PEAD',gR+1.2,top+46],['5','MANTA ASFÁLTICA 4 mm',wL-1.2,top+64],['6','REGULARIZAÇÃO + MEIA-CANA',wL-.4,top+82],['7',panelCfg().conc?'PAREDE DE CONCRETO MACIÇO':'ALVENARIA GRAUTEADA',wR-2,top+28],['8','TUBO PERFURADO DN100 · i≥0,5%',tx+5,ty],['9',(()=>{try{const ks=Object.keys(foundationCounts('pile'));return ks.length&&ks.every(c=>Number(foundationValues('pile',c).noBlock)===1)?'VB E TOPO DA FUNDAÇÃO':'VB E BLOCO DE FUNDAÇÃO'}catch(e){return 'VB E BLOCO DE FUNDAÇÃO'}})(),wR+2,vbB+8]];
  const lx=112;
  tags.forEach(([n,txt,px,py],i)=>{const ty2=top+6+i*13;
   A('polyline',{points:`${X(px)},${Y(py)} ${X(lx-5)},${Y(ty2-1.2)} ${X(lx-1.5)},${Y(ty2-1.2)}`,fill:'none',stroke:'#e6edf4','stroke-width':.45},'cotas');
