@@ -2077,6 +2077,28 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
     g.D(pc+b/2,yb,pc+b/2+s0,yb,-ts*1.4,nint(s0/10));if(n>1)g.D(pc+b/2+s0,yb,pc+b/2+s0+sr,yb,-ts*1.4,nint(sr/10));}
    g.D(0,-H,W,-H,-ts*(r0?5.5:3),nint(W/10));g.D(W+ext,0,W+ext,-H,ts*1.6,nint(H/10));g.D(-ext,0,-ext,-HF,-ts*1.6,nint(HF/10));
    g.notes(-ext,-H-900-ts*3.5,[],dir==='X'?'CORTE A-A':'CORTE B-B','cotas em cm');g.title=(dir==='X'?'CORTE A-A':'CORTE B-B')+' CAPITEL '+T;return g;};
+
+  // ---------- DOBRAMENTO DA BARRA DE PUNÇÃO (zigue-zague), desenhado em 1:10
+  const zzDet=()=>{const r0=rows.find(q=>q.studs&&q.studs.kind==='zz');if(!r0)return null;const st=r0.studs,g=Dwg.at(25),S=2.5,hz=(st.hz||(H-cv-cn)/1000),an=0.10,s0=st.s0;
+   const G2={};for(const q of (st.bars||[])){const key=[q.legsA,q.legsB,q.legsC||0,up5(q.len).toFixed(2)].join('|');(G2[key]=G2[key]||{q,n:0}).n++;}
+   let y0=0,first=true;const cm=v=>String(Math.round(v*1000)/10).replace('.',',').replace(/,0$/,'');
+   for(const {q,n} of Object.values(G2)){const segs=[];let x=0,lv=0;const P0=[[0,0]];const hor=(l,lbl=true)=>{x+=l;P0.push([x,lv]);if(lbl)segs.push({x0:x-l,x1:x,lv,l});};const leg=()=>{lv=lv?0:hz;P0.push([x,lv]);};
+    hor(an);for(let i=0;i<q.legsA;i++){leg();if(i<q.legsA-1)hor(q.sr||st.sr);}
+    const cross=(q.legsA&&q.legsB)?q.tFA+q.tFB+2*s0:(q.tFA+q.tFB+s0);
+    if(q.legsC){const stp=cross/(q.legsC+1);for(let i=1;i<=q.legsC;i++){hor(stp);leg();}hor(stp);}else hor(cross);
+    const xc0=x-cross+(q.legsA?s0:0),xc1=xc0+q.tFA+q.tFB;
+    for(let i=0;i<q.legsB;i++){leg();if(i<q.legsB-1)hor(q.sr||st.sr);}hor(an);
+    const legs=q.legsA+q.legsB+(q.legsC||0),Ltot=2*an+legs*hz+segs.reduce((a,s)=>a+s.l,0)-2*an,lenC=up5(q.len);
+    const X=v=>v*k*S,Yv=v=>(y0+v*k*S);g.P(P0.map(([a,b])=>[X(a),Yv(b)]),'ARMADURA',false);
+    g.R(X(xc0),Yv(0)-ts*1.2,X(xc1)-X(xc0),hz*k*S+ts*2.4,'EIXO');g.T((X(xc0)+X(xc1))/2,Yv(0)-ts*2.2,'pilar','ANOT',{h:ts*.6,an:'middle'});
+    for(const sg of segs){const up=sg.lv>0;g.T(X((sg.x0+sg.x1)/2),Yv(sg.lv)+(up?ts*.45:-ts*1.1),cm(sg.l),'TEXTO',{h:ts*.6,an:'middle'});}
+    g.D(X(0),Yv(0),X(0),Yv(hz),-ts*1.6,cm(hz));
+    const zp=zzOf(r0).find(o=>o.legs===legs&&Math.abs(o.len-lenC)<0.006)||zzOf(r0)[0];
+    g.T(0,Yv(0)-ts*3.6,`${zp?zp.pos+' — ':''}${n} barra${n>1?'s':''} por pilar · Ø${fd(st.d)} · ${legs} pernas · C = ${Math.round(lenC*100)} cm`,'TEXTO',{h:ts*.75});
+    if(first){g.T(0,Yv(hz)+ts*1.6,'altura da perna = h − cobr. inf. − cobr. sup. (envolve as malhas inferior e superior); ganchos retos de 10 cm nas pontas','ANOT',{h:ts*.6});first=false;}
+    y0-=hz*k*S+ts*8;}
+   g.notes(0,y0+ts*2,[`Barra inteiriça: sobe e desce em zigue-zague de um lado, atravessa o pilar por dentro e continua do outro lado (${st.nl} linhas radiais = ${st.nl/2} barras por pilar).`,
+     `1ª perna a s0 = ${cm(s0)} cm da face do pilar; demais pernas a sr = ${cm(st.sr)} cm. Medidas em cm, pelo eixo da barra.`],'DOBRAMENTO — PUNÇÃO EM ZIGUE-ZAGUE (TIPO '+T+')','ESC. 1:10');g.title='DOBRAMENTO ZZ '+T;return g;};
   // ---------- QUADRO DE AÇO DO TIPO
   const tb=Dwg.at(25);{const itens=[];const add=(o,q)=>{if(!o)return;let it=itens.find(i=>i.pos===o.pos);if(!it){it={pos:o.pos,d:o.d,len:o.len,q:0,qt:0,desc:posDesc0?posDesc0(o):o.kind};itens.push(it);}};
    const inT=o=>{const cid=o.kind==='ncapm'?(o.cap&&o.cap.id):o.kind==='nneg'?(o.g&&o.g.tag):(o.r&&o.r.cap);return cs.some(c=>c.id===cid);};
@@ -2093,8 +2115,8 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
    tb.title='QUADRO CAPITEL '+T;}
   // monta o bloco do tipo: planta | cortes ; quadro embaixo
   const blk=Dwg.at(25),gap=ts*8,cA=corte('X'),cB=corte('Y'),bp=d.bbox(),ba=cA.bbox(),bb=cB.bbox(),bt=tb.bbox();
-  blk.put(d,-bp.x0,-bp.y1);const xr=bp.x1-bp.x0+gap;blk.put(cA,xr-ba.x0,-ba.y1);blk.put(cB,xr-bb.x0,-(ba.y1-ba.y0)-gap-bb.y1);
-  const yq=-Math.max(bp.y1-bp.y0,(ba.y1-ba.y0)+gap+(bb.y1-bb.y0))-gap;blk.put(tb,-bt.x0,yq-bt.y1);blk.title='CAPITEL TIPO '+T;BLK.push({d:blk,bq:blk.bbox()});}
+  blk.put(d,-bp.x0,-bp.y1);const xr=bp.x1-bp.x0+gap;blk.put(cA,xr-ba.x0,-ba.y1);blk.put(cB,xr-bb.x0,-(ba.y1-ba.y0)-gap-bb.y1);const zd=zzDet();let yz=-(ba.y1-ba.y0)-gap-(bb.y1-bb.y0)-gap;if(zd){const bz=zd.bbox();blk.put(zd,xr-bz.x0,yz-bz.y1);yz-=bz.y1-bz.y0+gap;}
+  const yq=Math.min(-(bp.y1-bp.y0)-gap,yz);blk.put(tb,-bt.x0,yq-bt.y1);blk.title='CAPITEL TIPO '+T;BLK.push({d:blk,bq:blk.bbox()});}
  let Xo=0;for(const {d,bq} of BLK){DD.put(d,Xo-bq.x0,-bq.y1);Xo+=bq.x1-bq.x0+ts*12;}
  DD.title='DETALHAMENTO DOS CAPITÉIS';return DD;}
 
