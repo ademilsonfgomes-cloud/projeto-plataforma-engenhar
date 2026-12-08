@@ -4111,7 +4111,7 @@ function linhaQuadro(sg, nomeS) {
 // quadro: uma tabela com linhas de altura variável (uma linha de texto por barra/estribo); quebra em partes
 function paineisQuadro(linhas, titulo, nota) {
   const cols = [['PILARES', 40], ['QTD', 12], ['SEÇÃO (cm)', 30], ['LONGITUDINAIS', 66], ['ESTRIBOS', 62], ['TRASPASSE (cm)', 34]];
-  const rh = 3.4, W = cols.reduce((s, c) => s + c[1], 0), MAXH = 330, partes = [];
+  const rh = 3.0, W = cols.reduce((s, c) => s + c[1], 0), MAXH = 360, partes = [];
   let cur = [], h = 0;
   for (const l of linhas) { const n = Math.max(l.nome.length, l.L.length, l.E.length, l.Tr.length); if (cur.length && h + n * rh > MAXH) { partes.push(cur); cur = []; h = 0; } cur.push(l); h += n * rh; }
   if (cur.length) partes.push(cur);
@@ -4124,7 +4124,7 @@ function paineisQuadro(linhas, titulo, nota) {
     Ln([0, y], [W, y], 'QUADRO', .35); y -= 5; Ln([0, y], [W, y], 'QUADRO', .35);
     const y0 = 1 - 2;
     for (const l of parte) {
-      const n = Math.max(l.nome.length, l.L.length, l.E.length, l.Tr.length), hh = n * rh + 1.2;
+      const n = Math.max(l.nome.length, l.L.length, l.E.length, l.Tr.length), hh = n * rh + .8;
       const cel = (k, arr, ha = 'c') => { const xs = cols.slice(0, k).reduce((s, c) => s + c[1], 0), w = cols[k][1], top = y - (hh - arr.length * rh) / 2;
         arr.forEach((v, i) => { const s = typeof v === 'string' ? v : v.s, ok = typeof v === 'string' || v.ok, th = Math.min(1.8, (w - 2) / (.62 * Math.max(1, s.length)));
           T(s, ha === 'l' ? xs + 1.5 : xs + w / 2, top - i * rh - rh / 2, th, ha, 'm', 0, k === 0 || !ok, ok ? 'TEXTO' : 'ALERTA'); }); };
@@ -4142,10 +4142,10 @@ function painelSecoesTipicas(lista, titulo) {
   const {P, L, PL, C, T, cota} = _pena(), S = .4, cob = 2.5;
   T(titulo, 0, 1, 2.8, 'l', 'b', 0, true);
   T('Escala 1:25 · barras na posição do CYPECAD · bitolas e posições no quadro', 0, -2.2, 1.7, 'l', 'b');
-  let x = 0, y = -8, hl = 0; const MAXW = 230;
+  let x = 0, y = -8, hl = 0; const MAXW = 250;
   for (const {nome, s} of lista) {
     const w = s.b * S, h = s.h * S, cw = Math.max(w + 10, 28);
-    if (x > 0 && x + cw > MAXW) { x = 0; y -= hl + 12; hl = 0; }
+    if (x > 0 && x + cw > MAXW) { x = 0; y -= hl + 9; hl = 0; }
     const x0 = x + 4, yTop = y - 3, yBot = yTop - h;
     PL([[x0, yBot], [x0 + w, yBot], [x0 + w, yTop], [x0, yTop]], true, 'PILARES', .35, '#d9d9d9');
     const c = cob * S; PL([[x0 + c, yBot + c], [x0 + w - c, yBot + c], [x0 + w - c, yTop - c], [x0 + c, yTop - c]], true, 'ESTRIBO', .3);
@@ -4198,6 +4198,40 @@ function resumoSoPilares(gs, suf, nota) {
   if (nota) T(nota, 0, r.y - 1.5, 1.9, 'l', 't', 0, true);
   return _fecha(P, {num: 1e9});
 }
+
+// junta vários painéis num bloco só, com moldura e título (o trecho fica fechado na prancha).
+// modo 'col': empilha em colunas de altura maxH; modo 'lin': lado a lado em linhas de largura maxW.
+// Devolve uma lista de blocos (quebra em mais de um quando passa da largura).
+function _movePrim(p, dx, dy) {
+  const m = q => [q[0] + dx, q[1] + dy], o = {...p};
+  if (p.a) o.a = m(p.a); if (p.b) o.b = m(p.b); if (p.c) o.c = m(p.c); if (p.p) o.p = m(p.p);
+  if (p.pts) o.pts = p.pts.map(m); if (p.rect) o.rect = [p.rect[0] + dx, p.rect[1] + dy, p.rect[2] + dx, p.rect[3] + dy];
+  return o;
+}
+function blocoTrecho(paineis, titulo, sub, modo = 'col', maxW = 596, maxH = 530) {
+  const G = 8, its = paineis.filter(Boolean), grupos = [];
+  if (modo === 'col') {            // colunas
+    let cols = [], col = null;
+    for (const q of its) { if (!col || col.h + G + q.h > maxH) { col = {its: [], w: 0, h: -G}; cols.push(col); } col.its.push(q); col.h += G + q.h; col.w = Math.max(col.w, q.w); }
+    let g = null; for (const c of cols) { if (!g || g.w + G + c.w > maxW) { g = {cols: [], w: -G}; grupos.push(g); } g.cols.push(c); g.w += G + c.w; }
+  } else {                          // linhas
+    let rows = [], row = null;
+    for (const q of its) { if (!row || row.w + G + q.w > maxW) { row = {its: [], w: -G, h: 0}; rows.push(row); } row.its.push(q); row.w += G + q.w; row.h = Math.max(row.h, q.h); }
+    let g = null; for (const r of rows) { const hh = g ? g.h + G + r.h : r.h; if (!g || hh > maxH) { g = {rows: [], h: -G}; grupos.push(g); } g.rows.push(r); g.h += G + r.h; }
+  }
+  return grupos.map((g, gi) => {
+    const P = [], put = (q, x, yTop) => { const dx = x - q.box[0], dy = yTop - q.box[3]; for (const pr of q.prims) P.push(_movePrim(pr, dx, dy)); };
+    const yT = -12;
+    if (modo === 'col') { let x = 0; for (const c of g.cols) { let y = yT; for (const q of c.its) { put(q, x, y); y -= q.h + G; } x += c.w + G; } }
+    else { let y = yT; for (const r of g.rows) { let x = 0; for (const q of r.its) { put(q, x, y); x += q.w + G; } y -= r.h + G; } }
+    const b = _fecha(P).box, m = 5, x0 = b[0] - m, x1 = Math.max(b[2] + m, x0 + 150), y1 = 0, y0 = b[1] - m;
+    P.push({k: 'text', p: [x0 + 3, y1 - 6.5], s: titulo + (grupos.length > 1 ? ` (${gi + 1}/${grupos.length})` : ''), h: 3.6, ha: 'l', va: 'b', ang: 0, bold: true, L: 'TEXTO'});
+    if (sub) P.push({k: 'text', p: [x0 + 3, y1 - 9.6], s: sub, h: 2, ha: 'l', va: 'b', ang: 0, bold: false, L: 'TEXTO'});
+    P.push({k: 'pl', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, L: 'QUADRO', lw: .5});
+    P.push({k: 'line', a: [x0, y1 - 11.5], b: [x1, y1 - 11.5], L: 'QUADRO', lw: .25});
+    return _fecha(P);
+  });
+}
 function pilaresPorNivel(conj, nIdx) {
   const pans = conj.map(it => paineisDaFolha(it));
   if (!pans.every(Boolean)) return null;
@@ -4235,9 +4269,8 @@ function pilaresPorNivel(conj, nIdx) {
     const L0 = ordem[b.k0], L1 = ordem[b.k1], de0 = L0.de + cotaP(L0.base);
     const nome = b.esp ? `ESPERAS - ${de0} A ${L0.ate}` : b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)} - ${de0} A ${L1.ate} (REPETE ${b.n}×)` : `LANCE ${nL(b.k0)} - ${de0} A ${L0.ate}`;
     const sgs = subs[b.k0].filter(Boolean);
-    let sgsDes = sgs, qd = [];
+    let sgsDes = sgs, qd = [], comuns = [];
     if (quadro && !b.esp) {        // misto: lances comuns no quadro, especiais desenhados
-      const comuns = [];
       subs[b.k0].forEach((sg, gi) => { if (!sg) return; const g = gs[gi], ps = [...g.pisos].sort((a, c) => a.nivel - c.nivel), tr = trechos.get(g), i = sg._lance.i;
         const s = secaoDoLance(sg), k0 = Math.min(...tr.keys());
         let esp = !s || new Set(sg.secoes.filter(x => x.b && x.h).map(x => x.b + 'x' + x.h)).size > 1;
@@ -4245,25 +4278,36 @@ function pilaresPorNivel(conj, nIdx) {
         if (!esp) { const kb = [...tr.entries()].find(([, j]) => j === i - 1); const sb = kb && subLance(g, kb[0], kb[1]), s2 = sb && secaoDoLance(sb);
           if (s2 && (s2.b !== s.b || s2.h !== s.h)) esp = true; }                    // muda de seção
         if (!esp) comuns.push(sg); });
-      if (comuns.length) {
-        const nomes = new Map(), lin = comuns.map(sg => { const s = secaoDoLance(sg), k = chaveSecao(s); if (!secTip.has(k)) secTip.set(k, {nome: 'S' + (secTip.size + 1), s}); nomes.set(k, secTip.get(k)); return linhaQuadro(sg, secTip.get(k).nome); }).sort((a, c) => a.num - c.num);
-        const ttl = b.n > 1 ? `QUADRO DE PILARES - LANCES ${nL(b.k0)} A ${nL(b.k1)} (REPETE ${b.n}×)` : `QUADRO DE PILARES - LANCE ${nL(b.k0)}`;
-        qd = paineisQuadro(lin, ttl, b.n > 1 ? `Quantidades de 1 nível. Repete ${b.n}× (${L0.de} a ${L1.ate}).` : `${L0.de} a ${L0.ate}`);
-        qd.push(painelSecoesTipicas([...nomes.values()].sort((a, c) => +a.nome.slice(1) - +c.nome.slice(1)), 'SEÇÕES TÍPICAS - ' + (b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)}` : `LANCE ${nL(b.k0)}`)));
-        if (!detTip) { qd.unshift(painelDetalheTipico()); detTip = true; }
-        qd.forEach((q, k) => { q._chave = 'qd|' + L0.nome + '|' + k; });
-        sgsDes = sgs.filter(sg => !comuns.includes(sg));
-      }
+      sgsDes = sgs.filter(sg => !comuns.includes(sg));
     }
-    const grupos = qd.concat(sgsDes.map(sg => ({...painelPilar({...sg, _titLance: b.esp ? `Esperas ${L0.de.length <= 12 ? '(' + L0.de + ')' : fmtNiv(L0.base)}` : b.n > 1 ? `Lances ${nL(b.k0)} a ${nL(b.k1)} (${b.n}×)` : `Lance ${nL(b.k0)}`}), _chave: 'pil|' + sg.nomes.join('=') + '|' + L0.nome})).filter(g => !excluido(g._chave)).sort((a, c) => a.num - c.num));
+    const gruposDes = qd.concat(sgsDes.map(sg => ({...painelPilar({...sg, _titLance: b.esp ? `Esperas ${L0.de.length <= 12 ? '(' + L0.de + ')' : fmtNiv(L0.base)}` : b.n > 1 ? `Lances ${nL(b.k0)} a ${nL(b.k1)} (${b.n}×)` : `Lance ${nL(b.k0)}`}), _chave: 'pil|' + sg.nomes.join('=') + '|' + L0.nome})).filter(g => !excluido(g._chave)).sort((a, c) => a.num - c.num));
     const topo = L => Math.max(...L.ates.values()), faixaC = (L, M) => `(${fmtNiv(L.base)} A ${fmtNiv(topo(M))})`;
     const fixo = (quadro ? (suf_, o_) => resumoSoPilares(sgs, suf_, o_.nota) : (suf_, o_) => paineisAco(sgs, {total: true, sufixo: suf_, nota: o_.nota})[0] || null)( ' - ' + (b.esp ? `ESPERAS ${L0.de} ${faixaC(L0, L0)}` : b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)} ${faixaC(L0, L1)}` : `LANCE ${nL(b.k0)} ${faixaC(L0, L0)}`).toUpperCase() + (b.n > 1 ? ' (1 NÍVEL)' : ''),
       {nota: b.n > 1 ? `Quantidades de 1 nível. Repete ${b.n}× (${L0.de} a ${L1.ate}).` : null});
     if (fixo) fixo._chave = 'tab|pilares|' + L0.nome;
+    let grupos = gruposDes, fixoT = fixo;
+    if (quadro && !b.esp) {        // opção A: o trecho num bloco fechado (quadro + seções + resumo); os desenhados noutro bloco
+      const nmL = b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)}` : `LANCE ${nL(b.k0)}`, faixa = b.n > 1 ? `${de0} A ${L1.ate} · repete ${b.n}× (quantidades de 1 nível)` : `${de0} A ${L0.ate}`;
+      const blocos_ = [];
+      if (comuns.length) {
+        const nomes = new Map(), lin = comuns.map(sg => { const s = secaoDoLance(sg), k = chaveSecao(s); if (!secTip.has(k)) secTip.set(k, {nome: 'S' + (secTip.size + 1), s}); nomes.set(k, secTip.get(k)); return linhaQuadro(sg, secTip.get(k).nome); }).sort((a, c) => a.num - c.num);
+        const ps_ = [...paineisQuadro(lin, 'QUADRO DE PILARES', null), painelSecoesTipicas([...nomes.values()].sort((a, c) => +a.nome.slice(1) - +c.nome.slice(1)), 'SEÇÕES TÍPICAS')];
+        if (fixo && !gruposDes.length) ps_.push(fixo);
+        else if (fixo) ps_.push(fixo);
+        blocoTrecho(ps_, `${nmL} - QUADRO DE PILARES`, faixa, 'col').forEach((q, k) => { q.num = -1e6 + k; q._chave = 'qd|' + L0.nome + '|' + k; blocos_.push(q); });
+        fixoT = null;
+        if (!detTip) { const d = painelDetalheTipico(); d._chave = 'qd|detalhe'; blocos_.unshift(d); detTip = true; }
+      }
+      if (gruposDes.length) {
+        const ps_ = [...gruposDes]; if (fixoT) { ps_.push(fixoT); fixoT = null; }
+        blocoTrecho(ps_, `${nmL} - PILARES COM DETALHE PRÓPRIO`, comuns.length ? 'Nascem em viga, mudam de seção ou sem seção legível no desenho · o resto do lance está no quadro' : faixa, 'lin').forEach((q, k) => { q.num = -5e5 + k; q._chave = 'qd|' + L0.nome + '|esp|' + k; blocos_.push(q); });
+      }
+      grupos = blocos_;
+    }
     const curto = b.esp ? `ESPERAS ${L0.de}` : b.n > 1 ? `LANCES ${nL(b.k0)} A ${nL(b.k1)} ${faixaC(L0, L1)}` : `LANCE ${nL(b.k0)} ${faixaC(L0, L0)}`;
     const rot = {nome, curto};
     // o nível começa na sobra da última folha (desenhos na ordem; a relação de aço vai junto com os últimos)
-    let gr = grupos, fx = fixo;
+    let gr = grupos, fx = fixoT;
     const ult = folhas.length - 1;
     if (ult >= 0 && fmts[ult] === 'A1' && gr.length) {
       const A = areaDesenho('A1', ult === 0 ? nIdx : 0);
