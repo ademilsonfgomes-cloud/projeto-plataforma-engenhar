@@ -3352,4 +3352,21 @@ main{margin-left:var(--lc)!important;width:auto!important}
  // lvNav: o código original mostra/oculta via style.display — mantém visível na coluna
  const lv=$('lvNav');if(lv){new MutationObserver(()=>{if(lv.style.display==='none')col.querySelector('#lvNav')&&(lv.dataset.off='1');}).observe(lv,{attributes:true,attributeFilter:['style']});}
 })();</script>
+<script>/* V92: barra positiva esticada pelo grip ocupa a faixa de outra região — as barras de mesma direção que estavam ali saem dessa faixa (divididas em duas partes) */
+{const KGf=o=>{o.kg=o.n*o.len*(KG[o.d]||0.006165*o.d*o.d);return o;};
+ window.posCut=function(pos){const S=SCALE,tol=.02*S,msgs=[];
+  const ext=o=>{const r=o.room,X=o.dir==='X';return X?{a0:r.x-(+o.gx0||0)*S,a1:r.x+r.w+(+o.gx1||0)*S,b0:r.y,b1:r.y+r.h}:{a0:r.y-(+o.gx0||0)*S,a1:r.y+r.h+(+o.gx1||0)*S,b0:r.x,b1:r.x+r.w};};
+  const ST=pos.filter(o=>o.kind==='pos'&&o.room&&((+o.gx0||0)>.05||(+o.gx1||0)>.05));
+  for(const A of ST){if(!pos.includes(A))continue;const ea=ext(A),ra=A.dir==='X'?[A.room.x,A.room.x+A.room.w]:[A.room.y,A.room.y+A.room.h];
+   for(const G of [...pos]){if(G===A||G.kind!=='pos'||G.dir!==A.dir||!G.room||G.altOf===A||A.altOf===G)continue;const eg=ext(G),L=eg.a1-eg.a0;
+    if(Math.min(ea.a1,eg.a1)-Math.max(ea.a0,eg.a0)<.5*L)continue;                 // a barra esticada cobre pelo menos metade das barras de G
+    if(Math.min(ra[1],eg.a1)-Math.max(ra[0],eg.a0)>.5*L)continue;                 // G está na própria região de A (não é extensão)
+    const c0=Math.max(ea.b0,eg.b0),c1=Math.min(ea.b1,eg.b1);if(c1-c0<tol)continue;  // faixas se cruzam
+    const W=eg.b1-eg.b0,parts=[[eg.b0,c0],[c1,eg.b1]].filter(([u,v])=>v-u>(G.s/100)*S*.5);
+    const np=parts.map(([u,v])=>{const r=G.room,room=G.dir==='X'?{...r,y:u,h:v-u}:{...r,x:u,w:v-u};return KGf({...G,room,pieceOf:G.pieceOf||G.room,n:Math.max(1,Math.round(G.n*(v-u)/W)),cutBy:A});});
+    const n0=G.n,n1=np.reduce((s,q)=>s+q.n,0);pos.splice(pos.indexOf(G),1,...np);msgs.push([np,A,n0,n1]);}}
+  return msgs;};
+ const _a=applyOvr;applyOvr=function(pos,dists){const r=_a.apply(this,arguments);try{window.__posCut=posCut(pos);}catch(e){console.error(e);}return r;};
+ const _c=calculateAll;calculateAll=function(){const r=_c.apply(this,arguments);try{const M=window.__posCut||[],st=document.getElementById('status');if(M.length&&st&&last&&last.D){const t=M.map(([G,A,n0,n1])=>`${(G[0]&&G[0].pos)||"?"} ${n0}→${n1} (faixa ocupada por ${A.pos||'barra esticada'})`).join(', ');st.textContent+=' · barras reduzidas: '+t;}}catch(e){console.error(e);}return r;};}
+</script>
 </body></html>
