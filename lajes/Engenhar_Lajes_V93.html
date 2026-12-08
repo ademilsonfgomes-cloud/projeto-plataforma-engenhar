@@ -3563,10 +3563,12 @@ main{margin-left:var(--lc)!important;width:auto!important}
 (function(){
  const tipoOf=(L,id)=>{const c=L&&L.fl&&L.fl.caps.find(q=>q.id===id);return c&&c.tipo?c:null;};
  // negativos sobre os capitéis: envoltória do tipo (maior barra e maior extensão além da face do capitel)
+ // chave: tipo + direção + posição da nervura em relação ao centro do capitel (simétrica)
+ const kOf=(L,cp,o)=>{const a=(L.P&&L.P.a||65)/100,cm=o.dir==='X'?(cp.y0+cp.y1)/2:(cp.x0+cp.x1)/2;return cp.tipo+o.dir+Math.round(Math.abs(o.c-cm)/a);};
  window.capStdNeg=function(out,L){if(!L||!L.fl)return;const env={};
-  for(const o of out.neg){const cp=o.tag!=='borda'&&tipoOf(L,o.tag);if(!cp)continue;const lo=o.dir==='X'?cp.x0:cp.y0,hi=o.dir==='X'?cp.x1:cp.y1,k=cp.tipo+o.dir,e=env[k]||(env[k]={bar:null,eL:0,eR:0,as:0});
+  for(const o of out.neg){const cp=o.tag!=='borda'&&tipoOf(L,o.tag);if(!cp)continue;const lo=o.dir==='X'?cp.x0:cp.y0,hi=o.dir==='X'?cp.x1:cp.y1,k=kOf(L,cp,o),e=env[k]||(env[k]={bar:null,eL:0,eR:0,as:0});
    if(!e.bar||o.bar.ar>e.bar.ar+1e-9||(Math.abs(o.bar.ar-e.bar.ar)<1e-9&&o.bar.d>e.bar.d))e.bar={...o.bar};e.eL=Math.max(e.eL,lo-o.s0);e.eR=Math.max(e.eR,o.s1-hi);e.as=Math.max(e.as,o.as||0);}
-  for(const o of out.neg){const cp=o.tag!=='borda'&&tipoOf(L,o.tag);if(!cp)continue;const lo=o.dir==='X'?cp.x0:cp.y0,hi=o.dir==='X'?cp.x1:cp.y1,e=env[cp.tipo+o.dir];
+  for(const o of out.neg){const cp=o.tag!=='borda'&&tipoOf(L,o.tag);if(!cp)continue;const lo=o.dir==='X'?cp.x0:cp.y0,hi=o.dir==='X'?cp.x1:cp.y1,e=env[kOf(L,cp,o)];
    o.bar={...e.bar};o.as=e.as;if(lo-o.s0>0.05)o.s0=lo-e.eL;if(o.s1-hi>0.05)o.s1=hi+e.eR;o.std=cp.tipo;}};
  // colapso progressivo: mesma armadura em todos os pilares do tipo (a do pilar mais carregado)
  const _lp=lisaPuncao;lisaPuncao=function(L){const out=_lp.apply(this,arguments);try{const P=L.P,BL=P.bars&&P.bars.length?P.bars:barsOf(),G={};
