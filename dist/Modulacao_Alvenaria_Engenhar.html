@@ -13162,7 +13162,7 @@ ${L.length ? `<table><thead><tr>${CAMPOS.map(c => `<th>${c[1]}</th>`).join('')}<
     for (const f of s.fill75 || []) {
       if (!pages.has(N(f.page)) || !(f.pts || []).length) continue;
       const P = f.pts.map(q => window.world74(N(f.page), q)), xs = P.map(q => q.x), ys = P.map(q => q.y);
-      out.push({ P, d: N(f.d75), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+      out.push({ P, d: N(f.d75), fill: true, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
     }
     return out;
   }
@@ -13181,13 +13181,15 @@ ${L.length ? `<table><thead><tr>${CAMPOS.map(c => `<th>${c[1]}</th>`).join('')}<
     const B = beirais(ctx);
     for (const g of ok) {
       const S0 = orig.get(g), acima = ok.filter(h => h.d > g.d).map(h => orig.get(h)), meus = B.filter(b => Math.abs(b.d - g.d0) < 1);
+      // V161 — área de laje só do 3D (fill75) num nível mais alto também sai da laje mais baixa (ex.: corredor coberto pela laje alta)
+      const acimaF = B.filter(b => b.fill && b.d > g.d0 + .5);
       // grade aumentada para caber os beirais
       let minX = S0.minX, minY = S0.minY, maxX = S0.minX + S0.nx * S0.C, maxY = S0.minY + S0.ny * S0.C;
       for (const b of meus) { minX = Math.min(minX, b.x0 - S0.C); minY = Math.min(minY, b.y0 - S0.C); maxX = Math.max(maxX, b.x1 + S0.C); maxY = Math.max(maxY, b.y1 + S0.C); }
       const C = S0.C, nx = Math.ceil((maxX - minX) / C), ny = Math.ceil((maxY - minY) / C), m = new Uint8Array(nx * ny);
       for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
         const x = minX + (ix + .5) * C, y = minY + (iy + .5) * C;
-        let v = has(S0, x, y) && !acima.some(S => has(S, x, y));
+        let v = has(S0, x, y) && !acima.some(S => has(S, x, y)) && !acimaF.some(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && inPoly(b.P, x, y));
         if (!v) for (const b of meus) if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && inPoly(b.P, x, y)) { v = true; break; }
         if (v) m[iy * nx + ix] = 1;
       }
