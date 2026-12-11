@@ -334,7 +334,8 @@ svg text{font-family:var(--f-disp);font-weight:500}
         <div class="f" data-incM><label for="g_incM">i · caimento para fora (%), negativo sobe</label><input id="g_incM" type="number" step="1" value="3"></div>
         <div class="f w"><span class="lbl" id="mqCatL">Modelo da marquise (toque para escolher)</span><div class="cat" id="mqCat" role="group" aria-labelledby="mqCatL"></div></div>
         <div class="f" hidden><label for="g_mTipo">Modelo</label><select id="g_mTipo"><option value="trelica">Treliça cônica: maior no pilar, menor na ponta</option><option value="paralela">Treliça de altura constante, inclinada</option><option value="arco">Treliça em arco: bem menor na ponta</option><option value="warren">Cônica Warren</option><option value="nivelada">Nivelada com calços</option><option value="testeira">Testeira: treliça nivelada, terças por dentro</option><option value="vier">Vierendeel</option><option value="atir">Atirantada</option><option value="mf">Com mão-francesa</option><option value="w">Console em perfil W</option></select></div>
-        <div class="f" data-tre><label for="g_hS">H1 · altura da treliça no pilar (m)</label><input id="g_hS" type="number" step="0.05" value="0.6"></div>
+        <div class="f w"><label for="g_mTst">Testeira: arranjo</label><select id="g_mTst"><option value="par">Duas treliças paralelas</option><option value="L">Em L: lateral + frente; lado da parede com perfil chumbado</option></select></div>
+         <div class="f" data-tre><label for="g_hS">H1 · altura da treliça no pilar (m)</label><input id="g_hS" type="number" step="0.05" value="0.6"></div>
         <div class="f" data-hA hidden><label for="g_hA">ancoragem do tirante acima da marquise (m)</label><input id="g_hA" type="number" step="0.1" min="0.5" value="1.5"></div>
         <div class="f" data-tre data-hT><label for="g_hT">H2 · altura da treliça na ponta (m)</label><input id="g_hT" type="number" step="0.05" value="0.15"></div>
         <div class="f w" data-tre><label for="g_pMB">Banzos da treliça</label><select id="g_pMB"></select></div>
@@ -1122,10 +1123,10 @@ CFK.W=[];WTAB.forEach(([k,d,bf,tw,tf])=>{const kg=+k.split('x')[1],hw=d-2*tf,A=(
   STP[k]={key:k,lam:1,H:1,label:`W${k.slice(1).replace('.',',')}${H?' (H)':''}`,w:bf,h:d,bf,tw,tf,kgm:kg,A,Ix,Iy,Wx:Ix/(d/20),Wy:Iy/(bf/20),Zx:(bf*tf*(d-tf)+tw*hw*hw/4)/1e3,rx:Math.sqrt(Ix/A),ry:Math.sqrt(Iy/A),J:(2*bf*tf**3+hw*tw**3)/3/1e4,Cw:Iy*((d-tf)/10)**2/4};CFK.W.push(k);});
 CFK.W.sort((a,b)=>STP[a].kgm-STP[b].kgm);
 const isCan=k=>STP[k]&&STP[k].key===k;const fyOf=P=>P&&P.cf?25:P&&(P.lam||P.H||/^W/.test(P.label||''))?34.5:25;
-const TDESC={PLM:'Montante da platibanda',PLT:'Travessa da platibanda',PLF:'Mão-francesa da platibanda',LP:'Montante do lanternim',LR:'Caibro do lanternim',MTI:'Tirante da marquise',MBS:'Banzo superior da marquise',MBI:'Banzo inferior da marquise',MMO:'Montante da marquise',MDG:'Diagonal da marquise',MTP:'Perfil inclinado de apoio das terças (testeira)',BI:'Banzo inferior',BS:'Banzo superior',MO:'Montante da tesoura',DG:'Diagonal da tesoura',TC:'Terça da cobertura',PT:'Montante de apoio da terça',CM:'Console da marquise',VB:'Viga de borda da marquise',TM:'Terça da marquise',TB:'Mão-francesa de travamento do banzo inferior',BX:'Prolongamento do banzo superior (beiral da calha)',MF:'Mão-francesa pilar–tesoura (pórtico)',PM:'Pilar metálico',TV:'Travessa do fechamento lateral',EB:'Escora do beiral (topo dos pilares)',LC:'Linha de corrente das terças (barra redonda)',CL:'Contraventamento lateral (barra redonda)',CC:'Contraventamento da cobertura (barra redonda)'};
-const TORD=['PLM','PLT','PLF','PM','MF','EB','CL','BI','BX','BS','MO','DG','LP','LR','TC','LC','CC','TB','PT','TV','MTI','MBS','MBI','MMO','MDG','MTP','CM','TM','VB'];
+const TDESC={PLM:'Montante da platibanda',PLT:'Travessa da platibanda',PLF:'Mão-francesa da platibanda',LP:'Montante do lanternim',LR:'Caibro do lanternim',MTI:'Tirante da marquise',MBS:'Banzo superior da marquise',MBI:'Banzo inferior da marquise',MMO:'Montante da marquise',MDG:'Diagonal da marquise',MTP:'Perfil inclinado de apoio das terças (testeira)',MPA:'Perfil de apoio das terças chumbado na alvenaria',BI:'Banzo inferior',BS:'Banzo superior',MO:'Montante da tesoura',DG:'Diagonal da tesoura',TC:'Terça da cobertura',PT:'Montante de apoio da terça',CM:'Console da marquise',VB:'Viga de borda da marquise',TM:'Terça da marquise',TB:'Mão-francesa de travamento do banzo inferior',BX:'Prolongamento do banzo superior (beiral da calha)',MF:'Mão-francesa pilar–tesoura (pórtico)',PM:'Pilar metálico',TV:'Travessa do fechamento lateral',EB:'Escora do beiral (topo dos pilares)',LC:'Linha de corrente das terças (barra redonda)',CL:'Contraventamento lateral (barra redonda)',CC:'Contraventamento da cobertura (barra redonda)'};
+const TORD=['PLM','PLT','PLF','PM','MF','EB','CL','BI','BX','BS','MO','DG','LP','LR','TC','LC','CC','TB','PT','TV','MTI','MBS','MBI','MMO','MDG','MTP','MPA','CM','TM','VB'];
 const GP={tOn:true,tLanc:'auto',hM:1.2,pMesB:'U200x75x3.00',pMesA:'U100x50x2.65',cvOn:true,lcOn:true,telha:'aco',gTel:.10,gExtra:0,calha:'nao',cw:35,cLado:'ambos',v0:35,cat:'IV',s3:1,mfOn:false,tbN:'2',tForma:'trap',lant:'nao',lw:2,lh:.8,hA:1.5,plat:'nao',platEsp:1.2,tMod:'trap',tFrente:'auto',beiNiv:'sim',bei:1.2,alma:'pratt',zs:'',incl:10,h0:.5,pT:1.5,tTipo:'enc',fEnc:1,fab:'obra',lBar:6,nP:0,pBanzo:'U200x75x3.00',pAlma:'U100x40x2.65',pDg:'U100x40x2.65',pTerca:'Ue200x75x25x2.65',
-  tg:6.3,mOn:false,mLanc:'fach',side:'A',zm:4,proj:2,incM:3,mTipo:'trelica',hS:.6,hT:.15,pMB:'U100x50x2.65',pMA:'U75x40x2.00',pCon:'CX150x60x20x3.00',pTm:'Ue150x2.00'};
+  tg:6.3,mOn:false,mLanc:'fach',side:'A',zm:4,proj:2,incM:3,mTipo:'trelica',mTst:'par',hS:.6,hT:.15,pMB:'U100x50x2.65',pMA:'U75x40x2.00',pCon:'CX150x60x20x3.00',pTm:'Ue150x2.00'};
 // propriedades do Ue pela linha média (perfil formado a frio)
 function ueProps(P){const t=P.t,h=P.h-t,b=P.b-(P.c>0?t:t/2),c=P.c>0?P.c-t/2:0,A=t*(h+2*b+2*c),xc=t*(b*b+2*c*b)/A;
   const Ix=t*(h**3/12+2*b*(h/2)**2+2*(c**3/12+c*(h/2-c/2)**2)),Iy=t*(h*xc*xc+2*(b**3/12+b*(b/2-xc)**2)+2*c*(b-xc)**2);
@@ -1572,8 +1573,8 @@ function genSteel(G){
 
   // ================= MARQUISE =================
   if(G.mOn){
-    const Co=STP[G.pCon],Tm=STP[G.pTm],zm=G.zm*1000,proj=G.proj*1000,im=G.incM/100,isA=G.side==='A',su=isA?-1:1;
-    let MB=STP[G.pMB],MA=STP[G.pMA];if(G.tTipo==='enc'&&MB.t){MA=encWeb(MB,MA,+G.fEnc||1);MB=encChord(MB);}
+    const Co=STP[G.pCon],Tm=STP[G.pTm],zm=G.zm*1000,im=G.incM/100,isA=G.side==='A',su=isA?-1:1;
+    let proj=G.proj*1000;let MB=STP[G.pMB],MA=STP[G.pMA];if(G.tTipo==='enc'&&MB.t){MA=encWeb(MB,MA,+G.fEnc||1);MB=encChord(MB);}
     const mod=G.mTipo==='w'?'w':G.mTipo,tre=mod!=='w',hS=G.hS*1000,hT=mod==='paralela'?hS:Math.min(G.hT*1000,hS),need=tre?hS+MB.h:Co.h;
     // ---- apoios: automático (pilares de uma lateral) ou pontos clicados no 3D
     let sups=[];const pts=(G.ovr&&G.ovr.mq)||[];
@@ -1605,6 +1606,17 @@ function genSteel(G){
         sups.vS=Math.min(...sideEls.map(Vlo));sups.vE=Math.max(...sideEls.map(Vhi));}}
     if(sups.length){
       const S0=sups[0],X0=S0.ax==='x',P3m=(f,sg,t,o,z)=>X0?[f+sg*o,t,z]:[t,f+sg*o,z],N=p=>X0?p[0]:p[1],Tc=p=>X0?p[1]:p[0];
+      // V0.4 — testeira em L: treliça na lateral livre + treliça de frente saindo do pilar da frente no alinhamento da parede; no lado da parede só perfil chumbado
+      let LT=null;
+      if(mod==='testeira'&&G.mTst==='L'){
+        if(sups.length!==2)out.warns.push('Testeira em L: marque 2 apoios (o pilar da lateral livre e o pilar junto da parede).');
+        else{const Uc=c=>X0?(c.bb.x0+c.bb.x1)/2:(c.bb.y0+c.bb.y1)/2,Vc=c=>X0?(c.bb.y0+c.bb.y1)/2:(c.bb.x0+c.bb.x1)/2;
+          let best=null;sups.forEach((sw,iw)=>cols.forEach(c=>{if(sups.some(q=>q.el===c)||c.bb.z0>zm-hS-150||c.bb.z1<zm+50)return;const o=S0.sgn*(Uc(c)-S0.f);
+            if(Math.abs(Vc(c)-sw.t)<400&&o>500&&o<proj+600&&(!best||o<best.o))best={c,o,iw};}));
+          if(!best)out.warns.push('Testeira em L: não achei pilar na frente, no alinhamento de um dos apoios, dentro do balanço; ficou com treliças paralelas.');
+          else{const Sw=sups[best.iw],St=sups[1-best.iw],c=best.c,dir=Math.sign(St.t-Sw.t),bb=c.bb;
+            const vF=X0?(dir>0?bb.y1:bb.y0):(dir>0?bb.x1:bb.x0),dU=X0?bb.x1-bb.x0:bb.y1-bb.y0,dV=X0?bb.y1-bb.y0:bb.x1-bb.x0;
+            LT={Sw,St,c,dir,oF:best.o,vF,dU,dV,name:c.name.split(' (')[0],vW:Sw.t+dir*(Sw.fw/2+MB.w/2)};proj=best.o;}}}
       // geometria da treliça: cônica (maior no pilar), altura constante inclinada, ou em arco
       const nPn=Math.max(2,Math.ceil(proj/700)),ok=k=>k*proj/nPn,zT0=zm-MB.h/2,zB0=zT0-(hS-MB.h);
       let zTop=o=>zT0-im*o,zBot,calco=()=>0;const oE=.65*proj,hA=Math.max(500,(+G.hA||1.5)*1000);
@@ -1622,6 +1634,7 @@ function genSteel(G){
         proj2:(p)=>[Math.abs(N(p)-S0.f),p[2]-zm],v0:S0.t};
       sups.forEach((q,ci)=>{const f=q.f,v=q.t,fw=q.fw,dc=q.dc,d=16,hef=12*d,pt=(o,z)=>P3m(f,q.sgn,v,o,z),add=(t,pr,a,b)=>out.mem.push({type:t,prof:pr,a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),mq:ci});
         const Yd=X0?P3(0,1,0):P3(1,0,0);
+        if(LT&&q===LT.Sw){const zp=o=>zTop(o)+MB.h/2+calco(o)-MB.h/2,o1=LT.oF-LT.dU/2-10;add('MPA',MB,P3m(S0.f,S0.sgn,LT.vW,0,zp(0)),P3m(S0.f,S0.sgn,LT.vW,o1,zp(o1)));return;}
         if(tre){
           if(mod==='arco'){for(let k=0;k<nPn;k++)add('MBS',MB,pt(ok(k),zTop(ok(k))),pt(ok(k+1),zTop(ok(k+1))));}
           else add('MBS',MB,pt(0,zTop(0)),pt(proj,zTop(proj)));
@@ -1644,11 +1657,21 @@ function genSteel(G){
           const Wp=Math.min(300,fw-120),Hp=Co.h+180;
           out.plates.push({c:pt(9.5,zc),X:X0?[0,1,0]:[1,0,0],Y:[0,0,1],dims:[Wp,Hp,19]});
           out.nodes.push({kind:'AC',el:q.el,fw,dc,Wp,Hp,t:19,d,hef,pass:dc<hef+60,g:Wp-90,z:Co.h+90,prof:Co,pos:pt(0,zm)});}});
+      if(LT){const zt=zTop(0),zb=zBot(0),vA=LT.vF,vB=LT.St.t,Lf=Math.abs(vB-vA),nF=Math.max(2,Math.ceil(Lf/700)),vk=k=>vA+(vB-vA)*k/nF,pf=(v,z)=>P3m(S0.f,S0.sgn,v,LT.oF,z),
+          addF=(t,pr,a,b)=>out.mem.push({type:t,prof:pr,a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),mq:'F'});
+        addF('MBS',MB,pf(vA,zt),pf(vB,zt));addF('MBI',MB,pf(vA,zb),pf(vB,zb));
+        for(let k=1;k<nF;k++)addF('MMO',MA,pf(vk(k),zb),pf(vk(k),zt));
+        for(let k=0;k<nF;k++)addF('MDG',MA,pf(vk(k),zt),pf(vk(k+1),zb));
+        const c=LT.c,fw=LT.dU,dc=LT.dV,d=16,hef=12*d,Wp=Math.min(250,fw-120),Hp=180,Xd=X0?[1,0,0]:[0,1,0];
+        [['sup',zt],['inf',zb]].forEach(([role,z])=>{const pos=pf(vA,z);out.plates.push({c:X0?[pos[0],pos[1]+LT.dir*8,z]:[pos[0]+LT.dir*8,pos[1],z],X:Xd,Y:[0,0,1],dims:[Wp,Hp,16]});
+          out.nodes.push({kind:'AC',role,el:c,fw,dc,Wp,Hp,t:16,d,hef,pass:dc<hef+60,g:Wp-90,prof:MB,pos});});
+        out.notes.push(`Testeira em L: treliça lateral no ${LT.St.name} (${m2(proj)} m) e treliça de frente no ${LT.name} (${m2(Lf)} m), mesma altura (${m2(hS)} m) e topo nivelado; as duas se encontram no canto da frente — ligar banzos e montante do canto com solda (nó rígido). No lado do ${LT.Sw.name} não há treliça: perfil ${MB.label} inclinado (${nf0.format(im*100)}%) chumbado na alvenaria/pilar (chumbador químico ou parabolt 3/8" a cada 50 cm) recebe as terças.`);
+        out.warns.push(`Testeira em L: o canto da frente fica sem pilar — as duas treliças trabalham em balanço e se apoiam uma na outra no canto; confirme a flecha no canto e use alvenaria em bloco cheio/graute nos pontos de chumbador.`);}
       // terças: entre os apoios (por pontos, do primeiro ao último ponto; automático, até as bordas da fachada)
-      const vs=sups.map(q=>q.t),bounds=(G.mLanc==='pts'||sups.part)?vs:[sups.vS,...vs.slice(1,-1),sups.vE];
+      const vs=sups.map(q=>LT&&q===LT.Sw?LT.vW:q.t),bounds=(G.mLanc==='pts'||sups.part)?vs:[sups.vS,...vs.slice(1,-1),sups.vE];
       const topAt=o=>tre?zTop(o)+MB.h/2+calco(o):zm-im*o;
       if(mod==='testeira')out.notes.push(`Marquise tipo testeira: treliça plana nivelada de ${m2(hS)} m de fora a fora (face externa para fechamento em placa cimentícia/glasroc); perfil inclinado ${MB.label} soldado por dentro nos montantes recebe as terças com ${nf0.format(im*100)}% de caimento; topo da terça ${nf0.format(50+Tm.h)} mm abaixo do topo da treliça no pilar.`);
-      const offs=(mod==='warren'||mod==='atir')?[150,...Array.from({length:nPn},(_,k)=>ok(k+1)).filter((o,k)=>k%2===1&&o<proj-100),proj-50]:tre?[150,...Array.from({length:nPn-1},(_,k)=>ok(k+1)),proj-50]:Array.from({length:Math.max(2,Math.ceil(proj/1000)+1)},(_,k,a)=>150+k*(proj-200-150)/(Math.max(2,Math.ceil(proj/1000)+1)-1));
+      const offs=(mod==='warren'||mod==='atir')?[150,...Array.from({length:nPn},(_,k)=>ok(k+1)).filter((o,k)=>k%2===1&&o<proj-100),proj-50]:tre?[150,...Array.from({length:nPn-1},(_,k)=>ok(k+1)),LT?proj-MB.w/2-Tm.w/2-30:proj-50]:Array.from({length:Math.max(2,Math.ceil(proj/1000)+1)},(_,k,a)=>150+k*(proj-200-150)/(Math.max(2,Math.ceil(proj/1000)+1)-1));
       if(bounds.length>1)offs.forEach((o,k)=>{const last=k===offs.length-1,z=topAt(o)+Tm.h/2;
         for(let s2=0;s2<bounds.length-1;s2++)out.mem.push((()=>{const a=P3m(S0.f,S0.sgn,bounds[s2],o,z),b=P3m(S0.f,S0.sgn,bounds[s2+1],o,z);return {type:last?'VB':'TM',prof:Tm,a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1])};})());});
       const vS=bounds[0],vE=bounds.at(-1);
@@ -3936,7 +3959,7 @@ $('#vAco').addEventListener('change',e=>{if(steelGroup)steelGroup.visible=e.targ
    document.querySelectorAll('[data-lant]').forEach(x=>x.hidden=tf==='meia'||$('#g_lant').value!=='sim');
    document.querySelectorAll('#tsCat .ci').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===tf));document.querySelectorAll('#mqCat .ci').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===v));const pts=$('#g_mLanc').value==='pts';
    document.querySelectorAll('[data-pts]').forEach(x=>x.hidden=!pts);document.querySelectorAll('[data-auto]').forEach(x=>x.hidden=true);document.querySelectorAll('[data-fach]').forEach(x=>x.hidden=$('#g_mLanc').value!=='fach');if(!pts)mqPickOn(false);if(!$('#g_mOn').checked){mqKids().forEach(x=>{if(!x.hidden){x.dataset.off='1';x.hidden=true;}});mqPickOn(false);}};
- $('#g_mTipo').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});['g_mOn','g_tOn','g_tLanc','g_hM','g_pMesB','g_pMesA','g_cvOn','g_lcOn','g_telha','g_gTel','g_gExtra','g_calha','g_cw','g_cLado','g_v0','g_cat','g_s3','g_mfOn','g_tbN'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();}));['g_tMod','g_alma','g_lant','g_tForma','g_beiNiv','g_tFrente','g_plat','g_platEsp'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();tsSchema();selectSteel(null);runSteel();}));['g_lw','g_lh'].forEach(id=>$('#'+id).addEventListener('input',tsSchema));
+ $('#g_mTipo').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});['g_mTst','g_mOn','g_tOn','g_tLanc','g_hM','g_pMesB','g_pMesA','g_cvOn','g_lcOn','g_telha','g_gTel','g_gExtra','g_calha','g_cw','g_cLado','g_v0','g_cat','g_s3','g_mfOn','g_tbN'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();}));['g_tMod','g_alma','g_lant','g_tForma','g_beiNiv','g_tFrente','g_plat','g_platEsp'].forEach(id=>$('#'+id).addEventListener('change',()=>{mqForm();tsSchema();selectSteel(null);runSteel();}));['g_lw','g_lh'].forEach(id=>$('#'+id).addEventListener('input',tsSchema));
  buildCat('tsCat',TS_CAT,icoTs,'g_tForma');buildCat('mqCat',MQ_CAT,icoMq,'g_mTipo');$('#g_bei').addEventListener('input',tsSchema);$('#g_mLanc').addEventListener('change',()=>{mqForm();selectSteel(null);runSteel();});
  $('#mqPick').onclick=()=>mqPickOn(!PICK);
  $('#mqUndo').onclick=()=>{if(OVR.mq&&OVR.mq.length){OVR.mq.pop();saveOVR();runSteel();}};
