@@ -27,6 +27,12 @@
       const xs = P.map(q => q.x), ys = P.map(q => q.y);
       out.push({ P, d: N(d), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
     }
+    // áreas de laje só para o 3D (ex.: cômodo com um lado livre fechado por viga de borda): S().fill75 = [{page, pts, d75}]
+    for (const f of s.fill75 || []) {
+      if (!pages.has(N(f.page)) || !(f.pts || []).length) continue;
+      const P = f.pts.map(q => window.world74(N(f.page), q)), xs = P.map(q => q.x), ys = P.map(q => q.y);
+      out.push({ P, d: N(f.d75), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+    }
     return out;
   }
 

@@ -8552,7 +8552,7 @@ function compAt(v,P){const c=v.cell(P);return c>=0?v.comp[c]:-1;}
 function spanOf(v,c,n){let lo=Infinity,hi=-Infinity;for(let i=0;i<v.n;i++){if(v.comp[i]!==c)continue;const p=v.cx(i)*n[0]+v.cy(i)*n[1];if(p<lo)lo=p;if(p>hi)hi=p;}return hi>lo?hi-lo+v.s0:0;}
 function sideComps(v,O,u,n,t,lo,hi){const A=new Set(),B=new Set(),ok=[];for(let s=lo;s<=hi+1e-6;s+=5){const Q={x:O.x+u[0]*s,y:O.y+u[1]*s},d=t/2+12,a=compAt(v,{x:Q.x+n[0]*d,y:Q.y+n[1]*d}),b=compAt(v,{x:Q.x-n[0]*d,y:Q.y-n[1]*d}),ga=a>=0&&v.propOf(a).type!=='sem',gb=b>=0&&v.propOf(b).type!=='sem';if(ga)A.add(a);if(gb)B.add(b);if(ga||gb)ok.push(s);}return {A,B,ok};}
 // V106.6 — balanço: do lado em balanço o negativo vai até a borda livre (− cobrimento); para dentro, 1,5 × o balanço
-function cantDepth(v,O,u,n,lo,hi,sg,t){let best=0;for(const f of [.25,.5,.75]){const s0=lo+(hi-lo)*f,Q={x:O.x+u[0]*s0,y:O.y+u[1]*s0};let k0=-1,d=t/2+3,cant=false,last=0;for(;d<800;d+=4){const P={x:Q.x+n[0]*d*sg,y:Q.y+n[1]*d*sg},c=v.cell(P);if(c<0||!v.inside[c])break;if(v.cant?.[c])cant=true;last=d;}if(cant)best=Math.max(best,last);}return best;}
+function cantDepth(v,O,u,n,lo,hi,sg,t){let best=0;for(const f of [.25,.5,.75]){const s0=lo+(hi-lo)*f,Q={x:O.x+u[0]*s0,y:O.y+u[1]*s0};let k0=-1,d=t/2+3,cant=false,last=0;for(;d<800;d+=4){const P={x:Q.x+n[0]*d*sg,y:Q.y+n[1]*d*sg},c=v.cell(P);if(c<0||!v.inside[c])break;if(d>t/2+10&&v.bar?.[c]>0)break;if(v.cant?.[c])cant=true;last=d;}if(cant)best=Math.max(best,last);}return best;}
 function mk(e,O,u,n,lo,hi,v,A,B,t){const c=cfg(),mx=[...A,...B].reduce((m,k)=>Math.max(m,spanOf(v,k,n)),0);let L0=up5(.25*mx);
  const ca=cantDepth(v,O,u,n,lo,hi,1,t),cb=cantDepth(v,O,u,n,lo,hi,-1,t);let laX=null,lbX=null;
  if(ca>0||cb>0){if(ca>0){laX=Math.max(10,Math.round((ca-COB)/5)*5);lbX=up5(1.5*(ca-t/2));}else{lbX=Math.max(10,Math.round((cb-COB)/5)*5);laX=up5(1.5*(cb-t/2));}}
@@ -13157,6 +13157,12 @@ ${L.length ? `<table><thead><tr>${CAMPOS.map(c => `<th>${c[1]}</th>`).join('')}<
       }
       const xs = P.map(q => q.x), ys = P.map(q => q.y);
       out.push({ P, d: N(d), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+    }
+    // áreas de laje só para o 3D (ex.: cômodo com um lado livre fechado por viga de borda): S().fill75 = [{page, pts, d75}]
+    for (const f of s.fill75 || []) {
+      if (!pages.has(N(f.page)) || !(f.pts || []).length) continue;
+      const P = f.pts.map(q => window.world74(N(f.page), q)), xs = P.map(q => q.x), ys = P.map(q => q.y);
+      out.push({ P, d: N(f.d75), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
     }
     return out;
   }
