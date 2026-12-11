@@ -1355,7 +1355,7 @@ function genSteel(G){
   // cota digitada ou do pavimento: se há pilares metálicos (aço do IFC) terminando nela, as tesouras vão só neles (paralelas), como na cota automática
   if(!G.onlySteel&&cols.filter(c=>isSteelEl(c)&&Math.abs(c.bb.z1-zs)<40).length>=4)G.onlySteel=true;
   const sup=cols.filter(c=>Math.abs(c.bb.z1-zs)<40&&(!G.onlySteel||isSteelEl(c)));
-  if(sup.length<4){out.warns.push(`Encontrei só ${sup.length} pilares terminando na cota ${m2(zs)} m. Confira a cota de apoio.`);return out;}
+  if(sup.length<(G.tOn?4:2)){out.warns.push(`Encontrei só ${sup.length} pilares terminando na cota ${m2(zs)} m. Confira a cota de apoio.`);return out;}
   const xs=sup.map(c=>ctr(c)[0]),ys=sup.map(c=>ctr(c)[1]);
   const spanX=(Math.max(...xs)-Math.min(...xs))<=(Math.max(...ys)-Math.min(...ys));
   const U=p=>spanX?p[0]:p[1],Vv=p=>spanX?p[1]:p[0],P3=(u,v,z)=>spanX?[u,v,z]:[v,u,z];
@@ -1843,6 +1843,8 @@ function renderSteel(){
 }
 function renderSteelTables(){
   const box=$('#acoOut'),none=!STEEL||(!STEEL.mem.length&&!STEEL.warns.length);$('#acoNone').hidden=!none;if(none){box.hidden=true;return;}box.hidden=false;
+  // V0.2.1 — cobertura não gerada (ex.: menos pilares que o necessário): só os avisos
+  if(!STEEL.groups){box.innerHTML=[...STEEL.warns.map(w=>`<div class="msg al">${esc(w)}</div>`),...STEEL.notes.map(w=>`<div class="msg ok">${esc(w)}</div>`)].join('');return;}
   const chip=u=>u<=1?`<span class="chip ok">${nf0.format(u*100)}%</span>`:`<span class="chip al">${nf0.format(u*100)}%</span>`;
   const msgs=[...STEEL.warns.map(w=>`<div class="msg al">${esc(w)}</div>`),...STEEL.notes.map(w=>`<div class="msg ok">${esc(w)}</div>`)].join('');
   const rows=STEEL.groups.map(g=>`<tr><td class="mk">${g.mark}</td><td>${TDESC[g.type]}</td><td>${esc(g.prof.label)}</td><td class="n">${g.qty}</td><td class="n">${m2(g.len)}</td><td class="n">${nf0.format(g.kg)}</td></tr>`).join('');
