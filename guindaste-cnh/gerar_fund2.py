@@ -146,16 +146,16 @@ T((bx, 236), 'COBRIMENTO 5 cm · COSTELAS POR FORA DOS ESTRIBOS VERTICAIS · LAS
 T((bx, 231), 'AFASTAR AS BARRAS DE N3 O NECESSÁRIO PARA PASSAR OS CHUMBADORES M30 (GABARITO DO FABRICANTE)', 2.0)
 
 # ================= ESFORÇOS / VERIFICAÇÕES (faixa inferior esquerda) =================
-panel(650, 238, 830, 165, 'CARGAS NA BASE E VERIFICAÇÕES')
+panel(25, 222, 485, 160, 'CARGAS NA BASE E VERIFICAÇÕES')
 lines = [
  ('Guindaste Omega Cranes OS 2026-5931 · 1 t · alcance 5,0 m · altura 5,0 m · giro 270° · 1412 kg', False),
- ('Serviço (impacto ψ = 1,15): N = 2,6 tf · M = 7,3 tf·m (qualquer direção) · H = 0,07 tf · Mt = 0,2 tf·m', True),
+ ('Serviço (ψ = 1,15): N = 2,6 tf · M = 7,3 tf·m (qualquer direção) · H = 0,07 tf', True),
  ('Cálculo (γf = 1,4): Md = 10,2 tf·m · prova de carga 1,25 t: M = 7,7 tf·m', False),
  ('Solo adotado (sem sondagem): σadm = 2,0 kgf/cm² · φ = 28° · γ = 1,8 tf/m³', False),
  ('Tombamento (empuxo passivo): Mu = 22,3 tf·m → FS = 3,0 ≥ 2,0', False),
  ('Fundo: σ = 1,91 ≤ 2,0 kgf/cm² · Fuste 10Ø12,5: MRd = 18,3 ≥ Md = 10,2 tf·m', False),
  ('Chumbador mais tracionado: ≈ 3,5 tf em serviço (fabricante: 2,85 tf)', False)]
-for i, (s, b) in enumerate(lines): T((653, 225 - i * 8), s, 1.75, bold=b)
+for i, (s, b) in enumerate(lines): T((29 + (i // 4) * 228, 207 - (i % 4) * 11), s, 2.15, bold=b)
 
 # ================= COLUNA DE QUADROS (x 491–641) =================
 ax0, ax1 = 491, 641
@@ -225,19 +225,49 @@ for i, d in enumerate((6.3, 8, 10, 12.5)):
     for j, v in enumerate(vals): T((bx0 + (dw[j] + dw[j + 1]) / 2, dt - 7 * (i + 1)), v, 2.0, al='C', mid=True, bold=(j == 0))
 T((bx0 + 3, 106), 'VALORES EM cm. PINOS: DIÂMETRO INTERNO DE DOBRAMENTO (NBR 6118, 9.3.2).', 1.9)
 T((bx0 + 3, 100), 'GANCHO 90°: PONTA RETA 8Ø · ESTRIBO: MÁX(5Ø; 5 cm) · TRANSPASSE 65Ø — VERIFICAR.', 1.9)
-panel(bx0, 441, bx1, 243, 'CORTE GERAL — BLOCO B1 + TUBULÃO T1 (ESC. 1:40)')
-k3 = .25; G = lambda x, z: (740 + x * k3, 410 + z * k3)
-PL([G(-60, 0), G(60, 0), G(60, -120), G(40, -120), G(40, -320), G(-40, -320), G(-40, -120), G(-60, -120)], 'FORMA', .5, True)
-FILL([G(-60, 0), G(60, 0), G(60, -120), G(40, -120), G(40, -320), G(-40, -320), G(-40, -120), G(-60, -120)], 'HACHURA', .9)
+panel(bx0, 441, bx1, 165, 'CONJUNTO — GUINDASTE + FUNDAÇÃO (ESC. 1:50)')
+T((bx0 + 3, 429), 'Guindaste em tracejado, conforme layout Omega Cranes OS 2026-5931 · medidas do equipamento em mm', 1.8)
+k3 = 10 / 50; G = lambda x, z: (682 + x * k3, 262 + z * k3)   # x, z em cm; z = 0 no piso
+def gl(pts, w=.3): PL([G(*p) for p in pts], 'PERSP', w, False, True)
+# fundação (cheia)
+fp = [(-60, 0), (60, 0), (60, -120), (40, -120), (40, -320), (-40, -320), (-40, -120), (-60, -120)]
+FILL([G(*p) for p in fp], 'HACHURA', .88); PL([G(*p) for p in fp], 'FORMA', .45, True)
 for sx in (-1, 1):
-    L(G(sx * 60, 0), G(sx * 130, 0), 'FORMA', .3)
-    for i in range(7): x0 = sx * (65 + i * 9); L(G(x0, 0), G(x0 + sx * 6, -6), 'HACHURA', .13)
-PL([G(-20, 7), G(-20, 60), G(20, 60), G(20, 7)], 'PERSP', .35); rect(*G(-50, 0), *G(50, 7), 'PERSP', .3)
-T(G(25, 40), 'COLUNA DO GUINDASTE', 1.9)
-T(G(-128, 3), '±0,00 PISO', 1.9); T(G(64, -124), '−1,20', 1.9); T(G(44, -326), '−3,20', 1.9)
-dimV(G(0, -120)[1], G(0, 0)[1], G(-75, 0)[0], '120', G(-60, 0)[0]); dimV(G(0, -320)[1], G(0, -120)[1], G(-75, 0)[0], '200', G(-40, 0)[0])
-dimH(G(-60, 0)[0], G(60, 0)[0], G(0, 75)[1], '120'); dimH(G(-40, 0)[0], G(40, 0)[0], G(0, -335)[1], 'Ø80', G(0, -320)[1])
-T((740, G(0, -362)[1]), 'B1 120×120×120 + T1 Ø80 · PROF. TOTAL 3,20 m', 2.2, al='C', bold=True)
+    L(G(sx * 60, 0), G(sx * (150 if sx < 0 else 690), 0), 'FORMA', .3)
+    for i in range(6): x0 = sx * (68 + i * 18); L(G(x0, 0), G(x0 + sx * 10, -10), 'HACHURA', .13)
+T(G(-150, 4), '±0,00 PISO', 1.8); T(G(64, -125), '−1,20', 1.8); T(G(44, -330), '−3,20', 1.8)
+T(G(-40, -345), 'B1 120×120×120 + T1 Ø80 · PROF. 3,20 m', 1.9, bold=True)
+# guindaste (tracejado)
+gl([(-50, 0), (50, 0), (50, 3), (-50, 3), (-50, 0)])                          # placa base
+for x in (-35, 35): gl([(x, 3), (-20 if x < 0 else 20, 30)], .2)               # nervuras
+gl([(-20, 3), (-20, 380), (20, 380), (20, 3)])                                 # coluna
+gl([(-26, 380), (-26, 470), (26, 470), (26, 380), (-26, 380)])                 # cabeçote / giro
+gl([(-12, 470), (-12, 500), (12, 500), (12, 470)])                             # topo
+gl([(26, 460), (500, 460), (500, 490), (26, 490)], .35)                        # lança
+gl([(40, 460), (40, 405), (26, 405)], .2)                                     # suporte da lança
+for x in (110, 220, 330, 440): gl([(x, 460), (x, 490)], .15)
+# talha na ponta + carga
+gl([(470, 460), (470, 452), (494, 452), (494, 460)], .3)                       # trole
+gl([(474, 452), (474, 425), (490, 425), (490, 452), (474, 452)], .3)          # talha
+gl([(482, 425), (482, 255)], .2)                                               # cabo
+gl([(478, 255), (482, 248), (486, 255)], .25)                                  # gancho
+gl([(452, 248), (512, 248), (512, 190), (452, 190), (452, 248)], .35)          # carga
+T(G(482, 219), '1 t', 2.6, 'PERSP', 'C', mid=True, bold=True)
+# setas de carga e momento
+L(G(530, 248), G(530, 190), 'COTAS', .35); L(G(530, 190), (G(530, 190)[0] - .9, G(530, 190)[1] + 1.8), 'COTAS', .35); L(G(530, 190), (G(530, 190)[0] + .9, G(530, 190)[1] + 1.8), 'COTAS', .35)
+T((G(536, 230)[0], G(536, 230)[1]), 'Q = 1.000 kg', 2.0, 'COTAS', bold=True); T((G(536, 205)[0], G(536, 205)[1]), '+ talha', 1.8, 'COTAS')
+c = G(0, 25); ar = [(c[0] + 9 * math.cos(math.radians(t)), c[1] + 4 * math.sin(math.radians(t))) for t in range(160, 19, -10)]
+PL(ar, 'COTAS', .35); e = ar[-1]; L(e, (e[0] - 2.2, e[1] + .4), 'COTAS', .35); L(e, (e[0] - .8, e[1] + 1.9), 'COTAS', .35)
+T((c[0], c[1] + 6), 'M', 2.2, 'COTAS', 'C', bold=True)
+T((G(60, 60)[0], G(60, 60)[1]), 'NA BASE (serviço):', 1.9, bold=True)
+T((G(60, 40)[0], G(60, 40)[1]), 'N = 2,6 tf · M = 7,3 tf·m', 1.9); T((G(60, 22)[0], G(60, 22)[1]), 'H = 0,07 tf · Mt = 0,2 tf·m', 1.9)
+# cotas do equipamento (mm)
+dimH(G(0, 0)[0], G(500, 0)[0], G(0, 560)[1], 'ALCANCE 5000', G(0, 500)[1], 1.9)
+dimH(G(83.6, 0)[0], G(500, 0)[0], G(0, 525)[1], 'PERCURSO ÚTIL 4164', G(0, 490)[1], 1.8)
+dimV(G(0, 0)[1], G(0, 500)[1], G(-95, 0)[0], 'ALTURA TOTAL 5000', G(-50, 0)[0], 1.9)
+dimV(G(0, 0)[1], G(0, 460)[1], G(-70, 0)[0], '4598', G(-26, 0)[0], 1.8)
+L(G(0, -335), G(0, 515), 'EIXO', .18, True)
+T(G(-30, 590), 'GIRO 270° · 1 RPM', 1.8, 'PERSP')
 
 # ================= CARIMBO (padrão Engenhar Muros) =================
 c0, c1, ct = 650, 830, 83
