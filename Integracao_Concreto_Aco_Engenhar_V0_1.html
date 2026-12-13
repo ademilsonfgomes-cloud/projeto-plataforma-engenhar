@@ -2062,8 +2062,8 @@ function drawMarquise(S){
   d.notes(-dc,ybot-ts*4,[
     C.tre?`Banzos ${C.MB.label}; montantes e diagonais ${C.MA.label}. Cotas de altura entre eixos dos banzos.${C.mod==='arco'&&C.R?` Banzo superior em arco de raio ${m2(C.R)} m: em trechos retos entre os nós (poligonal) ou calandrado.`:''}${C.mod==='paralela'?' Banzos paralelos: altura constante, treliça inclinada.':''}${C.mod==='nivelada'?` Treliça nivelada; caimento de ${nf0.format(C.im*100)}% dado por calços sob as terças (laranja).`:''}${C.mod==='atir'?` Tirante ø16 da ponta até ${m2(C.hA)} m acima, ancorado no pilar.`:''}${C.mod==='mf'?' Escora inclinada (banzo inferior) do pilar até 65% do balanço.':''}`:`Console ${C.Co.label}.`,
     `Apoios: ${C.cols.join(', ')}. Ligação no concreto com barras roscadas passantes ø16 e contraplaca na face oposta (ou chumbador químico, conforme folha de ligações).`,
-    C.tre?(C.mod==='testeira'?'Terças e viga de borda apoiadas no perfil inclinado (MTP1) soldado por dentro da treliça, abaixo do topo da testeira.':'Terças e viga de borda apoiadas nos nós do banzo superior.'):'Terças e viga de borda apoiadas sobre a mesa superior do console.'],
-    `MARQUISE · ${C.tre?({arco:'TRELIÇA EM ARCO',paralela:'TRELIÇA DE ALTURA CONSTANTE',nivelada:'TRELIÇA NIVELADA COM CALÇOS',testeira:'TESTEIRA (TERÇAS POR DENTRO)',warren:'TRELIÇA CÔNICA WARREN',vier:'VIERENDEEL',atir:'ATIRANTADA',mf:'COM MÃO-FRANCESA'}[C.mod]||'TRELIÇA CÔNICA'):'CONSOLE'} · ${C.LT?`TRELIÇA LATERAL (${C.LT.side}) · 1 UNIDADE`:`${C.cols.length} UNIDADES`}`,sub());
+    C.tre?(C.mod==='testeira'&&C.BAL?'Terças apoiadas por cima das treliças sobre calços (MCA); avanços na folha AVANÇOS E TESTEIRA LEVE.':C.mod==='testeira'?'Terças e viga de borda apoiadas no perfil inclinado (MTP1) soldado por dentro da treliça, abaixo do topo da testeira.':'Terças e viga de borda apoiadas nos nós do banzo superior.'):'Terças e viga de borda apoiadas sobre a mesa superior do console.'],
+    `MARQUISE · ${C.tre?({arco:'TRELIÇA EM ARCO',paralela:'TRELIÇA DE ALTURA CONSTANTE',nivelada:'TRELIÇA NIVELADA COM CALÇOS',testeira:C.BAL?'TESTEIRA COM AVANÇOS (TERÇAS POR CIMA)':'TESTEIRA (TERÇAS POR DENTRO)',warren:'TRELIÇA CÔNICA WARREN',vier:'VIERENDEEL',atir:'ATIRANTADA',mf:'COM MÃO-FRANCESA'}[C.mod]||'TRELIÇA CÔNICA'):'CONSOLE'} · ${C.LT?`TRELIÇA LATERAL (${C.LT.side}) · 1 UNIDADE`:`${C.cols.length} UNIDADES`}`,sub());
   return d;}
 function Vv2(){return 0;}
 // V0.5 — testeira em L: elevação da treliça de frente e do perfil chumbado na parede
@@ -2093,6 +2093,41 @@ function drawTesteiraL(S){const C=S.canopy;if(!C||!C.LT)return null;const L=C.LT
     `Perfil na parede do ${L.wall}: chumbador químico ou parabolt 3/8" a cada 50 cm, em bloco grauteado; recebe as terças com ${nf0.format(C.im*100)}% de caimento.`,
     'Face externa das treliças forma a testeira: fechamento em placa cimentícia ou glasroc.'],
     `TESTEIRA DA FRENTE (${L.name}) E PERFIL NA PAREDE (${L.wall})`,sub());
+  return d;}
+
+// V0.6 — avanços: planta da marquise com consoles, terças em balanço e testeira leve; corte pela frente
+function drawAvancos(S){const C=S.canopy;if(!C||!C.BAL||!C.LT||!C.LT.X0)return null;const B=C.BAL,M=MODELS.est;
+  const ms=S.mem.filter(m=>m.mq!=null||/^(TM|VB|MPA)$/.test(m.type));if(!ms.length)return null;
+  const P=ms.flatMap(m=>[m.a,m.b]),x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),y1=Math.max(...P.map(p=>p[1]));
+  const d=Dwg.at(escN(Math.max(x1-x0,y1-y0)/180)),ts=d.ts,pil=n=>M&&M.els.find(e=>e.cat==='Pilar'&&e.name.split(' (')[0]===n);
+  if(M)M.els.filter(e=>e.cat==='Pilar'&&e.bb.x1>x0-800&&e.bb.x0<x1+800&&e.bb.y1>y0-800&&e.bb.y0<y1+800).forEach(e=>{d.hatch(e.bb.x0,e.bb.y0,e.bb.x1-e.bb.x0,e.bb.y1-e.bb.y0);d.T((e.bb.x0+e.bb.x1)/2,e.bb.y1+ts*.5,e.name.split(' (')[0],'TEXTO',{an:'middle',h:ts*.7});});
+  const lab={};ms.forEach(m=>{if(m.type==='MCA'||m.type==='MMO'||m.type==='MDG'||m.type==='MFM'&&Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1])<20){if(m.type==='MFM')d.R(m.a[0]-m.prof.w/2,m.a[1]-m.prof.w/2,m.prof.w,m.prof.w,'ACO');return;}
+    if(m.type==='MFT'&&m.a[2]<B.zFt-200)return;
+    d.L(m.a[0],m.a[1],m.b[0],m.b[1],/TM|VB/.test(m.type)?'TERCA':'ACO');
+    if(!lab[m.type]){lab[m.type]=1;d.T((m.a[0]+m.b[0])/2+ts*.2,(m.a[1]+m.b[1])/2+ts*.2,m.mark,'TEXTO',{h:ts*.6});}});
+  const p2=pil(C.LT.name),p3=pil(C.LT.side);
+  if(p2){d.D(p2.bb.x1,y0-ts*3,x1,y0-ts*3,-ts*1.2);d.T((p2.bb.x1+x1)/2,y0-ts*5.4,`avanço na frente`,'ANOT',{an:'middle',h:ts*.6});
+    d.D(x1+ts*3,p2.bb.y1,x1+ts*3,y1,ts*1.2);d.T(x1+ts*5.2,(p2.bb.y1+y1)/2,'avanço na frente da porta','ANOT',{h:ts*.6});}
+  if(p3){d.D(x0-ts*3,y0,x0-ts*3,p3.bb.y0,-ts*1.2);d.T(x0-ts*5.2,(y0+p3.bb.y0)/2,'avanço na lateral','ANOT',{an:'end',h:ts*.6});}
+  d.D(x0,y1+ts*3,x1,y1+ts*3,ts*1.2);d.D(x1+ts*8,y0,x1+ts*8,y1,ts*1.2);
+  d.T((x0+x1)/2,y1+ts*6,'PLANTA DA MARQUISE COM OS AVANÇOS (terças por cima das treliças)','TEXTO',{an:'middle',h:ts*.8});
+  // corte pela frente: treliça da frente, console, terças e testeira leve
+  const cb=S.mem.find(m=>m.type==='MCB');let yN=y0-ts*10;
+  if(cb){const ox=x0,oy=y0-ts*16,oF=Math.min(cb.a[0],cb.b[0]),X=p=>ox+(p[0]-oF)*1.0,Zr=z=>oy+(z-C.zm);
+    const zt=C.zTop(0),zb=C.zBot(0),h=C.MB.h,w=C.MB.w;d.R(X([oF])-w/2,Zr(zt)-h/2,w,h,'ACO');d.R(X([oF])-w/2,Zr(zb)-h/2,w,h,'ACO');d.L(X([oF]),Zr(zb),X([oF]),Zr(zt),'ACO');
+    d.T(X([oF])-ts*.6,Zr(zb)-ts*1.2,`treliça da frente (${C.LT.name})`,'ANOT',{an:'end',h:ts*.55});
+    const H=cb.prof.h/2;d.L(X(cb.a),Zr(cb.a[2])+H,X(cb.b),Zr(cb.b[2])+H,'ACO');d.L(X(cb.a),Zr(cb.a[2])-H,X(cb.b),Zr(cb.b[2])-H,'ACO');d.T((X(cb.a)+X(cb.b))/2,Zr(cb.a[2])-H-ts*1.1,`${cb.mark} console ${cb.prof.label}`,'TEXTO',{an:'middle',h:ts*.55});
+    const yv=cb.a[1];S.mem.filter(m=>/^(TM|VB)$/.test(m.type)&&m.a[0]>oF-5&&Math.min(m.a[1],m.b[1])<yv&&Math.max(m.a[1],m.b[1])>yv).forEach(m=>secBox(d,X(m.a),Zr(m.a[2]),C.Tm.w,C.Tm.h,'ACO'));
+    const fm=S.mem.filter(m=>m.type==='MFM'&&Math.abs(m.a[0]-Math.max(cb.a[0],cb.b[0]))<C.MA.w*2);const xf=Math.max(cb.a[0],cb.b[0])+C.MA.w/2;
+    d.R(X([xf])-C.MA.w/2,Zr(B.zFb),C.MA.w,B.zFt-B.zFb,'ACO');d.R(X([xf])+C.MA.w/2,Zr(B.zFb),12,B.zFt-B.zFb,'CHAPA');
+    d.T(X([xf])+ts*.8,Zr(B.zFt)-ts*.8,`testeira leve ${m2(B.zFt-B.zFb)} m (MFM/MFT ${C.MA.label})`,'TEXTO',{h:ts*.55});d.T(X([xf])+ts*.8,Zr(B.zFt)-ts*1.9,'placa cimentícia ou glasroc','ANOT',{h:ts*.5});
+    d.D(X([xf])+ts*3.5,Zr(B.zFb),X([xf])+ts*3.5,Zr(B.zFt),ts*1.2);d.D(X([oF]),Zr(zb)-ts*3,X([xf]),Zr(zb)-ts*3,-ts*1.2);
+    d.T(X([oF]),Zr(B.zFt)+ts*1.5,`CORTE PELO AVANÇO DA FRENTE · topo da testeira z = ${m2(B.zFt)} m · caimento ${nf0.format(C.im*100)}%`,'TEXTO',{h:ts*.7});yN=Zr(zb)-ts*7;}
+  d.notes(x0,yN,[`Terças ${C.Tm.label} apoiadas por cima das treliças sobre calços (MCA) com ${nf0.format(C.im*100)}% de caimento; na lateral passam por cima da treliça do ${C.LT.side} em balanço.`,
+    `Consoles (MCB) ${C.MB.label} soldados nos nós da treliça da frente (banzo superior e montante); ligar o banzo inferior da treliça da frente às terças com mãos-francesas a cada console (torção).`,
+    `Na frente da porta as terças avançam em balanço além do ${C.LT.name}.`,
+    `Testeira leve no contorno: montantes (MFM) a cada 1 m no máximo e travessas (MFT) em cima e embaixo, ${C.MA.label}; fechamento em placa cimentícia ou glasroc; as treliças ficam escondidas por dentro.`],
+    'AVANÇOS DA MARQUISE E TESTEIRA LEVE',sub());
   return d;}
 
 function drawPlanta(S){
@@ -3487,7 +3522,7 @@ function drawCortes(S){
     'CORTES DAS PEÇAS DA TESOURA',sub());
   return d;}
 
-const SHEETS=[{id:'pranchas',label:'Pranchas (plotagem)',fn:drawPranchas},{id:'tesoura',label:'Tesoura',fn:drawTesoura},{id:'cortes',label:'Cortes da tesoura',fn:drawCortes},{id:'marquise',label:'Marquise',fn:drawMarquise},{id:'testeiraL',label:'Testeira da frente',fn:drawTesteiraL},{id:'planta',label:'Planta da cobertura',fn:drawPlanta},{id:'ligacoes',label:'Ligações aço-concreto',fn:drawLigacoes},{id:'locacao',label:'Locação',fn:drawLocacao},{id:'fundacoes',label:'Fundações',fn:drawFund},{id:'baldrame',label:'Vigas baldrame',fn:drawBaldrame},{id:'pilares',label:'Pilares',fn:drawPilares},{id:'ligmet',label:'Ligações do galpão',fn:drawLigMet},{id:'vistas',label:'Vistas e contraventamento',fn:drawVistas},{id:'nos',label:'Nós das treliças',fn:drawNos},{id:'tercas',label:'Ligações das terças',fn:drawTercas},{id:'platib',label:'Platibanda metálica',fn:drawPlat},{id:'iso',label:'Isométrico da cobertura',fn:drawIso},{id:'ewloc',label:'Pilares metálicos W (locação e bases)',fn:drawEwLoc},{id:'ewpl',label:'Plantas de vigamento W',fn:drawEwPlanta},{id:'ewlig',label:'Ligações W, bases e emendas',fn:drawEwLig},{id:'ewtab',label:'Quadro de perfis W',fn:drawEwTab},{id:'romaneio',label:'Romaneio'}];
+const SHEETS=[{id:'pranchas',label:'Pranchas (plotagem)',fn:drawPranchas},{id:'tesoura',label:'Tesoura',fn:drawTesoura},{id:'cortes',label:'Cortes da tesoura',fn:drawCortes},{id:'marquise',label:'Marquise',fn:drawMarquise},{id:'testeiraL',label:'Testeira da frente',fn:drawTesteiraL},{id:'avancos',label:'Avanços e testeira leve',fn:drawAvancos},{id:'planta',label:'Planta da cobertura',fn:drawPlanta},{id:'ligacoes',label:'Ligações aço-concreto',fn:drawLigacoes},{id:'locacao',label:'Locação',fn:drawLocacao},{id:'fundacoes',label:'Fundações',fn:drawFund},{id:'baldrame',label:'Vigas baldrame',fn:drawBaldrame},{id:'pilares',label:'Pilares',fn:drawPilares},{id:'ligmet',label:'Ligações do galpão',fn:drawLigMet},{id:'vistas',label:'Vistas e contraventamento',fn:drawVistas},{id:'nos',label:'Nós das treliças',fn:drawNos},{id:'tercas',label:'Ligações das terças',fn:drawTercas},{id:'platib',label:'Platibanda metálica',fn:drawPlat},{id:'iso',label:'Isométrico da cobertura',fn:drawIso},{id:'ewloc',label:'Pilares metálicos W (locação e bases)',fn:drawEwLoc},{id:'ewpl',label:'Plantas de vigamento W',fn:drawEwPlanta},{id:'ewlig',label:'Ligações W, bases e emendas',fn:drawEwLig},{id:'ewtab',label:'Quadro de perfis W',fn:drawEwTab},{id:'romaneio',label:'Romaneio'}];
 let SHEET='tesoura',DVB=null,DFIT=null;
 const PENAS=[['MOLDURA',7,'0,50'],['CARIMBO',7,'0,25'],['ACO',5,'0,50'],['CHAPA',30,'0,40'],['TERCA',3,'0,35'],['CONCRETO',252,'0,35'],['ARMADURA',1,'0,40'],['TEXTO',7,'0,25'],['COTA',2,'0,18'],['ANOT',251,'0,18'],['EIXO',8,'0,13'],['HACH',9,'0,09']];
 const LYR=Object.fromEntries(PENAS.map(([l,c])=>[l,c]));
@@ -3564,7 +3599,7 @@ const ENG_PLOT=(()=>{
 /* ENG_PLOT:fim */
 
 // ================= Plotagem: pranchas no padrão Engenhar =================
-const PLOT_GROUPS=[['locacao','LOCAÇÃO'],['fundacoes','FUNDAÇÕES'],['baldrame','VIGAS BALDRAME'],['pilares','PILARES'],['ewloc','PILARES METÁLICOS W'],['ewpl','PLANTAS DE VIGAMENTO'],['ewlig','LIGAÇÕES W E BASES'],['ewtab','QUADRO DE PERFIS W'],['ligacoes','BASES E LIGAÇÕES'],['ligmet','LIGAÇÕES DO GALPÃO'],['tesoura','TESOURA'],['cortes','CORTES DA TESOURA'],['nos','NÓS DAS TRELIÇAS'],['planta','PLANTA DA COBERTURA'],['iso','ISOMÉTRICO'],['platib','PLATIBANDA METÁLICA'],['tercas','LIGAÇÕES DAS TERÇAS'],['vistas','VISTAS E CONTRAVENTAMENTO'],['marquise','MARQUISE'],['testeiraL','TESTEIRA DA FRENTE']];
+const PLOT_GROUPS=[['locacao','LOCAÇÃO'],['fundacoes','FUNDAÇÕES'],['baldrame','VIGAS BALDRAME'],['pilares','PILARES'],['ewloc','PILARES METÁLICOS W'],['ewpl','PLANTAS DE VIGAMENTO'],['ewlig','LIGAÇÕES W E BASES'],['ewtab','QUADRO DE PERFIS W'],['ligacoes','BASES E LIGAÇÕES'],['ligmet','LIGAÇÕES DO GALPÃO'],['tesoura','TESOURA'],['cortes','CORTES DA TESOURA'],['nos','NÓS DAS TRELIÇAS'],['planta','PLANTA DA COBERTURA'],['iso','ISOMÉTRICO'],['platib','PLATIBANDA METÁLICA'],['tercas','LIGAÇÕES DAS TERÇAS'],['vistas','VISTAS E CONTRAVENTAMENTO'],['marquise','MARQUISE'],['testeiraL','TESTEIRA DA FRENTE'],['avancos','AVANÇOS E TESTEIRA LEVE']];
 const PLOT_NOTES=['Aço dos perfis formados a frio ZAR 250 ou CF-26 (NBR 6355); chapas e barras ASTM A36; perfis laminados conforme indicado.',
   'Estrutura conforme NBR 8800 e NBR 14762; cargas conforme NBR 6120 e NBR 6123.',
   'Soldas com eletrodo E70XX, executadas por soldador qualificado; filetes conforme os detalhes.',
