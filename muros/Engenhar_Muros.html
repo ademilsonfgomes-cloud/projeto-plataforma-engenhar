@@ -594,7 +594,7 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
    if(Math.abs(lsy)>=Math.abs(lsx))ptext(lx,ly+(lsy>0?mm(3.6):-mm(1.2)),callText,'#70e7ac',2.5,{'text-anchor':'middle'});
    else ptext(lx+(lsx>0?mm(1):-mm(1)),ly+mm(1.25),callText,'#70e7ac',2.5,{'text-anchor':lsx>0?'start':'end'});}
    // Eixo do pilar até o círculo de identificação, no lado das cotas.
-   const axSign=-(soilSign||1);let bub=hw+mm(33),bx=nx*axSign,by=ny*axSign;
+   const axSign=(onlyP&&elevationSettings.bubbleOut?1:-1)*(soilSign||1);let bub=hw+mm(onlyP&&elevationSettings.bubbleOut?13:33),bx=nx*axSign,by=ny*axSign;
    // Pilar de canto: círculo na bissetriz externa do encontro, fora das duas vigas e das cotas.
    const nxt=pts[idx+2];if(j===n-1&&nxt){const l2=Math.hypot(nxt.x-b.x,nxt.y-b.y)||1,u2x=(nxt.x-b.x)/l2,u2y=(nxt.y-b.y)/l2,vx=ux-u2x,vy=uy-u2y,lv=Math.hypot(vx,vy);if(lv>.2){bx=vx/lv;by=vy/lv;bub=Math.max(hw,colB/2)+mm(20)}}
    {let k=0;while(k<6&&planBubbles.some(q=>Math.hypot(q.x-(pcx+bx*bub),q.y-(pcy+by*bub))<mm(10))){bub+=mm(11);k++}planBubbles.push({x:pcx+bx*bub,y:pcy+by*bub})}
@@ -631,7 +631,7 @@ for(let item of extra){let grp=el('g',{},g);let d=item.points.map((p,i)=>(i?'L':
   if(elevationEnabled){
    let mx=(a.x+b.x)/2+nx*dimSide*(hw+mm(48)),my=(a.y+b.y)/2+ny*dimSide*(hw+mm(48));const r=mm(5.5);
    // Marcas de arrimos opostos (muro em U) não podem coincidir: desliza ao longo do arrimo.
-   {const L0=Math.hypot(b.x-a.x,b.y-a.y)||1,ux0=(b.x-a.x)/L0,uy0=(b.y-a.y)/L0;let k=0;while(k<12&&elevMarks.some(q=>Math.hypot(q.x-mx,q.y-my)<r*3.2)){const st=(k%2?-1:1)*Math.ceil((k+1)/2)*r*3.4;mx+=ux0*st;my+=uy0*st;k++}elevMarks.push({x:mx,y:my})}
+   {const L0=Math.hypot(b.x-a.x,b.y-a.y)||1,ux0=(b.x-a.x)/L0,uy0=(b.y-a.y)/L0;let k=0;while(k<12&&(elevMarks.some(q=>Math.hypot(q.x-mx,q.y-my)<r*3.2)||planBubbles.some(q=>Math.hypot(q.x-mx,q.y-my)<r*3.6))){const st=(k%2?-1:1)*Math.ceil((k+1)/2)*r*3.4;mx+=ux0*st;my+=uy0*st;k++}elevMarks.push({x:mx,y:my})}
    const sheetNo=lastSheetRefs.get('EL'+(idx+1));
    circle(mx,my,r,'#f5c845','none',.9,wg,{'data-layer':'eixos'});
    line(mx-r,my,mx+r,my,'#f5c845',.7,wg,{'data-layer':'eixos'});
@@ -1110,16 +1110,21 @@ function drawWallElevations(parent){
   ntT(Y(frontV==null?spanBase[n-2]+bh:frontV)+4.6*U,`${concL?'NT PISO DO SUBSOLO (LADO DA OBRA)':'NT FACE EXTERNA'} ${frontV==null?(P.flatBase?levelFmt(bh):'NO TOPO DA VB'):levelFmt(frontV)}`,earth,8);
   // Dreno no tardoz (linha oculta) logo acima da VB de cada vão.
   for(let k=0;k<n-1;k++){const yD=Y(spanBase[k]+bh+6);ln(X(xs[k])+4,yD,X(xs[k+1])-4,yD,'#74d8a4',.9,{'stroke-dasharray':'2 3'})}
-  let ny=lowest+9*U;
+  // V308 — legenda abaixo da elevação; se o corte à direita invade a faixa da legenda (elevação curta), a legenda desce para baixo do corte.
+  let ny=lowest+9*U;const drawLegend=()=>{
   t(x,ny,`– – –  DRENO NO TARDOZ (LINHA OCULTA)${technicalDiagram?' — VER DETALHE NA FAIXA TÉCNICA':''}`,'#74d8a4',8);ny+=6*U;
   for(const s1 of ntList)t(x,ny,s1,earth,8),ny+=6*U;
   if(conc&&PC.onlyPanel&&S.found)t(x,ny,'– – –  BLOCO E ESTACA HÉLICE CONTÍNUA EM CADA PILAR (APENAS CONTORNO) — VER PROJETO DE FUNDAÇÃO',gold,8),ny+=6*U;
   if(cutBlocks)t(x,ny,`BLOCOS DA ÚLTIMA FIADA CORTADOS NA INCLINAÇÃO DO TOPO (${cutBlocks} UN.) — OU COMPLEMENTO EM CONCRETO`,'#c9d7df',8),ny+=6*U;
   t(x,ny,'COMPRIMENTOS GEOMÉTRICOS PRELIMINARES — CONFERIR ANCORAGENS E EMENDAS',gold,8);
+  };
+  let legendDone=false;
   // V306 — corte A–A, ligação com o pilar, borda livre e notas deste arrimo, logo à direita da elevação.
   let secBot=0;if(PSall){const Wq=PSall.walls.find(w=>w.i===i);if(Wq){const sg=el('g',{'data-wall-section':String(i)},g);const right=(X(L)+30*U)/U+88<=layoutArea('A1','landscape').w-6;// cabe à direita na A1? senão, logo abaixo do fim da elevação
-   secBot=right?drawWallSectionBlock(sg,Wq,PSall,X(L)+30*U,22*U,U,TF):drawWallSectionBlock(sg,Wq,PSall,Math.max(x,X(L)+22*U-88*U),ny+14*U,U,TF);
+   if(right){const k0=g.childNodes.length;drawLegend();const leg=[...g.childNodes].slice(k0);secBot=drawWallSectionBlock(sg,Wq,PSall,X(L)+30*U,22*U,U,TF);{const y0=lowest+9*U,maxC=Math.max(0,...leg.map(n=>String(n.textContent||'').length)),rx=x+maxC*2.3*U;// V308 — estimativa da largura da legenda (o grupo ainda não está no documento)
+   if(rx>X(L)+30*U&&y0-4*U<secBot){const dy=secBot+10*U-y0;for(const n of leg)if(n.hasAttribute('y'))n.setAttribute('y',String(Number(n.getAttribute('y'))+dy));ny+=dy}}}else{drawLegend();secBot=drawWallSectionBlock(sg,Wq,PSall,Math.max(x,X(L)+22*U-88*U),ny+14*U,U,TF)}legendDone=true;
    for(const n of sg.querySelectorAll('[stroke]')){if(n.hasAttribute('data-layer'))continue;const st=n.getAttribute('stroke');if(['#82b1ff','#ff8a80','#f0a65a'].includes(st))n.setAttribute('data-layer','armaduras');else if(st==='#eaa85d'||st==='#74d8a4')n.setAttribute('data-layer','secundarias')}}}
+  if(!legendDone)drawLegend();
   stackY+=Math.max(380,ny+30*U,secBot+20*U);
  }
  if(panelCfg().conc){drawPanelDetails(parent,{x:left-25,y:stackY});drawCornerDetail(parent,{x:left-25,y:stackY+900})}
@@ -1224,8 +1229,9 @@ function drawWallSectionBlock(g,W,PS,x0,y0,U,TF){
  for(const q of labs){q.y=Math.max(q.yy,prev);prev=q.y+hgt(q)}
  const over=prev-(Y(zB0)+4*U);if(over>0)for(const q of labs)q.y-=over;
  for(let k=labs.length-2;k>=0;k--)labs[k].y=Math.min(labs[k].y,labs[k+1].y-hgt(labs[k]));
+ let labBot=0;if(labs.length){const sh=y0+7*U-labs[0].y;if(sh>0)for(const q of labs)q.y+=sh;const L=labs[labs.length-1];labBot=L.y+hgt(L)}// V309 — rótulos não sobem sobre o título do corte (paredes baixas)
  for(const q of labs){const ty=q.y+1.6*U;if(q.px!=null)leader(q.px,q.py,RX-.5*U,ty-.6*U,q.c);T(RX,ty,q.l1,q.c,1.9,{'font-weight':'bold'});if(q.l2)T(RX,ty+3*U,q.l2,q.c,1.7)}
- let y=Y(zB0)+12*U;
+ let y=Math.max(Y(zB0)+12*U,labBot+8*U);
  // ---- ligação parede × pilar (B–B, em planta) ----
  const pc=W.pc,py=Math.max(t,W.py),lw=PC.gPil+12,tot=2*lw+pc;
  T(x0,y,`B–B — LIGAÇÃO COM O PILAR (ARRIMO ${W.num})`,gold,3,{'font-weight':'bold'});T(x0,y+4*U,'ESC. 1:50 · em planta · pilar intermediário',ink,1.8);
