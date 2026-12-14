@@ -264,7 +264,7 @@
      "wallBeamHeight": "40",
      "wallColX": "40",
      "wallColY": "15",
-     "wallHeight": "150",
+     "wallHeight": "140",
      "wallSlope": "0",
      "wallSoil": "right",
      "wallSoilLevel": "",
@@ -274,15 +274,15 @@
     },
     "profile": {
      "top": [
-      190,
-      190
+      180,
+      180
      ],
      "base": [
       0
      ],
      "pts": [],
      "soil": [
-      150
+      140
      ]
     },
     "spans": [
@@ -297,7 +297,7 @@
      "wallBeamHeight": "40",
      "wallColX": "15",
      "wallColY": "40",
-     "wallHeight": "150",
+     "wallHeight": "140",
      "wallSlope": "0",
      "wallSoil": "right",
      "wallSoilLevel": "",
@@ -307,9 +307,9 @@
     },
     "profile": {
      "top": [
-      190,
-      190,
-      190
+      180,
+      180,
+      180
      ],
      "base": [
       0,
@@ -317,8 +317,8 @@
      ],
      "pts": [],
      "soil": [
-      150,
-      150
+      140,
+      140
      ]
     },
     "spans": [
@@ -334,7 +334,7 @@
      "wallBeamHeight": "40",
      "wallColX": "40",
      "wallColY": "15",
-     "wallHeight": "150",
+     "wallHeight": "140",
      "wallSlope": "0",
      "wallSoil": "right",
      "wallSoilLevel": "",
@@ -344,15 +344,15 @@
     },
     "profile": {
      "top": [
-      190,
-      190
+      180,
+      180
      ],
      "base": [
       0
      ],
      "pts": [],
      "soil": [
-      150
+      140
      ]
     },
     "spans": [
@@ -367,7 +367,7 @@
      "wallBeamHeight": "40",
      "wallColX": "15",
      "wallColY": "40",
-     "wallHeight": "150",
+     "wallHeight": "140",
      "wallSlope": "0",
      "wallSoil": "right",
      "wallSoilLevel": "",
@@ -377,9 +377,9 @@
     },
     "profile": {
      "top": [
-      190,
-      190,
-      190
+      180,
+      180,
+      180
      ],
      "base": [
       0,
@@ -387,8 +387,8 @@
      ],
      "pts": [],
      "soil": [
-      150,
-      150
+      140,
+      140
      ]
     },
     "spans": [

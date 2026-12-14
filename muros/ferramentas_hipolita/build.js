@@ -12,10 +12,10 @@ const segs=[
  seg(7,3,[268.8,255.2],250,20,30),
  seg(8,4,[264.5,334.3,267.9],250,20,30),
  seg(13,2,[Math.hypot(E.NW.x-R.NW.x,E.NW.y-R.NW.y)],250,20,20,true),
- seg(9,2,[189.7],150,40,15),
- seg(10,3,[188.0,189.0],150,15,40),
- seg(11,2,[189.7],150,40,15),
- seg(12,3,[189.0,188.0],150,15,40),
+ seg(9,2,[189.7],140,40,15),
+ seg(10,3,[188.0,189.0],140,15,40),
+ seg(11,2,[189.7],140,40,15),
+ seg(12,3,[189.0,188.0],140,15,40),
 ];
 // conferência: comprimento dos pontos x soma dos vãos
 segs.forEach((s,i)=>{const a=pts[i],b=pts[i+1],L=Math.hypot(b.x-a.x,b.y-a.y),S=s.spans.reduce((p,q)=>p+q,0);if(Math.abs(L-S)>1)console.error('seg',i,'L',L.toFixed(1),'spans',S.toFixed(1))});
