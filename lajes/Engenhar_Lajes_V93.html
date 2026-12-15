@@ -1914,7 +1914,7 @@ window.__drawLaje=id=>drawLaje(id);window.__sheet=id=>SHEETS.find(s=>s.id===id).
   for(let i=0;i<NC;i++){const Xi=X0+i*(tw+10)*e,n0=d.e.length,sfx=NC>1?` (${i+1}/${NC})`:'';
     ENG_PLOT.table(scaledDr(d,Xi,Y0,e),0,0,tw,nmT+sfx,[['AÇO',.13],['N',.1,'end'],['ø (mm)',.16,'end'],['QUANT',.17,'end'],['C.UNIT (cm)',.22,'end'],['C.TOTAL (cm)',.22,'end']],RW.slice(i*PER,(i+1)*PER),i===NC-1?`PESO TOTAL + 10%: ${nf0.format(kg)} kg`:'continua →');
     const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const bq=q.bbox();ZT.push({name:nmT+sfx,x0:Xi-1,y0:bq.y0,x1:bq.x1,y1:Y0+1});}
-  if(list.some(o=>o.cut||o.altS||o.altL||o.inter)){const n0=d.e.length,lz=ZT[ZT.length-1],Yd=(lz?lz.y0:Y0)-6*e;arrDetail(d,X0,Yd,e,V.view==='pos',list);const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const b=q.bbox();ZT.push({name:'DETALHE TÍPICO · ARRANJO DAS BARRAS',x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1});}
+  if(list.some(o=>o.cut||o.altS||o.altL||o.inter)){const n0=d.e.length,Yd=Math.min(Y0,...ZT.map(z=>z.y0))-6*e;arrDetail(d,X0,Yd,e,V.view==='pos',list);const q=new Dwg(d.ts,0);q.e=d.e.slice(n0);const b=q.bbox();ZT.push({name:'DETALHE TÍPICO · ARRANJO DAS BARRAS',x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1});}
   const bt=d.bbox();
   d.z=[{name:V.title,x0:bd.x0,y0:bd.y0,x1:bd.x1,y1:bd.y1},...ZT];
   return d;}
