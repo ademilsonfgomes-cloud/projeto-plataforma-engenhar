@@ -715,7 +715,7 @@ function tqsSvg(D,view){const s0=SCALE,bw=D.bw*s0,hb=bw/2,cvu=D.cv*s0,K='#111',f
      g+=L(x,a0,x,a1,W,R)+faixa(x0+sg*hb,r.y+r.h*0.12,x0+sg*(hb+e),r.y+r.h*0.12,x,r.y+r.h*0.12);const fr=[0.5,0.38,0.62,0.3,0.7,0.25,0.75,0.2,0.8];TC(fr.map(f=>[sg>0?x+11:x-4,a0+f*(a1-a0),'middle',-90]).concat(fr.map(f=>[sg>0?x-4:x+11,a0+f*(a1-a0),'middle',-90])),tqL(o));}
     else{const y0=ed===2?r.y:r.y+r.h,sg=ed===2?1:-1,y=y0+sg*(hb+e*0.6),a0=r.x+hb+cvu,a1=r.x+r.w-hb-cvu;
      g+=L(a0,y,a1,y,W,R)+faixa(r.x+r.w*0.12,y0+sg*hb,r.x+r.w*0.12,y0+sg*(hb+e),r.x+r.w*0.12,y);const fr=[0.5,0.38,0.62,0.3,0.7,0.25,0.75,0.2,0.8];TC(fr.map(f=>[a0+f*(a1-a0),sg>0?y+11:y-4]).concat(fr.map(f=>[a0+f*(a1-a0),sg>0?y-4:y+11])),tqL(o));}}}}
- g+=lisaTqs(view,T,W,R,K,faixa);g+=telaTqs(view,T,K);
+ g+=(window.faintUnder?faintUnder(view,W,R,K,faixa):'');g+=lisaTqs(view,T,W,R,K,faixa);g+=telaTqs(view,T,K);
  return `<svg viewBox="${minx} ${miny} ${maxx-minx} ${maxy-miny}" style="width:100%;height:100%;font-family:Arial">${g}${TX.join('')}</svg>`;}
 function relacaoHtml(list){list=relGroup(list);const tot={};list.forEach(o=>{tot[o.d]=(tot[o.d]||0)+o.n*o.len});
  return `<table class="rel"><tr><th colspan="6">RELAÇÃO DO AÇO</th></tr><tr><th>AÇO</th><th>N</th><th>DIAM<br>(mm)</th><th>QUANT</th><th>C.UNIT<br>(cm)</th><th>C.TOTAL<br>(cm)</th></tr>
@@ -1121,7 +1121,7 @@ function lisaDesign(L){const {P,M,R}=L,c=C(),cv=N(c.c),cn=N(c.cn||c.c),nv={a:P.a
   // agrupa nervuras vizinhas com a mesma armadura e o mesmo trecho
   const grp=(L,key)=>{const G=[];L.sort((p,q)=>p.dir.localeCompare(q.dir)||p.c-q.c||p.s0-q.s0);for(const o of L){const g=G.find(g=>g.dir===o.dir&&key(g)===key(o)&&Math.abs(g.s0-o.s0)<.35&&Math.abs(g.s1-o.s1)<.35&&o.c-g.c1>1e-6&&o.c-g.c1<=P.a/100*1.6);
       if(g){g.c1=o.c;g.n++;g.s0=Math.min(g.s0,o.s0);g.s1=Math.max(g.s1,o.s1);g.Md=Math.max(g.Md||0,o.Md||0);g.Mn=Math.min(g.Mn||0,o.Mn||0);}else G.push({...o,c0:o.c,c1:o.c,n:1});}return G;};
-  if(window.capStdNeg)capStdNeg(out,L);out.posG=grp(out.pos,o=>o.bar.d+'x'+o.bar.n);out.negG=grp(out.neg,o=>o.bar.d+'x'+o.bar.n);
+  if(window.NO_BORDA!==false)out.neg=out.neg.filter(o=>o.tag!=='borda');if(window.capStdNeg)capStdNeg(out,L);out.posG=grp(out.pos,o=>o.bar.d+'x'+o.bar.n);out.negG=grp(out.neg,o=>o.bar.d+'x'+o.bar.n);
   const eg=[];for(const o of out.est){const g=eg.find(g=>g.dir===o.dir&&Math.abs(g.c-o.c)<1e-3&&Math.abs(g.s1-o.s0)<1e-3);if(g){g.s1=o.s1;g.V=Math.max(g.V,o.V);g.aws=Math.max(g.aws,o.aws);g.ok2=g.ok2&&o.ok2;}else eg.push({...o});}out.estG=eg;
   if(out.estG.some(o=>!o.ok2))out.err.push('cortante acima de VRd2 em nervura: aumente o capitel ou a largura das nervuras');
   return out;}
@@ -1307,7 +1307,7 @@ function telaHtml(D){if(!D||!D.telas||!D.telas.length)return '';const G={};D.tel
   <p class="hint">Tela em toda a capa, sobre as nervuras, com emendas de duas malhas (área + 15%). CA-60, NBR 7481. Armadura mínima de distribuição na capa: 0,9 cm²/m.</p></div>`;}
 // símbolo da tela na planta de armação negativa
 function telaTqs(view,T,K){if(view!=='neg'&&view!=='negall')return '';let g='';const D=last&&last.D;if(!D||!D.telas)return '';
-  const sym=(x0,y0,x1,y1,lab)=>{g+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="${K}" stroke-width="0.5" stroke-dasharray="6 3" data-ly="ANOT"/><line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" stroke="${K}" stroke-width="0.5" data-ly="ANOT"/>`;T((x0+x1)/2,y1+9,lab,'middle',0,7.5);};
+  const sym=(x0,y0,x1,y1,lab)=>{g+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="${K}" stroke-width="0.5" stroke-dasharray="6 3" data-ly="TELA"/><line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y0}" stroke="${K}" stroke-width="0.5" data-ly="TELA"/>`;T((x0+x1)/2,y1+9,lab,'middle',0,7.5);};
   for(const q of D.telas){const np=Math.ceil((q.A15||q.A||0)/(2.45*6.0)-1e-9),lab=`TELA SOLDADA ${q.t[0]} (${q.t[2]}) SUPERIOR · anti-fissuração da capa${q.flat!=null?' · em toda a capa':''} · emendas de 2 malhas · ${np} painel(is) 2,45×6,00 m`;
     if(q.room){const r=q.room,f=r.face||{x0:r.x,y0:r.y,x1:r.x+r.w,y1:r.y+r.h},w=f.x1-f.x0,h=f.y1-f.y0,s=Math.min(w,h)*.22;sym(f.x0+w*.62,f.y0+h*.18,f.x0+w*.62+s,f.y0+h*.18+s,lab);}
     else if(q.flat!=null){const fl=MODEL.flatsM[q.flat],cx=fl.poly.reduce((a,p)=>a+p[0],0)/fl.poly.length,cy=fl.poly.reduce((a,p)=>a+p[1],0)/fl.poly.length,[ux,uy]=LU(cx,cy-2.2),s=2*SCALE;sym(ux-s/2,uy-s/2,ux+s/2,uy+s/2,lab);}}
@@ -1365,7 +1365,7 @@ function lisaTqs(view,T,W,R,K,faixa){if(!MODEL||!MODEL.flatsM||!MODEL.flatsM.len
           const fit=(u0,v0,u1,v1)=>[[u0+e,v0+e],[u1-e,v0+e],[u1-e,v1-e],[u0+e,v1-e],[(u0+u1)/2,(v0+v1)/2],[(u0+u1)/2,v0+e],[(u0+u1)/2,v1-e],[u0+e,(v0+v1)/2],[u1-e,(v0+v1)/2]].every(q=>inS(q[0],q[1])&&!inCap(q[0],q[1]));
           if(!fit(x0,y0,x1,y1)){if(meiaOK){const xm=G.x0+i*a+a/2,ym=G.y0+j*a+a/2;for(const [u0,v0,u1,v1] of [[x0,y0,xm-b/2,y1],[xm+b/2,y0,x1,y1],[x0,y0,x1,ym-b/2],[x0,ym+b/2,x1,y1]]){if(fit(u0,v0,u1,v1)){nMeia++;const [ux,uy]=LU(u0,v0);g+=`<rect x="${ux}" y="${uy}" width="${(u1-u0)*SCALE}" height="${(v1-v0)*SCALE}" fill="none" stroke="${K}" stroke-width="0.4" stroke-dasharray="3 2" data-ly="ANOT"/>`;break;}}}continue;}nCub++;
           const [ux,uy]=LU(x0,y0);g+=`<rect x="${ux}" y="${uy}" width="${(x1-x0)*SCALE}" height="${(y1-y0)*SCALE}" fill="none" stroke="${K}" stroke-width="0.4" data-ly="ANOT"/>`;}}
-      for(const cp of (L&&L.fl?L.fl.caps:fl.caps)){const [ux,uy]=LU((cp.x0+cp.x1)/2,cp.y0);T(ux,uy+9,`${cp.id} (${nint0((cp.x1-cp.x0)*100)}x${nint0((cp.y1-cp.y0)*100)} h=${nint0(cp.h*100)})`,'middle',0,7);}
+      for(const cp of (L&&L.fl?L.fl.caps:fl.caps)){const [ux,uy]=LU((cp.x0+cp.x1)/2,cp.y0);T(ux,uy+9,window.capTN?`${capTN(cp)} ${capDimTxt(cp)}`:`${cp.id} (${nint0((cp.x1-cp.x0)*100)}x${nint0((cp.y1-cp.y0)*100)} h=${nint0(cp.h*100)})`,'middle',0,7);}
       const cx=fl.poly.reduce((s,q)=>s+q[0],0)/fl.poly.length,cy=fl.poly.reduce((s,q)=>s+q[1],0)/fl.poly.length,[ux,uy]=LU(cx,cy);
       T(ux,uy,`${fl.name.replace(/^Pano/,fl.kind==='Nervurada'?'LAJE NERVURADA SOBRE PILARES':'LAJE MACIÇA SOBRE PILARES')} · h=${nint0(P.nhn+P.nhf)} (${nint0(P.nhn)}+${nint0(P.nhf)}) a=${nint0(P.na)}`,'middle',0,9,'font-weight="700"');T(ux,uy+13,`${AX?AX.M.m+' · molde '+AX.h+' cm':'fôrma '+nint0(P.na-P.nbw)+'x'+nint0(P.na-P.nbw)} · ${nCub} inteiras${nMeia?' + '+nMeia+' meias (tracejadas)':''} · malha a = ${String(P.na).replace('.',',')} cm`,'middle',0,7);return;}
     if(!D||!L||!L.D)return;
@@ -2005,7 +2005,7 @@ function lisaCapDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
   DD.title='DETALHE DOS CAPITÉIS';return DD;}
 // quadro de punção (em mm de papel)
 function lisaPuncTable(){if(!last||!last.FL||!last.FL.length||!last.FL[0].PU)return null;const d=new Dwg(2.5,0),dr={line:(x1,y1,x2,y2,ly)=>d.L(x1,-y1,x2,-y2,ly),rect:(x,y,w,h,ly)=>d.R(x,-(y+h),w,h,ly),text:(x,y,s,o={})=>d.T(x,-y,s,o.ly||'TEXTO',{h:o.h||2.5,an:o.an||'start',b:o.bold}),image(){}};
-  const rows=last.FL[0].PU.map(r=>[r.col.split(' ')[0],r.cap,r.tipo,nint(r.F),f2(r.t1,2)+' / '+f2(r.tRd1,2),r.studs?puncAbbr(r.studs):'—',r.ccp.bar?`${r.ccp.bar.n}+${r.ccp.bar.n}Ø${String(r.ccp.bar.d).replace('.',',')}`:'—',r.okFinal?'OK':'VERIFICAR']);
+  const rows=last.FL[0].PU.map(r=>[r.col.split(' ')[0],window.capTN?capTN(r.cap):r.cap,r.tipo,nint(r.F),f2(r.t1,2)+' / '+f2(r.tRd1,2),r.studs?puncAbbr(r.studs):'—',r.ccp.bar?`${r.ccp.bar.n}+${r.ccp.bar.n}Ø${String(r.ccp.bar.d).replace('.',',')}`:'—',r.okFinal?'OK':'VERIFICAR']);
   ENG_PLOT.table(dr,0,0,150,'QUADRO DE PUNÇÃO (NBR 6118 19.5)',[['PILAR',.12],['CAP.',.08],['TIPO',.12],['FSd kN',.1,'end'],["τSd/τRd1 C'",.2,'end'],['ARM. PUNÇÃO',.16,'end'],['C. PROGR.',.14,'end'],['',.08,'end']],rows,'τ em MPa · ZZ zigue-zague inteiriço · AB estribos abertos · PT pentes · PN pinos (p = pernas) · C. progr.: barras inferiores por direção');
   d.title='QUADRO DE PUNÇÃO';return d;}
 
@@ -2015,12 +2015,12 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
  const k=1000,DD=Dwg.at(25),ts=DD.ts,P=L.P,c0=C(),cv=N(c0.c)*10,cn=N(c0.cn||c0.c)*10,H=(P.hc||(P.hn+P.hf))*10,HF=P.hf*10,BW=P.bw*10,all=last.D.all,CF=+(P.capF||1);
  const fd=d=>String(d).replace('.',','),lab=o=>`${o.pos} ${o.n}Ø${fd(o.d)}${o.s&&o.kind!=='nzz'&&o.kind!=='nccp'?' c/'+o.s:''} C=${Math.round(o.len*100)}`;
  const G=modGrid(L.fl,P.a/100),a=P.a/100;
- const BLK=[];const tipos=[...new Set(caps.map(c=>c.tipo))].sort();
+ const BLK=[];const tipos=[...new Set(caps.map(c=>c.tipo))].sort((a,b)=>{const na=capTN(caps.find(c=>c.tipo===a)),nb=capTN(caps.find(c=>c.tipo===b));return +na.slice(1)-+nb.slice(1);});
  const callout=(d,px,py,tx,ty,txt,an='start',h=ts*.8)=>{d.L(px,py,tx,ty,'COTA');const s=an==='start'?1:-1;d.L(tx,ty,tx+s*ts*.8,ty,'COTA');d.T(tx+s*ts,ty-ts*.3,txt,'TEXTO',{h,an});};
- for(const T of tipos){const cs=caps.filter(c=>c.tipo===T),withP=cs.filter(c=>L.PU.some(r=>r.cap===c.id));
+ for(const T0 of tipos){const cs=caps.filter(c=>c.tipo===T0),withP=cs.filter(c=>L.PU.some(r=>r.cap===c.id));
   const ecc=c=>{const r=L.PU.find(q=>q.cap===c.id);if(!r)return 9;return Math.abs(r.cx-(c.x0+c.x1)/2)/(c.x1-c.x0)+Math.abs(r.cy-(c.y0+c.y1)/2)/(c.y1-c.y0);};const ar=c=>(c.x1-c.x0)*(c.y1-c.y0);
   const rep=(withP.length?withP:cs).slice().sort((p,q)=>(ar(q)-ar(p))>0.05?1:(ar(p)-ar(q))>0.05?-1:ecc(p)-ecc(q))[0];
-  const rows=L.PU.filter(r=>r.cap===rep.id),w=(rep.x1-rep.x0)*k,h=(rep.y1-rep.y0)*k,X=x=>(x-rep.x0)*k,Y=y=>-(y-rep.y0)*k;
+  const T=capTN(rep),rows=L.PU.filter(r=>r.cap===rep.id),w=(rep.x1-rep.x0)*k,h=(rep.y1-rep.y0)*k,X=x=>(x-rep.x0)*k,Y=y=>-(y-rep.y0)*k;
   const negs=all.filter(o=>o.kind==='nneg'&&o.g&&o.g.tag===rep.id),mX=all.find(o=>o.kind==='ncapm'&&o.cap===rep&&o.dir==='X'),mY=all.find(o=>o.kind==='ncapm'&&o.cap===rep&&o.dir==='Y');
   const ccpOf=(r,dir)=>all.find(o=>o.kind==='nccp'&&o.r===r&&o.dir===dir),zzOf=r=>all.filter(o=>o.kind==='nzz'&&o.r===r);
   // ---------- PLANTA
@@ -2048,7 +2048,7 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
   {const r0=rows[0]||{cx:(rep.x0+rep.x1)/2,cy:(rep.y0+rep.y1)/2},yc=Y(r0.cy),xc=X(r0.cx),e=900;d.L(-e,yc,w+e,yc,'EIXO');d.L(xc,e,xc,-h-e,'EIXO');
    d.T(-e-ts*.3,yc-ts*.4,'A','TEXTO',{h:ts*1.1,an:'end'});d.T(w+e+ts*.3,yc-ts*.4,'A','TEXTO',{h:ts*1.1});d.T(xc,e+ts*.4,'B','TEXTO',{h:ts*1.1,an:'middle'});d.T(xc,-h-e-ts*1.5,'B','TEXTO',{h:ts*1.1,an:'middle'});}
   d.D(0,-h,w,-h,-ts*4.5,nint(w/10));d.D(0,-h,0,0,ts*4.5,nint(h/10));
-  d.notes(0,-h-ts*7.5,[`maciço h = ${nint(H/10)} cm · nervuras bw = ${String(P.bw).replace('.',',')} cm, intereixo ${P.a} cm`],'PLANTA — CAPITEL TIPO '+T,'cotas em cm');d.title='PLANTA CAPITEL '+T;
+  d.notes(0,-h-ts*7.5,[`maciço h = ${nint(H/10)} cm · nervuras bw = ${String(P.bw).replace('.',',')} cm, intereixo ${P.a} cm`],'PLANTA — CAPITEL '+T+' '+capDimTxt(rep),'cotas em cm');d.title='PLANTA CAPITEL '+T;
   // ---------- CORTES
   const corte=(dir)=>{const g=Dwg.at(25),r0=rows[0],u0=dir==='X'?rep.x0:rep.y0,u1=dir==='X'?rep.x1:rep.y1,U=u=>(u-u0)*k,W=(u1-u0)*k,ext=1300;
    // concreto: maciço do capitel e nervura (corte ao longo da nervura que passa junto ao pilar)
@@ -2098,25 +2098,47 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
     if(first){g.T(0,Yv(hz)+ts*1.6,'altura da perna = h − cobr. inf. − cobr. sup. (envolve as malhas inferior e superior); ganchos retos de 10 cm nas pontas','ANOT',{h:ts*.6});first=false;}
     y0-=hz*k*S+ts*8;}
    g.notes(0,y0+ts*2,[`Barra inteiriça: sobe e desce em zigue-zague de um lado, atravessa o pilar por dentro e continua do outro lado (${st.nl} linhas radiais = ${st.nl/2} barras por pilar).`,
-     `1ª perna a s0 = ${cm(s0)} cm da face do pilar; demais pernas a sr = ${cm(st.sr)} cm. Medidas em cm, pelo eixo da barra.`],'DOBRAMENTO — PUNÇÃO EM ZIGUE-ZAGUE (TIPO '+T+')','ESC. 1:10');g.title='DOBRAMENTO ZZ '+T;return g;};
+     `1ª perna a s0 = ${cm(s0)} cm da face do pilar; demais pernas a sr = ${cm(st.sr)} cm. Medidas em cm, pelo eixo da barra.`],'DOBRAMENTO — PUNÇÃO EM ZIGUE-ZAGUE (CAPITEL '+T+')','ESC. 1:10');g.title='DOBRAMENTO ZZ '+T;return g;};
+
+  // ---------- ÁREA DE AÇÃO (pilar, contorno C' a 2d do pilar e contorno C'' a 2d do capitel)
+  const acao=()=>{const r0=rows[0];const g=Dwg.at(25);const dd=((r0&&r0.d)||((P.hc||(P.hn+P.hf))-cn/10-1)/100)*k,ar=(x0,y0,x1,y1,rr)=>{const pts=[];const arc=(cx,cy,a0)=>{for(let i=0;i<=8;i++){const t=a0+i*Math.PI/16;pts.push([cx+rr*Math.cos(t),cy+rr*Math.sin(t)]);}};
+     arc(x1,y1,0);arc(x0,y1,Math.PI/2);arc(x0,y0,Math.PI);arc(x1,y0,1.5*Math.PI);pts.push(pts[0]);return pts;};
+   g.R(0,-h,w,h,'FORMA');
+   {const ext=500;for(let i=Math.ceil((rep.x0-G.x0)/a-1e-6);G.x0+i*a<=rep.x1+1e-6;i++){const x=X(G.x0+i*a);if(x<BW/2-1||x>w-BW/2+1)continue;for(const s2 of [-1,1]){g.L(x+s2*BW/2,0,x+s2*BW/2,ext,'FORMA');g.L(x+s2*BW/2,-h,x+s2*BW/2,-h-ext,'FORMA');}}
+    for(let j=Math.ceil((rep.y0-G.y0)/a-1e-6);G.y0+j*a<=rep.y1+1e-6;j++){const y=Y(G.y0+j*a);if(-y<BW/2-1||-y>h-BW/2+1)continue;for(const s2 of [-1,1]){g.L(-ext,y+s2*BW/2,0,y+s2*BW/2,'FORMA');g.L(w,y+s2*BW/2,w+ext,y+s2*BW/2,'FORMA');}}}
+   // C'' : 2d além da face do capitel
+   g.P(ar(0,-h,w,0,2*dd).map(([x,y])=>[x,y]),'EIXO',false);
+   for(const cc of rep.cols){const rr=rows.find(q=>Math.abs(q.cx-cc.x)<1e-6&&Math.abs(q.cy-cc.y)<1e-6),bx=(rr?rr.bx:cc.bx)*k,by=(rr?rr.by:cc.by)*k,px=X(cc.x),py=Y(cc.y),x0=px-bx/2,x1=px+bx/2,y0=py-by/2,y1=py+by/2,R2=2*dd;
+    // área de ação: entre a face do pilar e o contorno C' (hachura leve)
+    const st=Math.max(60,dd/3);for(let y=y0-R2+st/2;y<y1+R2;y+=st){let hx;if(y<y0)hx=bx/2+Math.sqrt(Math.max(0,R2*R2-(y0-y)**2));else if(y>y1)hx=bx/2+Math.sqrt(Math.max(0,R2*R2-(y-y1)**2));else hx=bx/2+R2;
+      const xa=Math.max(0,px-hx),xb=Math.min(w,px+hx);if(xb<=xa)continue;if(y>=y0&&y<=y1){if(x0>xa)g.L(xa,y,x0,y,'HACH');if(xb>x1)g.L(x1,y,xb,y,'HACH');}else g.L(xa,y,xb,y,'HACH');}
+    g.P(ar(x0,y0,x1,y1,R2),'COTA',false);g.hatch(x0,y0,bx,by,'PILAR');g.T(x0-R2-ts*.6,py-ts*.35,cc.name.split(' ')[0],'ANOT',{h:ts*.75,an:'end'});
+    // distâncias da face do pilar à borda do capitel
+    {const yd=-h+ts*2.2,xd=ts*2.2;if(x0>ts*3)g.D(0,yd,x0,yd,0,nint(x0/10));if(w-x1>ts*3)g.D(x1,yd,w,yd,0,nint((w-x1)/10));
+    if(y0+h>ts*3)g.D(xd,-h,xd,y0,0,nint((y0+h)/10));if(-y1>ts*3)g.D(xd,y1,xd,0,0,nint(-y1/10));}
+    callout(g,px+bx/2+R2*0.707,y1+R2*0.707,w+ts*6,y1+R2*0.707,`contorno C' (2d = ${nint(2*dd/10)} cm da face do pilar) — área de ação da punção`,'start',ts*.65);}
+   callout(g,w+2*dd*0.7,-h-2*dd*0.7,w+ts*6,-h-ts*3,`contorno C'' (2d além da face do capitel) — a partir daqui a laje nervurada resiste`,'start',ts*.65);
+   callout(g,w*0.92,-h*0.06,w+ts*6,ts*1.2,'capitel maciço','start',ts*.65);
+   g.D(0,-h,w,-h,-ts*7,nint(w/10));g.D(w,-h,w,0,ts*2,nint(h/10));
+   g.notes(0,-h-2*dd-ts*9,[`d = ${f2(dd/10,1)} cm · hachura: área de ação da punção (entre a face do pilar e C'); o capitel cobre toda a área de ação e as nervuras só começam fora dela.`],'ÁREA DE AÇÃO — CAPITEL '+T+' '+capDimTxt(rep),'cotas em cm');g.title='AREA DE ACAO '+T;return g;};
   // ---------- QUADRO DE AÇO DO TIPO
   const tb=Dwg.at(25);{const itens=[];const add=(o,q)=>{if(!o)return;let it=itens.find(i=>i.pos===o.pos);if(!it){it={pos:o.pos,d:o.d,len:o.len,q:0,qt:0,desc:posDesc0?posDesc0(o):o.kind};itens.push(it);}};
    const inT=o=>{const cid=o.kind==='ncapm'?(o.cap&&o.cap.id):o.kind==='nneg'?(o.g&&o.g.tag):(o.r&&o.r.cap);return cs.some(c=>c.id===cid);};
    for(const o of all){if(!['nneg','ncapm','nccp','nzz'].includes(o.kind)||!inT(o))continue;add(o);const it=itens.find(i=>i.pos===o.pos);it.qt+=o.n;const cid=o.kind==='ncapm'?o.cap.id:o.kind==='nneg'?o.g.tag:o.r.cap;if(cid===rep.id)it.q+=o.n;}
-   itens.sort((p,q)=>+p.pos.slice(1)-+q.pos.slice(1));const W0=[0,18,32,48,64,84,104].map(v=>v*ts*.8),rh=ts*1.5,hd=['POS','Ø','C (cm)','QUANT. CAP. '+rep.id,'QUANT. TOTAL','PESO (kg)'];
-   let y=0;tb.T(0,y+ts*.6,`QUADRO DE AÇO — CAPITEL TIPO ${T} (${cs.length} capitéis)`,'TEXTO',{h:ts*.9});hd.forEach((t,i)=>tb.T(W0[i]+ts*.3,y-rh*.7,t,'TEXTO',{h:ts*.6}));tb.L(0,y,W0.at(-1),y,'COTA');y-=rh;tb.L(0,y,W0.at(-1),y,'COTA');let kg=0;
+   itens.sort((p,q)=>+p.pos.slice(1)-+q.pos.slice(1));const W0=[0,18,32,48,64,84,104].map(v=>v*ts*.8),rh=ts*1.5,hd=['POS','Ø','C (cm)','QUANT. POR CAP.','QUANT. TOTAL','PESO (kg)'];
+   let y=0;tb.T(0,y+ts*.6,`QUADRO DE AÇO — CAPITEL ${T} (${cs.length} unid.)`,'TEXTO',{h:ts*.9});hd.forEach((t,i)=>tb.T(W0[i]+ts*.3,y-rh*.7,t,'TEXTO',{h:ts*.6}));tb.L(0,y,W0.at(-1),y,'COTA');y-=rh;tb.L(0,y,W0.at(-1),y,'COTA');let kg=0;
    for(const it of itens){const p=it.qt*it.len*(KG[it.d]||0.006165*it.d*it.d);kg+=p;[it.pos,fd(it.d),String(Math.round(it.len*100)),it.q?String(it.q):'var.',String(it.qt),p.toFixed(1).replace('.',',')].forEach((t,i)=>tb.T(W0[i]+ts*.3,y-rh*.7,t,'TEXTO',{h:ts*.6}));y-=rh;tb.L(0,y,W0.at(-1),y,'COTA');}
    W0.forEach(x=>tb.L(x,0,x,y,'COTA'));tb.T(0,y-rh*.8,`total do tipo: ${kg.toFixed(1).replace('.',',')} kg (sem perdas)`,'TEXTO',{h:ts*.65});
-   const capsTxt=cs.map(c=>c.id+(c.cols.length?' ('+c.cols.map(q=>q.name.split(' ')[0]).join('+')+')':' (borda)')).join(', ');
-   tb.notes(0,y-rh*2.4,[`Capitéis deste tipo: ${capsTxt}.`,`Armaduras dos capitéis (negativo, malha inferior, colapso progressivo e punção) com ${Math.round((CF-1)*100)}% a mais que o calculado (As,adot = ${String(CF).replace('.',',')} × As,calc), cálculo elástico.`,
+   const capsTxt=cs.length+' unid. — pilares '+cs.map(c=>c.cols.length?c.cols.map(q=>q.name.split(' ')[0]).join('+'):'(borda)').join(', ');
+   tb.notes(0,y-rh*2.4,[`Capitel ${T}: ${capsTxt}.`,`Armaduras dos capitéis (negativo, malha inferior, colapso progressivo e punção) com ${Math.round((CF-1)*100)}% a mais que o calculado (As,adot = ${String(CF).replace('.',',')} × As,calc), cálculo elástico.`,
      'Montagem: 1) malha inferior e barras de colapso progressivo, estas por dentro do pilar; 2) zigue-zague de punção envolvendo as malhas inferior e superior;',
      '3) negativos sobre as nervuras; 4) tela da capa. Cobrimentos: inferior '+String(c0.c).replace('.',',')+' cm, superior '+String(c0.cn||c0.c).replace('.',',')+' cm.',
-     'Colapso progressivo (NBR 6118 19.5.4): As,ccp · fyd ≥ 1,5 FSd; barras retas e contínuas na face inferior, sem emenda dentro do capitel, ancoradas ℓb além da face.'],'NOTAS — CAPITEL TIPO '+T,'');
+     'Colapso progressivo (NBR 6118 19.5.4): As,ccp · fyd ≥ 1,5 FSd; barras retas e contínuas na face inferior, sem emenda dentro do capitel, ancoradas ℓb além da face.'],'NOTAS — CAPITEL '+T,'');
    tb.title='QUADRO CAPITEL '+T;}
   // monta o bloco do tipo: planta | cortes ; quadro embaixo
   const blk=Dwg.at(25),gap=ts*8,cA=corte('X'),cB=corte('Y'),bp=d.bbox(),ba=cA.bbox(),bb=cB.bbox(),bt=tb.bbox();
-  blk.put(d,-bp.x0,-bp.y1);const xr=bp.x1-bp.x0+gap;blk.put(cA,xr-ba.x0,-ba.y1);blk.put(cB,xr-bb.x0,-(ba.y1-ba.y0)-gap-bb.y1);const zd=zzDet();let yz=-(ba.y1-ba.y0)-gap-(bb.y1-bb.y0)-gap;if(zd){const bz=zd.bbox();blk.put(zd,xr-bz.x0,yz-bz.y1);yz-=bz.y1-bz.y0+gap;}
-  const yq=Math.min(-(bp.y1-bp.y0)-gap,yz);blk.put(tb,-bt.x0,yq-bt.y1);blk.title='CAPITEL TIPO '+T;BLK.push({d:blk,bq:blk.bbox()});}
+  blk.put(d,-bp.x0,-bp.y1);const ga=acao(),bg=ga.bbox();blk.put(ga,(bp.x1-bp.x0)+gap-bg.x0,-bg.y1);const bpH=Math.max(bp.y1-bp.y0,bg.y1-bg.y0);const xr=(bp.x1-bp.x0)+gap+(bg.x1-bg.x0)+gap;blk.put(cA,xr-ba.x0,-ba.y1);blk.put(cB,xr-bb.x0,-(ba.y1-ba.y0)-gap-bb.y1);const zd=zzDet();let yz=-(ba.y1-ba.y0)-gap-(bb.y1-bb.y0)-gap;if(zd){const bz=zd.bbox();blk.put(zd,xr-bz.x0,yz-bz.y1);yz-=bz.y1-bz.y0+gap;}
+  const yq=Math.min(-bpH-gap,yz);blk.put(tb,-bt.x0,yq-bt.y1);blk.title='CAPITEL '+T;BLK.push({d:blk,bq:blk.bbox()});}
  let Xo=0;for(const {d,bq} of BLK){DD.put(d,Xo-bq.x0,-bq.y1);Xo+=bq.x1-bq.x0+ts*12;}
  DD.title='DETALHAMENTO DOS CAPITÉIS';return DD;}
 
@@ -2128,7 +2150,7 @@ function drawNegativa(){return drawLaje('negativa');}
 
 const SHEETS=[{id:'pranchas',label:'Pranchas (plotagem)',fn:drawPranchas},{id:'forma',label:'Planta de formas',fn:drawForma},{id:'capiteis',label:'Capitéis e punção',fn:drawCapiteis},{id:'puncao',label:'Quadro de punção',fn:drawPuncao},{id:'positiva',label:'Armação positiva',fn:drawPositiva},{id:'negativa',label:'Armação negativa',fn:drawNegativa},{id:'aco',label:'Tabela de aço',fn:null}];
 let SHEET='pranchas',DVB=null,DFIT=null,VIEW='desenho';
-const PENAS=[['MOLDURA',250,'0,70'],['CARIMBO',8,'0,25'],['TEXTO',7,'0,25'],['ANOT',251,'0,18'],['PILAR',6,'0,50'],['FORMA',4,'0,40'],['FORMAFUNDO',252,'0,18'],['CONCRETO',252,'0,18'],['ARMADURA',5,'0,60'],['ARMNEG',5,'0,60'],['BLOCOS',30,'0,25'],['COTA',2,'0,18'],['EIXO',3,'0,13'],['HACH',9,'0,13']];
+const PENAS=[['MOLDURA',250,'0,70'],['CARIMBO',8,'0,25'],['TEXTO',7,'0,25'],['ANOT',251,'0,18'],['PILAR',6,'0,50'],['FORMA',4,'0,40'],['FORMAFUNDO',252,'0,18'],['CONCRETO',252,'0,18'],['ARMADURA',5,'0,60'],['ARMNEG',5,'0,60'],['BLOCOS',30,'0,25'],['COTA',2,'0,18'],['EIXO',3,'0,13'],['HACH',9,'0,13'],['CUBETA',253,'0,09'],['TELA',254,'0,09']];
 const LYR=Object.fromEntries(PENAS.map(([l,c])=>[l,c]));
 const PEN_TXT={MOLDURA:'Margem da folha',PILAR:'Pilares cortados',ARMADURA:'Barras de aço',FORMA:'Vigas e lajes (formas)',TEXTO:'Textos',CARIMBO:'Carimbo',FORMAFUNDO:'Forma nas armações',COTA:'Cotas e faixas',ANOT:'Chamadas',EIXO:'Eixos',HACH:'Hachuras',BLOCOS:'Blocos ilustrativos (caixa d\'água, spa…)'};
 const penOf=l=>{const v=PLOT&&PLOT.pens&&PLOT.pens[l];const p=PENAS.find(q=>q[0]===l);return v>0?+v:p?parseFloat(p[2].replace(',','.')):.25;};
@@ -2257,7 +2279,7 @@ function drawPranchas(){const P=buildPlot();PLOT_LAST=P;if(!P)return null;const 
     D.z.push({name:'P'+String(i+1).padStart(2,'0'),x0:ox,y0:-sh.h,x1:ox+sh.w,y1:14});ox+=sh.w+80;});
   return D;}
 // ---------- PDF vetorial das pranchas
-const PDF_COR={MOLDURA:[20,30,40],CARIMBO:[60,75,90],FORMA:[20,30,40],PILAR:[20,30,40],FORMAFUNDO:[90,100,110],CONCRETO:[60,74,87],ARMADURA:[31,95,209],TEXTO:[20,30,40],COTA:[110,90,0],ANOT:[90,100,110],EIXO:[120,130,140],HACH:[160,170,180],BLOCOS:[200,110,10]};
+const PDF_COR={MOLDURA:[20,30,40],CARIMBO:[60,75,90],FORMA:[20,30,40],PILAR:[20,30,40],FORMAFUNDO:[90,100,110],CONCRETO:[60,74,87],ARMADURA:[31,95,209],TEXTO:[20,30,40],COTA:[110,90,0],ANOT:[90,100,110],EIXO:[120,130,140],HACH:[160,170,180],BLOCOS:[200,110,10],CUBETA:[200,205,210],TELA:[215,220,225]};
 const pdfTxt=s=>String(s).replace(/ø/g,'ø').replace(/[−–]/g,'-').replace(/[≥]/g,'>=').replace(/[≤]/g,'<=').replace(/[≈]/g,'~').replace(/→/g,'->').replace(/[^\x20-\xFF•—‘’“”…]/g,'');
 function loadJsPDF(){return new Promise((ok,bad)=>{if(window.jspdf)return ok(window.jspdf);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>window.jspdf?ok(window.jspdf):bad();sc.onerror=bad;document.head.appendChild(sc);});}
 const fileBase=()=>proj().replace(/[—–]/g,'-').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'')||'lajes';
@@ -3606,6 +3628,24 @@ main{margin-left:var(--lc)!important;width:auto!important}
     if(Object.keys(pz).length){for(const [c,v] of Object.entries(k.pz||{}))pz[c]={...(pz[c]||{}),...v};const L2=_run.call(this,fl,{...k,pz,__std:true});if(L2)L=L2;}}}catch(e){console.error(e);}
   return L;};
 })();</script>
+<script>
+// ===== nome do capitel por TIPO (mesmo tamanho = mesmo nome): C1, C2, ... ; maciços de borda por último =====
+function capTipoMap(){const L=last&&last.FL&&last.FL[0];const caps=(L&&L.fl&&L.fl.caps)||[];const key=c=>c.tipo||'M';
+  const ord=[];for(const c of caps){const k=key(c);if(!ord.includes(k))ord.push(k);}ord.sort((a,b)=>(a==='M')-(b==='M'));
+  const m={};ord.forEach((k,i)=>m[k]='C'+(i+1));return {m,caps,key};}
+function capTN(x){if(!x)return '';const {m,caps,key}=capTipoMap();const c=typeof x==='string'?caps.find(q=>q.id===x):x;return c?(m[key(c)]||c.id):String(x);}
+function capDimTxt(c){const {caps,key}=capTipoMap(),cs=caps.filter(q=>key(q)===key(c)),dx=new Set(cs.map(q=>Math.round((q.x1-q.x0)*100))),dy=new Set(cs.map(q=>Math.round((q.y1-q.y0)*100)));
+  const mode=a=>{const c={};a.forEach(v=>c[v]=(c[v]||0)+1);const b=Object.entries(c).sort((p,q)=>q[1]-p[1])[0];return b[1]*2>a.length?b[0]:'var.';};const fx=mode(cs.map(q=>Math.round((q.x1-q.x0)*100))),fy=mode(cs.map(q=>Math.round((q.y1-q.y0)*100)));return `(${fx}x${fy} h=${Math.round(c.h*100)})`;}
+</script>
+<script>
+// ===== fundo clarinho nas plantas de armação: cubetas (positivo e negativo) e painéis da tela (negativo) =====
+function faintUnder(view,W,R,K,faixa){if(!(view==='pos'||view==='neg'||view==='negall'))return '';if(!MODEL||!MODEL.flatsM||!MODEL.flatsM.length)return '';
+  let g=lisaTqs('forma',()=>{},W,R,'#bbb',faixa).replace(/data-ly="ANOT"/g,'data-ly="CUBETA"');
+  if(view!=='pos'){const D=last&&last.D;for(const q of (D&&D.telas)||[]){if(q.flat==null)continue;const fl=MODEL.flatsM[q.flat];const xs=fl.poly.map(p=>p[0]),ys=fl.poly.map(p=>p[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
+    const pw=2.45,ph=6.0,ov=0.2;for(let x=X0;x<X1-0.05;x+=pw-ov)for(let y=Y0;y<Y1-0.05;y+=ph-ov){const x1=Math.min(x+pw,X1),y1=Math.min(y+ph,Y1);if(!GRELHA.inPoly(fl.poly,(x+x1)/2,(y+y1)/2))continue;
+      const [ax,ay]=LU(x,y),[bx,by]=LU(x1,y1);g+=`<rect x="${Math.min(ax,bx)}" y="${Math.min(ay,by)}" width="${Math.abs(bx-ax)}" height="${Math.abs(by-ay)}" fill="none" stroke="#ccc" stroke-width="0.3" data-ly="TELA"/>`;}}}
+  return g;}
+</script>
 <script>
 // ===== lajes protendidas (vigotas pré-fabricadas): só indicação em planta + nota; fornecedor calcula =====
 function protIs(r){return !!r&&(r.kind==='Pré-fabricada'||(typeof cfg!=='undefined'&&cfg[r.id]&&cfg[r.id].type==='Pré-fabricada'));}
