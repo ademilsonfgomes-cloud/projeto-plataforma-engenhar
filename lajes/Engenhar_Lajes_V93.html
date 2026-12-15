@@ -2100,27 +2100,24 @@ function capTipoDetail(){if(!last||!last.FL||!last.FL.length)return null;const L
    g.notes(0,y0+ts*2,[`Barra inteiriça: sobe e desce em zigue-zague de um lado, atravessa o pilar por dentro e continua do outro lado (${st.nl} linhas radiais = ${st.nl/2} barras por pilar).`,
      `1ª perna a s0 = ${cm(s0)} cm da face do pilar; demais pernas a sr = ${cm(st.sr)} cm. Medidas em cm, pelo eixo da barra.`],'DOBRAMENTO — PUNÇÃO EM ZIGUE-ZAGUE (CAPITEL '+T+')','ESC. 1:10');g.title='DOBRAMENTO ZZ '+T;return g;};
 
-  // ---------- ÁREA DE AÇÃO (pilar, contorno C' a 2d do pilar e contorno C'' a 2d do capitel)
-  const acao=()=>{const r0=rows[0];const g=Dwg.at(25);const dd=((r0&&r0.d)||((P.hc||(P.hn+P.hf))-cn/10-1)/100)*k,ar=(x0,y0,x1,y1,rr)=>{const pts=[];const arc=(cx,cy,a0)=>{for(let i=0;i<=8;i++){const t=a0+i*Math.PI/16;pts.push([cx+rr*Math.cos(t),cy+rr*Math.sin(t)]);}};
-     arc(x1,y1,0);arc(x0,y1,Math.PI/2);arc(x0,y0,Math.PI);arc(x1,y0,1.5*Math.PI);pts.push(pts[0]);return pts;};
-   g.R(0,-h,w,h,'FORMA');
-   {const ext=500;for(let i=Math.ceil((rep.x0-G.x0)/a-1e-6);G.x0+i*a<=rep.x1+1e-6;i++){const x=X(G.x0+i*a);if(x<BW/2-1||x>w-BW/2+1)continue;for(const s2 of [-1,1]){g.L(x+s2*BW/2,0,x+s2*BW/2,ext,'FORMA');g.L(x+s2*BW/2,-h,x+s2*BW/2,-h-ext,'FORMA');}}
-    for(let j=Math.ceil((rep.y0-G.y0)/a-1e-6);G.y0+j*a<=rep.y1+1e-6;j++){const y=Y(G.y0+j*a);if(-y<BW/2-1||-y>h-BW/2+1)continue;for(const s2 of [-1,1]){g.L(-ext,y+s2*BW/2,0,y+s2*BW/2,'FORMA');g.L(w,y+s2*BW/2,w+ext,y+s2*BW/2,'FORMA');}}}
-   // C'' : 2d além da face do capitel
-   g.P(ar(0,-h,w,0,2*dd).map(([x,y])=>[x,y]),'EIXO',false);
-   for(const cc of rep.cols){const rr=rows.find(q=>Math.abs(q.cx-cc.x)<1e-6&&Math.abs(q.cy-cc.y)<1e-6),bx=(rr?rr.bx:cc.bx)*k,by=(rr?rr.by:cc.by)*k,px=X(cc.x),py=Y(cc.y),x0=px-bx/2,x1=px+bx/2,y0=py-by/2,y1=py+by/2,R2=2*dd;
-    // área de ação: entre a face do pilar e o contorno C' (hachura leve)
-    const st=Math.max(60,dd/3);for(let y=y0-R2+st/2;y<y1+R2;y+=st){let hx;if(y<y0)hx=bx/2+Math.sqrt(Math.max(0,R2*R2-(y0-y)**2));else if(y>y1)hx=bx/2+Math.sqrt(Math.max(0,R2*R2-(y-y1)**2));else hx=bx/2+R2;
-      const xa=Math.max(0,px-hx),xb=Math.min(w,px+hx);if(xb<=xa)continue;if(y>=y0&&y<=y1){if(x0>xa)g.L(xa,y,x0,y,'HACH');if(xb>x1)g.L(x1,y,xb,y,'HACH');}else g.L(xa,y,xb,y,'HACH');}
-    g.P(ar(x0,y0,x1,y1,R2),'COTA',false);g.hatch(x0,y0,bx,by,'PILAR');g.T(x0-R2-ts*.6,py-ts*.35,cc.name.split(' ')[0],'ANOT',{h:ts*.75,an:'end'});
-    // distâncias da face do pilar à borda do capitel
-    {const yd=-h+ts*2.2,xd=ts*2.2;if(x0>ts*3)g.D(0,yd,x0,yd,0,nint(x0/10));if(w-x1>ts*3)g.D(x1,yd,w,yd,0,nint((w-x1)/10));
-    if(y0+h>ts*3)g.D(xd,-h,xd,y0,0,nint((y0+h)/10));if(-y1>ts*3)g.D(xd,y1,xd,0,0,nint(-y1/10));}
-    callout(g,px+bx/2+R2*0.707,y1+R2*0.707,w+ts*6,y1+R2*0.707,`contorno C' (2d = ${nint(2*dd/10)} cm da face do pilar) — área de ação da punção`,'start',ts*.65);}
-   callout(g,w+2*dd*0.7,-h-2*dd*0.7,w+ts*6,-h-ts*3,`contorno C'' (2d além da face do capitel) — a partir daqui a laje nervurada resiste`,'start',ts*.65);
-   callout(g,w*0.92,-h*0.06,w+ts*6,ts*1.2,'capitel maciço','start',ts*.65);
-   g.D(0,-h,w,-h,-ts*7,nint(w/10));g.D(w,-h,w,0,ts*2,nint(h/10));
-   g.notes(0,-h-2*dd-ts*9,[`d = ${f2(dd/10,1)} cm · hachura: área de ação da punção (entre a face do pilar e C'); o capitel cobre toda a área de ação e as nervuras só começam fora dela.`],'ÁREA DE AÇÃO — CAPITEL '+T+' '+capDimTxt(rep),'cotas em cm');g.title='AREA DE ACAO '+T;return g;};
+  // ---------- ÁREA DE AÇÃO (estilo do detalhe típico: pilar, linhas de punção, limite da armadura e C'' a 2d)
+  const acao=()=>{const g=Dwg.at(25);g.R(0,-h,w,h,'FORMA');
+   {const ext=500;for(let i=Math.ceil((rep.x0-G.x0)/a-1e-6);G.x0+i*a<=rep.x1+1e-6;i++){const x=X(G.x0+i*a);if(x<BW/2-1||x>w-BW/2+1)continue;for(const s2 of [-1,1]){g.L(x+s2*BW/2,0,x+s2*BW/2,ext,'CUBETA');g.L(x+s2*BW/2,-h,x+s2*BW/2,-h-ext,'CUBETA');}}
+    for(let j=Math.ceil((rep.y0-G.y0)/a-1e-6);G.y0+j*a<=rep.y1+1e-6;j++){const y=Y(G.y0+j*a);if(-y<BW/2-1||-y>h-BW/2+1)continue;for(const s2 of [-1,1]){g.L(-ext,y+s2*BW/2,0,y+s2*BW/2,'CUBETA');g.L(w,y+s2*BW/2,w+ext,y+s2*BW/2,'CUBETA');}}}
+   let yLab=ts*3,info=[];
+   for(const r of rows){const cx=X(r.cx),cy=Y(r.cy),bx=r.bx*k,by=r.by*k;g.hatch(cx-bx/2,cy-by/2,bx,by,'PILAR');{const an3=Math.PI*0.62,Rl=Math.hypot(bx/2,by/2)+ts*1.2;g.T(cx+Math.cos(an3)*Rl,cy+Math.sin(an3)*Rl-ts*.35,r.col.split(' ')[0],'ANOT',{h:ts*.75,an:'end'});}
+    const st=r.studs;if(!st)continue;const t=ts*.35;
+    for(let j=0;j<st.nl;j++){const l0=(st.lines||[])[j],ang=l0?l0.ang:j/st.nl*2*Math.PI,ux=Math.cos(ang),vy=-Math.sin(ang),ln=l0||{legs:st.n,tF:Math.min(r.bx,r.by)/2},f0=ln.tF*k,cxj=cx+((l0&&l0.dx)||0)*k,cyj=cy-((l0&&l0.dy)||0)*k;
+     const rb=f0+(st.s0+Math.max(0,(ln.legs||st.n)-1)*(ln.sr||st.sr))*k;g.L(cxj,cyj,cxj+ux*rb,cyj+vy*rb,'ARMADURA');
+     for(let q=0;q<(ln.legs||0);q++){const rr=f0+(st.s0+q*(ln.sr||st.sr))*k;g.L(cxj+ux*rr-vy*t,cyj+vy*rr+ux*t,cxj+ux*rr+vy*t,cyj+vy*rr-ux*t,'ARMADURA');}}
+    const ring=rr=>{const pts=[];for(let q=0;q<=48;q++){const an2=q/48*2*Math.PI,ux=Math.cos(an2),uy=Math.sin(an2),tf=Math.min(Math.abs(ux)>1e-9?r.bx/2/Math.abs(ux):1e9,Math.abs(uy)>1e-9?r.by/2/Math.abs(uy):1e9);pts.push([cx+ux*(tf+rr)*k,cy+uy*(tf+rr)*k]);}return pts;};
+    const rA=st.s0+(st.n-1)*st.sr,rC=rA+2*r.d;g.P(ring(rA+0.03),'EIXO',false);g.P(ring(rC),'EIXO',false);
+    const a45=Math.PI/4,pA=[cx+Math.cos(a45)*(r.bx/2+rA+0.03)*k,cy+Math.sin(a45)*(r.by/2+rA+0.03)*k],pC=[cx+Math.cos(-a45)*(r.bx/2+rC)*k,cy+Math.sin(-a45)*(r.by/2+rC)*k];
+    const xT=Math.max(w,cx+(Math.max(r.bx,r.by)/2+rC)*k)+ts*4;
+    callout(g,pA[0],pA[1],xT,pA[1]+ts*2,'limite da armadura de punção','start',ts*.65);callout(g,pC[0],pC[1],xT,pC[1]-ts*2,"C'' (2d além da última perna)",'start',ts*.65);
+    info.push(`${r.col.split(' ')[0]}: ${puncTxt?puncTxt(st):''}`);}
+   g.D(0,-h,w,-h,-ts*3,nint(w/10));g.D(0,-h,0,0,ts*3,nint(h/10));
+   g.notes(0,-h-ts*12,[`capitel ${T} ${capDimTxt(rep)} · d = ${f2((rows[0]?rows[0].d:0)*100,1)} cm`,...info.slice(0,3)],'ÁREA DE AÇÃO — CAPITEL '+T,'cotas em cm');g.title='AREA DE ACAO '+T;return g;};
   // ---------- QUADRO DE AÇO DO TIPO
   const tb=Dwg.at(25);{const itens=[];const add=(o,q)=>{if(!o)return;let it=itens.find(i=>i.pos===o.pos);if(!it){it={pos:o.pos,d:o.d,len:o.len,q:0,qt:0,desc:posDesc0?posDesc0(o):o.kind};itens.push(it);}};
    const inT=o=>{const cid=o.kind==='ncapm'?(o.cap&&o.cap.id):o.kind==='nneg'?(o.g&&o.g.tag):(o.r&&o.r.cap);return cs.some(c=>c.id===cid);};
