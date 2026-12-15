@@ -2453,7 +2453,15 @@ function dxfDaFolha(sh) {       // a folha montada, em mm (1:1), como uma plotag
   const lay0 = n => (n === 'DES' ? 'DESENHO' : 'ENG-' + (n || '0')).replace(/[^A-Za-z0-9_-]/g, '_');
   // desenho que veio do CYPECAD fica na camada original dele (VIG_FACES, PILAR_CONCRETO, ARM_LONGITUDINAL_Ø10...),
   // com a cor da camada (a mais usada nela); o resto nas camadas Engenhar
-  const layP = p => (p.lay ? fixTxt(String(p.lay)).replace(/[^\w\-$\u00C0-\u00FF]/g, '_') : lay0(p.L));
+  // DXF R12: nome de layer só com A-Z 0-9 _ - $ e no máximo 31 letras (senão o AutoCAD não abre o arquivo).
+  // "Ø10" vira "D10", acentos saem; nome comprido é encurtado sem repetir outro.
+  const _nl = new Map(), _usados = new Set();
+  const layR12 = raw => { if (_nl.has(raw)) return _nl.get(raw);
+    let n = fixTxt(String(raw)).replace(/[ØøΦφ⌀]/g, 'D').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_\-$]/g, '_').toUpperCase() || 'ENG';
+    if (n.length > 31) n = n.slice(0, 31);
+    for (let i = 2; _usados.has(n); i++) n = n.slice(0, 31 - String(i).length - 1) + '_' + i;
+    _usados.add(n); _nl.set(raw, n); return n; };
+  const layP = p => (p.lay ? layR12(p.lay) : lay0(p.L));
   const corDe = p => (p.k === 'circ' ? p.cor : p.c) || 7, corLay = {};
   for (const p of P) if (p.lay && p.k !== 'img') { const n = layP(p), c = corDe(p); (corLay[n] ??= {})[c] = (corLay[n][c] || 0) + 1; }
   for (const n of Object.keys(corLay)) corLay[n] = +Object.entries(corLay[n]).sort((a, b) => b[1] - a[1])[0][0];
