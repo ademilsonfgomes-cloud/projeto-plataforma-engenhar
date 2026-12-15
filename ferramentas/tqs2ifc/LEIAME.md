@@ -19,3 +19,10 @@ Limitações:
 - Cargas não são importadas.
 - Vigas curvas saem em trechos retos.
 - Lajes de contorno curvo ficam fora do cálculo no app.
+
+## Pranchas de forma (DWG plotado) → IFC + projeto do Engenhar Lajes
+1. `dwgread -O JSON` no DWG das formas, depois compactar (ver `estreg.py`).
+2. `est2m.py`: lê cada planta (pilares, vigas, lajes) e grava `model.pkl`. Os pavimentos são registrados pelos nomes dos pilares.
+3. `mkifc2.py saida.ifc`: gera o IFC. Tipo ×5, pilar-parede vira apoio linear.
+4. `walls2app.py`: paredes do arquitetônico (layer 06) sobre as lajes, com a convenção TQS (TJVAZ15 / DryWall).
+5. `mkloads.py` + `node mkproj.js modelo.ifc loads.json saida.json`: monta o projeto do Engenhar Lajes (cargas por laje + paredes) e salva o JSON.

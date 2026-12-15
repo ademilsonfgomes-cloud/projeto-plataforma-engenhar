@@ -61,6 +61,7 @@ def pillars(E):
         out.append(q)
     return out
 
+MAXW=66
 def beams(E,pil):
     S=[]
     for a,b in segs(E,{1}):
@@ -74,7 +75,7 @@ def beams(E,pil):
         for j,(c,d,v,M) in enumerate(S):
             if i==j or abs(u[0]*v[1]-u[1]*v[0])>0.01:continue
             off=(c[0]-a[0])*n[0]+(c[1]-a[1])*n[1]
-            if not(9<=abs(off)<=66):continue
+            if not(9<=abs(off)<=MAXW):continue
             t0=0;t1=L;s0=(c[0]-a[0])*u[0]+(c[1]-a[1])*u[1];s1=(d[0]-a[0])*u[0]+(d[1]-a[1])*u[1]
             lo,hi=max(t0,min(s0,s1)),min(t1,max(s0,s1))
             if hi-lo<5:continue
@@ -141,8 +142,9 @@ def beams(E,pil):
             if abs(t['d'][0]*r['d'][1]-t['d'][1]*r['d'][0])>0.05:continue
             perp=abs((t['p'][0]-r['p'][0])*-t['d'][1]+(t['p'][1]-r['p'][1])*t['d'][0])
             along=(t['p'][0]-r['p'][0])*t['d'][0]+(t['p'][1]-r['p'][1])*t['d'][1]
-            if perp>3 or along<0:continue
-            if best is None or along<best[0]:best=(along,r)
+            if perp>80 or along<0:continue
+            sc=along+(0 if perp<3 else 5000+perp)
+            if best is None or sc<best[0]:best=(sc,r)
         t['root']=re.sub(r'[a-z]$','',best[1]['s']) if best else '?'
     for s in st2:
         L=math.dist(s['p0'],s['p1']);u=s['u'];n=(-u[1],u[0]);best=None
@@ -150,7 +152,7 @@ def beams(E,pil):
             if abs(t['d'][0]*u[1]-t['d'][1]*u[0])>0.1 and L>60:continue
             dx,dy=t['p'][0]-s['p0'][0],t['p'][1]-s['p0'][1];perp=abs(dx*n[0]+dy*n[1]);al=dx*u[0]+dy*u[1]
             out=max(0,-al,al-L)
-            if perp>40 or out>150:continue
+            if perp>max(40,s['w']/2+30) or out>150:continue
             sc=perp+out*0.5+(0 if (t.get('sec') and abs(t['sec'][0]-s['w'])<1.5) else 60)
             if best is None or sc<best[0]:best=(sc,t)
         if best:
@@ -168,8 +170,22 @@ def beams(E,pil):
                     break
     for s in st2:
         if not s['h']:s['h']=50.0;s['hguess']=1
-    return st2
+    # descarta 'vigas' falsas: vão entre duas vigas paralelas (faces de vigas vizinhas) e retalhos curtos
+    def spurious(s):
+        L=math.dist(s['p0'],s['p1'])
+        if L<30:return True
+        u=s['u'];n=(-u[1],u[0]);cov=0
+        for o in st2:
+            if o is s or o.get('hguess') or abs(u[0]*o['u'][1]-u[1]*o['u'][0])>0.01:continue
+            off=abs((o['p0'][0]-s['p0'][0])*n[0]+(o['p0'][1]-s['p0'][1])*n[1])
+            if abs(off-(s['w']+o['w'])/2)>1.5:continue
+            pr=lambda p:(p[0]-s['p0'][0])*u[0]+(p[1]-s['p0'][1])*u[1]
+            a,b=sorted((pr(o['p0']),pr(o['p1'])));cov+=max(0,min(b,L)-max(a,0))
+        return cov>0.5*L
+    global LAST;LAST=st2
+    return [s for s in st2 if not (s.get('hguess') and (s['w']>66 or spurious(s)))]
 
+DIL=1
 def slabs(E,pil,bms,res=2.5):
     S=segs(E,None,True)
     xs=[p[0] for s in S for p in s];ys=[p[1] for s in S for p in s]
@@ -183,7 +199,11 @@ def slabs(E,pil,bms,res=2.5):
     for a,b in S:line(a,b)
     for q in pil:
         P=q['poly'];[line(P[i],P[(i+1)%len(P)]) for i in range(len(P))]
-    M=ndimage.binary_dilation(M,iterations=1)
+    for b in (bms or []):
+        u=b['u'];n=(-u[1],u[0]);w=b['w']/2
+        A=[(b['p0'][0]+n[0]*w,b['p0'][1]+n[1]*w),(b['p1'][0]+n[0]*w,b['p1'][1]+n[1]*w),(b['p1'][0]-n[0]*w,b['p1'][1]-n[1]*w),(b['p0'][0]-n[0]*w,b['p0'][1]-n[1]*w)]
+        for i in range(4):line(A[i],A[(i+1)%4])
+    M=ndimage.binary_dilation(M,iterations=DIL)
     VX=sorted({round(a[0],1) for a,b in S if abs(a[0]-b[0])<0.5 and abs(a[1]-b[1])>20});VY=sorted({round(a[1],1) for a,b in S if abs(a[1]-b[1])<0.5 and abs(a[0]-b[0])>20})
     lab,nl=ndimage.label(~M)
     out=[];T={e['s']:e for e in E if e['t']=='TX' and e['L']==10}
@@ -199,8 +219,15 @@ def slabs(E,pil,bms,res=2.5):
                 if k:break
         R=(lab==k)
         if R[0,:].any() or R[-1,:].any() or R[:,0].any() or R[:,-1].any():
+            if DIL<7:
+                global_D=DIL
+                globals()['DIL']=DIL+3
+                try:
+                    r2=slabs([e for e in E if not(e['t']=='TX' and e['L']==10 and e['s']!=nm)],pil,bms,res)
+                finally:globals()['DIL']=global_D
+                if r2 and 'poly' in r2[0]:r2[0]['wide']=True;out.append(r2[0]);continue
             out.append({'name':nm,'leak':True,'p':t['p']});continue
-        R=ndimage.binary_dilation(R,iterations=1)
+        R=ndimage.binary_dilation(R,iterations=DIL)
         rows=[]
         for r in np.where(R.any(1))[0]:
             row=R[r];d=np.diff(np.concatenate([[0],row.astype(int),[0]]));st=np.where(d==1)[0];en=np.where(d==-1)[0]
