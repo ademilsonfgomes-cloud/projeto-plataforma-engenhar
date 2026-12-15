@@ -2450,10 +2450,16 @@ function dxfDaObra(shs, gap = 50) {
 function dxfDaFolha(sh) {       // a folha montada, em mm (1:1), como uma plotagem editável
   const L = [], g = (c, v) => L.push(String(c), String(v)), r = v => (+v).toFixed(3), H = sh.H;
   const P = allPaper(sh).filter(p => p.k !== 'clip' && p.k !== 'clipEnd');
-  const lay = n => (n === 'DES' ? 'DESENHO' : 'ENG-' + (n || '0')).replace(/[^A-Za-z0-9_-]/g, '_');
-  const nomes = [...new Set(P.map(p => p.k === 'img' ? 'ENG-CARIMBO' : lay(p.L)))];
+  const lay0 = n => (n === 'DES' ? 'DESENHO' : 'ENG-' + (n || '0')).replace(/[^A-Za-z0-9_-]/g, '_');
+  // desenho que veio do CYPECAD fica na camada original dele (VIG_FACES, PILAR_CONCRETO, ARM_LONGITUDINAL_Ø10...),
+  // com a cor da camada (a mais usada nela); o resto nas camadas Engenhar
+  const layP = p => (p.lay ? fixTxt(String(p.lay)).replace(/[^\w\-$\u00C0-\u00FF]/g, '_') : lay0(p.L));
+  const corDe = p => (p.k === 'circ' ? p.cor : p.c) || 7, corLay = {};
+  for (const p of P) if (p.lay && p.k !== 'img') { const n = layP(p), c = corDe(p); (corLay[n] ??= {})[c] = (corLay[n][c] || 0) + 1; }
+  for (const n of Object.keys(corLay)) corLay[n] = +Object.entries(corLay[n]).sort((a, b) => b[1] - a[1])[0][0];
+  const nomes = [...new Set(P.map(p => p.k === 'img' ? 'ENG-CARIMBO' : layP(p)))];
   g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$DWGCODEPAGE'); g(3, 'ANSI_1252'); g(0, 'ENDSEC');
-  const cfg = n => DXF_CAMADA[n.replace(/^ENG-/, '')] || [7];
+  const cfg = n => corLay[n] != null ? [corLay[n]] : DXF_CAMADA[n.replace(/^ENG-/, '')] || [7];
   g(0, 'SECTION'); g(2, 'TABLES'); g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1 + Object.keys(DXF_LTYPE).length);
   g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid'); g(72, 65); g(73, 0); g(40, 0);
   for (const [nm, [[desc, pad]]] of Object.entries(DXF_LTYPE)) { g(0, 'LTYPE'); g(2, nm); g(70, 0); g(3, desc); g(72, 65); g(73, pad.length);
@@ -2462,10 +2468,10 @@ function dxfDaFolha(sh) {       // a folha montada, em mm (1:1), como uma plotag
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, nomes.length + 1); g(0, 'LAYER'); g(2, '0'); g(70, 0); g(62, 7); g(6, 'CONTINUOUS');
   for (const n of nomes) { const [c, lt] = cfg(n); g(0, 'LAYER'); g(2, n); g(70, 0); g(62, c); g(6, lt || 'CONTINUOUS'); }
   g(0, 'ENDTAB'); g(0, 'ENDSEC'); g(0, 'SECTION'); g(2, 'ENTITIES');
-  const cor = p => { const c = p.k === 'circ' ? p.cor : p.c; if (c && c !== 7) g(62, c); };
+  const cor = p => { const c = p.k === 'circ' ? p.cor : p.c, n = layP(p); if (corLay[n] != null) { if (c && c !== corLay[n]) g(62, c); } else if (c && c !== 7) g(62, c); };
   for (const p of P) {
     if (p.k === 'img') { g(0, 'TEXT'); g(8, 'ENG-CARIMBO'); g(10, r(p.x)); g(20, r(H - p.y - p.h * .7)); g(30, 0); g(40, r(p.h * .5)); g(1, 'ENGENHAR'); continue; }
-    const ly = lay(p.L);
+    const ly = layP(p);
     if (p.k === 'line') { g(0, 'LINE'); g(8, ly); cor(p); g(10, r(p.a[0])); g(20, r(H - p.a[1])); g(30, 0); g(11, r(p.b[0])); g(21, r(H - p.b[1])); g(31, 0); }
     else if (p.k === 'circ') { g(0, 'CIRCLE'); g(8, ly); cor(p); g(10, r(p.c[0])); g(20, r(H - p.c[1])); g(30, 0); g(40, r(p.r)); }
     else if (p.k === 'pl') {
@@ -2731,7 +2737,43 @@ function empacotaColunas(grupos, area) {
 }
 // enche UMA folha: percorre os desenhos na ordem e põe cada um no ponto livre mais alto e à esquerda;
 // o que não couber fica para a próxima folha. Um desenho só passa na frente de no máximo maxPulos que ficaram.
+// vigas em linhas: cada linha com os desenhos alinhados pelo topo, da esquerda para a direita, na ordem (V1, V2, V3...).
+// Se o próximo não cabe no resto da linha, entra o primeiro seguinte que couber (menos espaço sobrando).
+// Desenho muito alto (a planta de forma) não define a altura da linha: as linhas seguintes passam ao lado dele.
+function encheLinhas(lista, area) {
+  const xF = area.xFull || area.x1, PAD = 3, GV = 4, H = area.y1 - area.y0, ocup = [];
+  const lim = (y0, y1) => { let x = xF; for (const b of area.bloq || []) if (y0 < b[3] && y1 > b[1]) x = Math.min(x, b[0]); return x; };
+  if (area._sky) for (const q of area._sky) if (q.y > area.y0 + 1e-6) ocup.push([q.x, area.y0, q.x + q.w, q.y]);
+  const livre = (x, y, w, h) => !ocup.some(b => x < b[2] - 1e-6 && b[0] < x + w - 1e-6 && y < b[3] - 1e-6 && b[1] < y + h - 1e-6);
+  const xLivre = (x0, y, w, h) => {       // primeiro x >= x0 onde cabe nesta linha
+    const xs = [x0, ...ocup.filter(b => y < b[3] && b[1] < y + h).map(b => b[2])].filter(v => v >= x0 - 1e-6).sort((a, b) => a - b);
+    for (const x of xs) if (x + w <= lim(y, y + h) + 1e-6 && livre(x, y, w, h)) return x;
+    return null;
+  };
+  const resto = lista.map(it => ({it, w: it.g.w + 2 * PAD, h: it.g.h + 2 * PAD})), postos = [];
+  const alto = o => o.h > .55 * H;
+  let y = area.y0, guarda = 0;
+  while (resto.length && y < area.y1 - 5 && guarda++ < 400) {
+    let x = area.x0, hLin = 0, nLin = 0;
+    for (let i = 0; i < resto.length;) {
+      const o = resto[i];
+      if (y + o.h > area.y1 + 1e-6) { i++; continue; }
+      const xx = xLivre(x, y, o.w, o.h);
+      if (xx == null) { i++; continue; }
+      postos.push({...o.it, x: xx + PAD, y: y + PAD}); ocup.push([xx, y, xx + o.w, y + o.h]);
+      x = xx + o.w; nLin++; if (!alto(o)) hLin = Math.max(hLin, o.h);
+      resto.splice(i, 1); i = 0;          // volta para o começo da lista: o próximo na ordem tem a vez
+    }
+    if (hLin) y += hLin + GV;
+    else {                                  // nada (ou só desenho alto) nesta linha: desce até o fim do primeiro obstáculo
+      const prox = ocup.filter(b => b[3] > y + 1e-6).map(b => b[3]).sort((a, b) => a - b)[0];
+      y = prox != null && prox > y + 1 ? (nLin ? Math.min(prox, y + 20) : prox) : y + 10;
+    }
+  }
+  return {postos, fora: resto.map(o => o.it)};
+}
 function encheFolha(lista, area, maxPulos = 12) {
+  if (area.linhas) return encheLinhas(lista, area);
   const xF = area.xFull || area.x1, PAD = 3, H = area.y1 - area.y0;
   const lim = (y0, y1) => { let x = xF; for (const b of area.bloq || []) if (y0 < b[3] && y1 > b[1]) x = Math.min(x, b[0]); return x; };
   let sky = area._sky ? area._sky.map(q => ({...q})) : [{x: area.x0, y: area.y0, w: xF - area.x0}];
@@ -2902,7 +2944,7 @@ function empacotaConjunto(conj) {
     let pend = [], ok = true, guarda = 0;
     const enche = A => {
       const lista = grupos.map((g, k) => ({g, k})).filter(o => !feito.has(o.k));
-      const r = encheFolha(lista, A);
+      const r = encheFolha(lista, conj.some(i => i.tipo === 'VIGAS' || i.tipo === 'FORMA') && ST.projeto.vigasLinhas !== false ? {...A, linhas: true} : A);
       return {fol: r.postos.map(o => ({g: o.g, x: o.x, y: o.y})), idx: r.postos.map(o => o.k)};
     };
     while ((feito.size < grupos.length || pend.length) && guarda++ < 500) {
@@ -5659,11 +5701,102 @@ function resEdVigas(it) {
     const r = aplicaEdViga(g, edVig()[k]).res; out.push({nomes: k.split('|').pop().split('='), res: r}); }
   return out;
 }
+// ---------------------------------------------------------------- cotas na planta de forma
+// escala da planta: cm reais por unidade do desenho, pelos pilares ("(25x60)" ao lado do contorno do pilar)
+function cmPorUnidade(g) {
+  const pls = g.prims.filter(p => p.k === 'pl' && /^PILAR_CONCRETO$/i.test(p.lay || ''));
+  const rs = [];
+  for (const t of g.prims.filter(p => p.k === 'text' && /^PILAR_DIM$/i.test(p.lay || ''))) {
+    const m = t.s.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i); if (!m) continue;
+    const a = +m[1].replace(',', '.'), b = +m[2].replace(',', '.');
+    let best = null, dmin = Infinity;
+    for (const pl of pls) { const bx = caixaPrim(pl), d = Math.hypot((bx[0] + bx[2]) / 2 - t.p[0], (bx[1] + bx[3]) / 2 - t.p[1]); if (d < dmin) { dmin = d; best = bx; } }
+    if (!best) continue;
+    const w = best[2] - best[0], h = best[3] - best[1]; if (!(w > 0 && h > 0)) continue;
+    const r1 = Math.min(a, b) / Math.min(w, h), r2 = Math.max(a, b) / Math.max(w, h);
+    if (Math.abs(r1 / r2 - 1) < .06) rs.push((r1 + r2) / 2);
+  }
+  if (rs.length < 2) return null;
+  rs.sort((x, y) => x - y); return rs[rs.length >> 1];
+}
+function cotasForma(g) {
+  const P = g.prims, ehT = (p, re) => p.k === 'text' && re.test(p.lay || '');
+  const lajes = P.filter(p => ehT(p, /^PA_NUM_ALTUR$/i) && /^L\s*\d+/i.test(p.s.trim()));
+  if (!lajes.length || !P.some(p => p.k === 'line' && /^VIG_FACES$/i.test(p.lay || ''))) return g;
+  const cpu = cmPorUnidade(g); if (!cpu) return g;
+  const segsDe = p => p.k === 'line' ? [[p.a, p.b]] : p.pts.slice(1).map((q, i) => [p.pts[i], q]).concat(p.closed ? [[p.pts[p.pts.length - 1], p.pts[0]]] : []);
+  const barr = P.filter(p => (p.k === 'line' || p.k === 'pl') && /^(VIG_FACES|VIG_INT_ALTAS|PILAR_CONCRETO)$/i.test(p.lay || '')).flatMap(segsDe);
+  const hT = lajes[0].h, novos = [], TX = 'ENG_COTAS_LAJES', TP = 'ENG_COTAS_PILARES', COR = 2;
+  // primeira barreira a partir de (x,y) na direção d (1: +x/+y; -1), eixo 'x' (raio horizontal) ou 'y'
+  const raio = (x, y, eixo, d, max = 60) => {
+    let best = Infinity;
+    for (const [a, b] of barr) {
+      if (eixo === 'x') { if (Math.abs(a[1] - b[1]) < 1e-9 || (y - a[1]) * (y - b[1]) > 0) continue; const xi = a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), t = (xi - x) * d; if (t > 1e-6 && t < best) best = t; }
+      else { if (Math.abs(a[0] - b[0]) < 1e-9 || (x - a[0]) * (x - b[0]) > 0) continue; const yi = a[1] + (x - a[0]) / (b[0] - a[0]) * (b[1] - a[1]), t = (yi - y) * d; if (t > 1e-6 && t < best) best = t; }
+    }
+    return best < max ? best : null;
+  };
+  const tick = (q, L) => { const k = hT * .45; novos.push({k: 'line', a: [q[0] - k, q[1] - k], b: [q[0] + k, q[1] + k], L: 'DES', c: COR, lw: .25, lay: L}); };
+  const cota = (a, b, txt, vert, L) => {
+    novos.push({k: 'line', a, b, L: 'DES', c: COR, lw: .18, lay: L}); tick(a, L); tick(b, L);
+    // o número vai no meio; se cair em cima de outro texto (nome de laje, pilar...), anda ao longo da linha
+    const mk = t => { const m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      return vert ? {k: 'text', p: [m[0] - hT * .35, m[1]], s: txt, h: hT * .8, ha: 'c', va: 'b', ang: 90, L: 'DES', c: COR, lay: L}
+                  : {k: 'text', p: [m[0], m[1] + hT * .35], s: txt, h: hT * .8, ha: 'c', va: 'b', ang: 0, L: 'DES', c: COR, lay: L}; };
+    const bate = q => { const c = caixaPrim(q); return textos.some(o => c[0] < o[2] && o[0] < c[2] && c[1] < o[3] && o[1] < c[3]); };
+    let tq = null; for (const t of [.5, .35, .65, .2, .8, .1, .9]) { const q = mk(t); if (!bate(q)) { tq = q; break; } }
+    tq ??= mk(.5); novos.push(tq); textos.push(caixaPrim(tq));
+  };
+  const fmtC = u => String(Math.round(u * cpu));
+  const textos = P.filter(p => p.k === 'text').map(caixaPrim);
+  // 1) lajes: uma cota em cada sentido, por dentro (face a face das vigas)
+  for (const t of lajes) {
+    const bx = caixaPrim(t), cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2;
+    // vão de cada sentido passando pelo nome; a linha da cota fica afastada do nome (1/4 do vão), sem cobrir o "L3 h=8"
+    const b0 = raio(cx, cy, 'y', -1), c0 = raio(cx, cy, 'y', 1), e0 = raio(cx, cy, 'x', -1), d0 = raio(cx, cy, 'x', 1);
+    // a 40 cm da face da viga, por dentro da laje: a horizontal perto da viga de baixo, a vertical perto da viga da direita
+    // (laje estreita, menos de 1 m: no meio)
+    const d40 = 40 / cpu, meio = (a, b) => (a + b) / 2;
+    const yH = b0 != null && c0 != null ? ((b0 + c0) * cpu < 100 ? meio(cy - b0, cy + c0) : cy - b0 + d40) : bx[1] - hT * 2.6;
+    const xV = e0 != null && d0 != null ? ((e0 + d0) * cpu < 100 ? meio(cx - e0, cx + d0) : cx + d0 - d40) : bx[2] + hT * 2.2;
+    const e = raio(cx, yH, 'x', -1), d = raio(cx, yH, 'x', 1), b_ = raio(xV, cy, 'y', -1), c_ = raio(xV, cy, 'y', 1);
+    if (e != null && d != null && e + d > hT * 4) cota([cx - e, yH], [cx + d, yH], fmtC(e + d), false, TX);
+    if (b_ != null && c_ != null && b_ + c_ > hT * 4) cota([xV, cy - b_], [xV, cy + c_], fmtC(b_ + c_), true, TX);
+  }
+  // 2) pilar fora do cruzamento de vigas: cota (eixo a eixo) até o cruzamento ou a ponta mais perto, ao longo da viga
+  const eixos = P.filter(p => p.k === 'line' && /^VIG_EIXOS$/i.test(p.lay || ''));
+  const H_ = eixos.filter(l => Math.abs(l.a[1] - l.b[1]) < 1e-6 * 50), V_ = eixos.filter(l => Math.abs(l.a[0] - l.b[0]) < 1e-6 * 50);
+  const pilares = P.filter(p => p.k === 'pl' && /^PILAR_CONCRETO$/i.test(p.lay || '')).map(pl => { const b = caixaPrim(pl); return {b, c: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]}; });
+  const dentro = (v, a, b, tol) => v >= Math.min(a, b) - tol && v <= Math.max(a, b) + tol;
+  for (const pi of pilares) {
+    const hw = (pi.b[2] - pi.b[0]) / 2, hh = (pi.b[3] - pi.b[1]) / 2;
+    const emH = H_.filter(l => Math.abs(l.a[1] - pi.c[1]) <= hh + 1e-6 && dentro(pi.c[0], l.a[0], l.b[0], hw));
+    const emV = V_.filter(l => Math.abs(l.a[0] - pi.c[0]) <= hw + 1e-6 && dentro(pi.c[1], l.a[1], l.b[1], hh));
+    const faz = (lin, horiz) => {      // pilar só numa viga: estações ao longo dela = pontas e cruzamentos
+      const y0 = lin.a[1], x0 = lin.a[0];
+      const col = (horiz ? H_.filter(l => Math.abs(l.a[1] - y0) < 1e-3) : V_.filter(l => Math.abs(l.a[0] - x0) < 1e-3));
+      const est = [];
+      for (const l of col) est.push(...(horiz ? [l.a[0], l.b[0]] : [l.a[1], l.b[1]]));
+      for (const l of (horiz ? V_ : H_)) { if (horiz) { if (dentro(y0, l.a[1], l.b[1], 1e-3) && col.some(c => dentro(l.a[0], c.a[0], c.b[0], 1e-3))) est.push(l.a[0]); }
+        else if (dentro(x0, l.a[0], l.b[0], 1e-3) && col.some(c => dentro(l.a[1], c.a[1], c.b[1], 1e-3))) est.push(l.a[1]); }
+      const v = horiz ? pi.c[0] : pi.c[1], mn = horiz ? hw : hh;
+      const cand = est.filter(e => Math.abs(e - v) > mn + 1e-3).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0];
+      if (cand == null) return;
+      const off = hT * 3.2 * (horiz ? 1 : -1);
+      if (horiz) cota([Math.min(cand, v), y0 + off + hh], [Math.max(cand, v), y0 + off + hh], fmtC(Math.abs(cand - v)), false, TP);
+      else cota([x0 + off - hw, Math.min(cand, v)], [x0 + off - hw, Math.max(cand, v)], fmtC(Math.abs(cand - v)), true, TP);
+    };
+    if (emH.length && !emV.length) faz(emH[0], true);
+    else if (emV.length && !emH.length) faz(emV[0], false);
+  }
+  return novos.length ? {...g, prims: P.concat(novos)} : g;
+}
 function vigasNoGrupo(g, it) {
   if (!it || (it.tipo !== 'FORMA' && it.tipo !== 'VIGAS')) return g;
   if (it.tipo === 'VIGAS') { const ops = opsDaViga(it, g); if (ops.length) g = aplicaEdViga(g, ops).g; }
   if (ST.projeto.corpoBarra !== false) g = corpoBarras(g);
   if (ST.projeto.fechaParedes !== false) g = fechaParedes(g);
+  if (ST.projeto.cotasForma !== false) g = cotasForma(g);
   if (ST.projeto.tiraME !== false) g = tiraNomesME(g);
   if (ST.projeto.secaoForma === false && g.prims.some(p => p.k === 'text' && /^VIG_REF_VIGAS$/i.test(p.lay || '')))     // forma sem o "15/40" das vigas
     g = {...g, prims: g.prims.filter(p => !(p.k === 'text' && (/^VIG_DIM_VIGAS$/i.test(p.lay || '') || /^\d{2,3}\s*\/\s*\d{2,3}$/.test(p.s.trim()))))};
