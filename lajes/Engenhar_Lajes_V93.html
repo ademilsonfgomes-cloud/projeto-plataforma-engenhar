@@ -679,7 +679,7 @@ function tqsSvg(D,view){const s0=SCALE,bw=D.bw*s0,hb=bw/2,cvu=D.cv*s0,K='#111',f
  const pc=0.2*s0;for(const k of cols){const[x,y]=k.split(',').map(Number);g+=`<rect x="${x-pc/2}" y="${y-pc/2}" width="${pc}" height="${pc}" fill="#9a9a9a" stroke="${K}" stroke-width="0.6"/>`;}
  return g;})();
  const tagAt={pos:[.6,.68],neg:[.5,.5],dist:[.5,.5],negall:[.5,.5]}[view];
- for(const r of rooms){if(r.part)continue;const p=last.P[r.id];g+=T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]-4,r.id,'middle',0,11,'font-weight="700"')+T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]+8,p.L?'h='+p.h:cfg[r.id].type,'middle',0,fs2);}
+ for(const r of rooms){if(r.part)continue;if(window.protIs&&protIs(r)){g+=protSvg(r,T,K);continue;}const p=last.P[r.id];g+=T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]-4,r.id,'middle',0,11,'font-weight="700"')+T(r.x+r.w*tagAt[0],r.y+r.h*tagAt[1]+8,p.L?'h='+p.h:cfg[r.id].type,'middle',0,fs2);}
  const drawn=[],place=(dir,c0,a0,a1)=>{let c=c0;while(drawn.some(d=>d.dir===dir&&Math.abs(d.c-c)<4&&d.a0<a1&&d.a1>a0))c+=6;drawn.push({dir,c,a0,a1});return c;};
  const ex=hb-cvu,W=1.6,R='#000';
  if(view==='pos'){
@@ -1647,11 +1647,11 @@ function formaPlanSvg(){if(!MODEL)return null;const K='#111',fs=8.6,f2s=7,TX=[];
   for(const P of slabPolys())g+=`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${K}" stroke-width="0.75" data-ly="FORMA"/>`;
   g+=cubetasSvg(K);g+=lisaTqs('forma',T,0,'',K,null);
   for(const s of formaSegs())g+=`<line x1="${s[0]}" y1="${s[1]}" x2="${s[2]}" y2="${s[3]}" stroke="${K}" stroke-width="0.75" data-ly="FORMA"/>`;
-  for(const c of MODEL.cols)g+=`<polygon points="${c.poly.map(p=>p.join(',')).join(' ')}" fill="#9a9a9a" stroke="${K}" stroke-width="0.75" data-ly="PILAR"/>`;
-  for(const r of rooms){if(r.part)continue;const cx=r.x+r.w/2,cy=r.y+r.h/2,hh=cfg[r.id]&&cfg[r.id].h;T(cx,cy-1,r.id,'middle',0,11,'font-weight="700"');T(cx,cy+9,`h=${hh||r.hcm||''}${r.bal?' · balanço':''}${r.kind==='Nervurada'&&!r.skip&&cfg[r.id]?` · nervurada ${cfg[r.id].nhn}+${cfg[r.id].nhf} a=${cfg[r.id].na}`:''}`,'middle',0,f2s);}
+  for(const c of MODEL.cols)g+=window.metIs&&metIs(c)?metSvg(c,K):`<polygon points="${c.poly.map(p=>p.join(',')).join(' ')}" fill="#9a9a9a" stroke="${K}" stroke-width="0.75" data-ly="PILAR"/>`;
+  for(const r of rooms){if(r.part)continue;if(window.protIs&&protIs(r)){g+=protSvg(r,T,K);continue;}const cx=r.x+r.w/2,cy=r.y+r.h/2,hh=cfg[r.id]&&cfg[r.id].h;T(cx,cy-1,r.id,'middle',0,11,'font-weight="700"');T(cx,cy+9,`h=${hh||r.hcm||''}${r.bal?' · balanço':''}${r.kind==='Nervurada'&&!r.skip&&cfg[r.id]?` · nervurada ${cfg[r.id].nhn}+${cfg[r.id].nhf} a=${cfg[r.id].na}`:''}`,'middle',0,f2s);}
   for(const q of MODEL.beams){const nm=shortName(q.name);if(!nm)continue;const dx=q.x2-q.x1,dy=q.y2-q.y1,mx=(q.x1+q.x2)/2,my=(q.y1+q.y2)/2;
     if(Math.abs(dx)>=Math.abs(dy))T(mx,my-q.bu/2-2.5,nm,'middle',0,f2s);else T(mx-q.bu/2-2.5,my,nm,'middle',-90,f2s);}
-  for(const c of MODEL.cols){const xs=c.poly.map(p=>p[0]),ys=c.poly.map(p=>p[1]);T(Math.max(...xs)+2,Math.min(...ys)-2,shortName(c.name),'start',0,f2s);}
+  for(const c of MODEL.cols){const xs=c.poly.map(p=>p[0]),ys=c.poly.map(p=>p[1]);(window.metIs&&metIs(c)?metLab(c,xs,ys,T,f2s):T(Math.max(...xs)+2,Math.min(...ys)-2,shortName(c.name),'start',0,f2s));}
   const b=MODEL.bu;return `<svg viewBox="${b.x0-40} ${b.y0-40} ${b.x1-b.x0+80} ${b.y1-b.y0+80}">${g}${TX.join('')}</svg>`;}
 
 // ===== IFC → pavimento de lajes (Hipólita incorporado ou arquivo IFC próprio) =====
@@ -1678,7 +1678,7 @@ function loadStorey(i,fresh){if(!IFCM)return;saveCfg();
   const st=IFCM.storeys[i],F=IFCM.floors[i],S=SCALE,b=F.bounds,tx=x=>(x-b.x0)*S+40,ty=y=>(y-b.y0)*S+40;STOREY=i;
   const list=F.rooms.map(r=>({id:r.id,ifc:r.ifc,name:r.name,beam:r.beam,nerv:r.nerv,bal:r.bal,freeTxt:r.freeTxt,x:tx(r.x),y:ty(r.y),w:r.w*S,h:r.h*S,kind:r.kind,hcm:r.hcm,free:r.free,skip:r.skip,face:{x0:tx(r.face.x0),y0:ty(r.face.y0),x1:tx(r.face.x1),y1:ty(r.face.y1)},poly:r.poly.map(p=>[tx(p[0]),ty(p[1])])}));if(window.panoFix)panoFix(list,F,tx,ty,S,IFCM.file+'|'+decIfc(st.name));
   MODEL={kind:'ifc',file:IFCM.file,storey:decIfc(st.name),elev:st.elev,warn:F.warn,bw:F.bw,schema:IFCM.schema,
-    beams:F.beams.map(q=>({...q,x1:tx(q.x1),y1:ty(q.y1),x2:tx(q.x2),y2:ty(q.y2),bu:q.b*S})),cols:F.cols.map(c=>({...c,poly:c.poly.map(p=>[tx(p[0]),ty(p[1])])})),
+    vig:F.beams.filter(q=>/^vigota/i.test(q.name)).map(q=>({...q,x1:tx(q.x1),y1:ty(q.y1),x2:tx(q.x2),y2:ty(q.y2)})),beams:F.beams.filter(q=>!/^vigota/i.test(q.name)).map(q=>({...q,x1:tx(q.x1),y1:ty(q.y1),x2:tx(q.x2),y2:ty(q.y2),bu:q.b*S})),cols:F.cols.map(c=>({...c,poly:c.poly.map(p=>[tx(p[0]),ty(p[1])])})),
     bu:{x0:40,y0:40,x1:tx(b.x1),y1:ty(b.y1)},flatsM:F.flats||[],T0:{x0:b.x0,y0:b.y0}};if(window.beamFix)beamFix(MODEL.file+'|'+MODEL.storey);if(!fresh&&FCFGS[MODEL.file+'|'+MODEL.storey])MODEL.flatCfg=FCFGS[MODEL.file+'|'+MODEL.storey];
   const key=MODEL.file+'|'+MODEL.storey,sv=!fresh&&svFor(CFGS[key],list),G=+$('ifcG').value||0,Q=$('ifcQ').value===''?1.5:+$('ifcQ').value;
   useRooms(list,Object.fromEntries(list.map(r=>[r.id,sv&&sv[r.id]?sv[r.id]:{type:r.skip?'Fora do cálculo':r.bal?'Balanço':r.kind==='Nervurada'?'Nervurada':'Maciça',h:String(r.hcm),g:String(G),q:String(Q),uso:$('ifcUso')?$('ifcUso').value:'res',pl:'2',truss:'TR8',direction:'X',...(r.nerv?{na:String(r.nerv.na),nbw:String(r.nerv.nbw),nhn:String(r.nerv.nhn),nhf:String(r.nerv.nhf),forma:r.nerv.forma||''}:{})}])));
@@ -1710,7 +1710,7 @@ function footSvg(){if(!MODEL)return '<text x="365" y="510" fill="#9bc1d7" font-s
 function formaIfc(K){let g='';const L=(x1,y1,x2,y2,w=0.7,da='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${K}" stroke-width="${w}"${da?` stroke-dasharray="${da}"`:''}/>`;
   for(const s of formaSegs())g+=`<line x1="${s[0]}" y1="${s[1]}" x2="${s[2]}" y2="${s[3]}" stroke="${K}" stroke-width="0.75" data-ly="FORMA"/>`;
   for(const P of slabPolys())g+=`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${K}" stroke-width="0.75" data-ly="FORMA"/>`;
-  for(const c of MODEL.cols)g+=`<polygon points="${c.poly.map(p=>p.join(',')).join(' ')}" fill="#9a9a9a" stroke="${K}" stroke-width="0.75" data-ly="PILAR"/>`;
+  for(const c of MODEL.cols)g+=window.metIs&&metIs(c)?metSvg(c,K):`<polygon points="${c.poly.map(p=>p.join(',')).join(' ')}" fill="#9a9a9a" stroke="${K}" stroke-width="0.75" data-ly="PILAR"/>`;
   for(const r of rooms)if(r.skip){const f=r.face;g+=`<rect x="${f.x0}" y="${f.y0}" width="${f.x1-f.x0}" height="${f.y1-f.y0}" fill="none" stroke="${K}" stroke-width="${r.bal?0.7:0.5}"${r.bal?'':' stroke-dasharray="4 3"'}/>`;}
   return g;}
 function ifcProps(r){if(!MODEL||!r)return;const fw=(r.face.x1-r.face.x0)/SCALE,fh=(r.face.y1-r.face.y0)/SCALE;
@@ -2148,7 +2148,7 @@ const PLOT_NOTES_F=()=>{const c=C();return [`Concreto C${c.fck} (fck ${c.fck} MP
   'Negativos com dobras nas pontas de h − 2·c<sub>neg</sub>; armadura de distribuição sob os negativos, conforme a relação do aço.',
   'Retirada do escoramento só após o concreto atingir a resistência prevista; respeitar a sequência de desforma.',
   'Cura úmida das lajes por, no mínimo, 7 dias.',
-  'Qualquer alteração deve ser aprovada pelo responsável técnico.'];};
+  'Qualquer alteração deve ser aprovada pelo responsável técnico.',...(window.protNote&&protNote()?[protNote()]:[]),...(window.metNote&&metNote()?[metNote()]:[])];};
 let PLOT={format:'A1',orient:'landscape',bw:true,stamp:{...ENG_PLOT.DEFAULT},revs:[],logo:''},PLOT_LAST=null;
 const plotKey=()=>'eng-plot:lajes:'+(MODEL?MODEL.file+'|'+MODEL.storey:'demo');
 const STAMP0={title:'PROJETO ESTRUTURAL · LAJES',units:'COTAS cm · NÍVEIS m'};
@@ -3606,4 +3606,39 @@ main{margin-left:var(--lc)!important;width:auto!important}
     if(Object.keys(pz).length){for(const [c,v] of Object.entries(k.pz||{}))pz[c]={...(pz[c]||{}),...v};const L2=_run.call(this,fl,{...k,pz,__std:true});if(L2)L=L2;}}}catch(e){console.error(e);}
   return L;};
 })();</script>
+<script>
+// ===== lajes protendidas (vigotas pré-fabricadas): só indicação em planta + nota; fornecedor calcula =====
+function protIs(r){return !!r&&(r.kind==='Pré-fabricada'||(typeof cfg!=='undefined'&&cfg[r.id]&&cfg[r.id].type==='Pré-fabricada'));}
+function protDir(r){let sx=0,sy=0;for(const v of (MODEL&&MODEL.vig)||[]){const mx=(v.x1+v.x2)/2,my=(v.y1+v.y2)/2;if(mx<r.x||mx>r.x+r.w||my<r.y||my>r.y+r.h)continue;sx+=Math.abs(v.x2-v.x1);sy+=Math.abs(v.y2-v.y1);}
+  return sx||sy?(sx>=sy?'x':'y'):(r.w>=r.h?'x':'y');}
+function protMain(r){if(!/\(parte\)/.test(r.name||''))return true;const g=rooms.filter(q=>q.name===r.name&&protIs(q));return g.reduce((a,b)=>b.w*b.h>a.w*a.h?b:a,r)===r;}
+function protSvg(r,T,K){if(!protMain(r))return '';const cx=r.x+r.w/2,cy=r.y+r.h/2,d=protDir(r),fz=Math.max(5,Math.min(11,r.w*.9/(15*.62))),fz2=Math.max(4,Math.min(7,fz*.66));let s='',o='';
+  const add=v=>{if(typeof v==='string')o+=v;};
+  const L=(x1,y1,x2,y2)=>s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${K}" stroke-width="0.6" data-ly="ANOT"/>`;
+  const ah=Math.max(3,fz*.55);
+  add(T(cx,cy-fz*.4,'LAJE PROTENDIDA','middle',0,fz,'font-weight="700"'));
+  add(T(cx,cy+fz*.6,`${rooms.filter(q=>q.name===r.name&&protIs(q)&&/\(parte\)/.test(q.name)).map(q=>q.id).join('/')||r.id} · h=${r.hcm||(cfg[r.id]&&cfg[r.id].h)||''} cm · vigotas protendidas`,'middle',0,fz2));
+  if(d==='x'){const y=cy+fz*1.9,x0=r.x+r.w*.12,x1=r.x+r.w*.88;L(x0,y,x1,y);L(x0,y,x0+ah,y-ah*.5);L(x0,y,x0+ah,y+ah*.5);L(x1,y,x1-ah,y-ah*.5);L(x1,y,x1-ah,y+ah*.5);
+    add(T(cx,y+fz2*1.5,'SENTIDO DAS VIGOTAS','middle',0,fz2));}
+  else{const x=r.x+r.w*.9,y0=r.y+r.h*.12,y1=r.y+r.h*.88;L(x,y0,x,y1);L(x,y0,x-ah*.5,y0+ah);L(x,y0,x+ah*.5,y0+ah);L(x,y1,x-ah*.5,y1-ah);L(x,y1,x+ah*.5,y1-ah);
+    add(T(x-fz2*.8,(y0+y1)/2,'SENTIDO DAS VIGOTAS','middle',-90,fz2));}
+  return s+o;}
+function protNote(){if(typeof rooms==='undefined'||!rooms.some(protIs))return null;
+  return 'LAJE PROTENDIDA: as lajes indicadas como "LAJE PROTENDIDA" (vigotas protendidas, no sentido indicado em planta) deverão ser fornecidas, calculadas e detalhadas pela empresa fornecedora, que será responsável pelo seu projeto e execução e deverá emitir a respectiva ART/RRT; conferir cargas, apoios e compatibilização com este projeto antes da execução.';}
+(function(){const o=window.loadStorey;if(typeof o!=='function')return;window.loadStorey=function(){const r=o.apply(this,arguments);try{for(const q of rooms)if(q.kind==='Pré-fabricada'&&cfg[q.id]){cfg[q.id].type='Pré-fabricada';if(q.hcm)cfg[q.id].h=String(q.hcm);}}catch(e){}return r;};})();
+</script>
+<script>
+// ===== pilares metálicos (perfil W/H) que nascem sobre vigas: desenho em H, sem hachura, e nota =====
+function metIs(c){return /\(\s*(W|HP|H|CS|CVS|VS)\s*\d{2,3}\s*[xX×]/i.test(c&&c.name||'');}
+function metProf(c){const m=String(c.name||'').match(/\(([^)]*)\)/);return m?m[1].toUpperCase():'';}
+function metSvg(c,K){const xs=c.poly.map(p=>p[0]),ys=c.poly.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=x1-x0,h=y1-y0,tf=h*.12,tw=w*.12,cx=(x0+x1)/2;
+  const P=[[x0,y0],[x1,y0],[x1,y0+tf],[cx+tw/2,y0+tf],[cx+tw/2,y1-tf],[x1,y1-tf],[x1,y1],[x0,y1],[x0,y1-tf],[cx-tw/2,y1-tf],[cx-tw/2,y0+tf],[x0,y0+tf]];
+  return `<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${K}" stroke-width="0.75" data-ly="PILAR"/>`;}
+function metName(c){return metIs(c)?String(c.name).replace(/^Pilar\s*/i,'P').replace(/\s*\(.*$/,'')+' · METÁLICO '+metProf(c):shortName(c.name);}
+function metNote(){const L=(MODEL&&MODEL.cols||[]).filter(metIs);if(!L.length)return null;const nm=L.map(c=>metName(c).split(' ')[0]);const pr=[...new Set(L.map(metProf))].join(' / ');
+  return `PILARES METÁLICOS: ${nm.join(', ')} são pilares metálicos (perfis ${pr}) que nascem sobre as vigas deste nível — não são de concreto. Chapa de base, chumbadores e insertos conforme projeto da estrutura metálica; posicionar os chumbadores nas vigas antes da concretagem.`;}
+</script>
+<script>
+function metLab(c,xs,ys,T,fs){const x=Math.max(...xs)+2,y=Math.max(...ys)+fs;T(x,y,metName(c).split(' ')[0]+' METÁLICO','start',0,fs);T(x,y+fs*1.45,'perfil '+metProf(c),'start',0,fs);}
+</script>
 </body></html>
