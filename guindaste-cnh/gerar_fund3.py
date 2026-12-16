@@ -378,7 +378,7 @@ T((bx0 + 3, yv - 2), 'Memória de cálculo: MC-FUND-01 (rev. 01)', 1.8, bold=Tru
 
 # ================= COLUNA DIREITA (x 650–830): NOTAS + CONVENÇÕES =================
 cx0, cx1 = 650, 830
-panel(cx0, 584, cx1, 200, 'NOTAS')
+panel(cx0, 584, cx1, 205, 'NOTAS')
 groups = [('GERAIS', ['Concreto estrutural C25 (fck = 25 MPa) e aço CA-50. Cobrimento nominal de 50 mm (fundação em contato com o solo).',
                       'Cotas em cm e níveis em m. ±0,00 = piso acabado = topo do bloco B1.',
                       'Executar locação, cotas e níveis conforme este projeto; em caso de divergência na obra, suspender o serviço e consultar o projetista.']),
@@ -406,21 +406,21 @@ for g, its in groups:
         n += 1
         for j, w in enumerate(textwrap.wrap(s_, 108)): lines.append(('N' if j == 0 else 'C', ('%02d. ' % n if j == 0 else '') + w))
 nN = sum(1 for l in lines if l[0] == 'N'); nC = sum(1 for l in lines if l[0] == 'C')
-avail = 584 - 16 - 208; step = min(11.0, avail / (nN + .55 * nC + 1.6 * len(groups)))
+avail = 584 - 16 - 213; step = min(11.0, avail / (nN + .55 * nC + 1.6 * len(groups)))
 yn = 570
 for kind, s_ in lines:
     if kind == 'H': yn -= step * .6; T((cx0 + 3, yn), s_, 2.2, bold=True); yn -= step
     elif kind == 'N': yn -= step * .0; T((cx0 + 4, yn), s_, 2.1); yn -= step
     else: yn += step * .45; T((cx0 + 10.2, yn), s_, 2.1); yn -= step
-panel(cx0, 195, cx1, 88, 'CONVENÇÕES')
+panel(cx0, 200, cx1, 133, 'CONVENÇÕES')
 for i, (lyr, w, dsh, s) in enumerate([('ARMACAO', .7, False, 'ARMADURA PRINCIPAL (N1, N3, N5)'), ('ESTRIBO', .7, False, 'ESTRIBOS E COSTELAS (N2, N4)'),
                                       ('ARMACAO2', .7, False, 'N1 DO TUBULÃO DENTRO DO BLOCO (NOS CORTES DO B1)'), ('PERSP', .35, True, 'EQUIPAMENTO, PLACA E CHUMBADORES — FORNECIMENTO OMEGA'),
                                       ('FORMA', .25, True, 'CONTORNO EM VISTA / ELEMENTO DE REFERÊNCIA'), ('EIXO', .25, True, 'EIXOS E REFERÊNCIAS DE LOCAÇÃO'),
                                       ('COTAS', .25, False, 'COTAS (cm) E NÍVEIS (m)')]):
-    yy = 180 - i * 11.5; L((cx0 + 6, yy), (cx0 + 22, yy), lyr, w, dsh); T((cx0 + 27, yy), s, 2.0, mid=True)
+    yy = 188 - i * 8.3; L((cx0 + 6, yy), (cx0 + 22, yy), lyr, w, dsh); T((cx0 + 27, yy), s, 2.0, mid=True)
 
 # ================= CARIMBO (padrão Engenhar Muros) =================
-c0, c1, ct = 650, 830, 83
+c0, c1, ct = 650, 830, 128
 rect(c0, 11, c1, ct, 'CARIMBO', .5)
 L((c0, 61), (c1, 61), 'CARIMBO', .3); L((c0, 50), (c1, 50), 'CARIMBO', .3)
 T(((c0 + c1) / 2, 55.5), 'PROJETO ESTRUTURAL', 6.0, 'CARIMBO', 'C', mid=True, bold=True)
@@ -439,16 +439,21 @@ T(((cr + c1) / 2, 29.5), 'ADEMILSON FIGUEIREDO GOMES', 2.0, 'CARIMBO', 'C', mid=
 T(((cr + c1) / 2, 24), 'CREA-MG 229.868/D', 2.0, 'CARIMBO', 'C', mid=True)
 kv(c0 + 1.5, 15.5, 'CONTEÚDO:', 'LOCAÇÃO E FUNDAÇÃO DO GUINDASTE — B1 · T1')
 T((801.5, 17.5), 'DATA: 16/12/2026', 2.0, 'CARIMBO', mid=True); T((801.5, 13.3), 'FOLHA: 01/01', 2.0, 'CARIMBO', mid=True, bold=True)
-LOGO = (700, 62.3, 80, 80 * 142 / 592)
-T((c0 + 90, 72), 'ENGENHAR', 5.0, 'CARIMBO', 'C', mid=True, bold=True) if os.environ.get('DXF_LOGO_TEXT') else None
+L((c0 + 8, 103), (c1 - 8, 103), 'CARIMBO', .15)
+LOGO = (700, 106, 80, 80 * 142 / 592)
+LOGO2 = (684, 66.5, 112, 112 * 421 / 1445)
+if os.environ.get('DXF_LOGO_TEXT'):
+    T((c0 + 90, 115), 'ENGENHAR', 6.0, 'CARIMBO', 'C', mid=True, bold=True)
+    T((c0 + 90, 86), 'UNIÃO ENGENHARIA', 6.0, 'CARIMBO', 'C', mid=True, bold=True); T((c0 + 90, 76), 'E ARQUITETURA LTDA', 3.5, 'CARIMBO', 'C', mid=True)
 
 englib.P = P
 to_dxf(sys.argv[1])
 to_svg(sys.argv[2])
 s = open(sys.argv[2]).read()
 s = s.replace('Liberation Sans Narrow, DejaVu Sans Condensed, Arial Narrow, sans-serif', 'Liberation Sans, Arial, sans-serif')
-b64 = base64.b64encode(open(os.path.join(HERE, 'logo_engenhar.png'), 'rb').read()).decode()
-img = '<image x="%.2f" y="%.2f" width="%.2f" height="%.2f" href="data:image/png;base64,%s"/>' % (LOGO[0], 594 - LOGO[1] - LOGO[3], LOGO[2], LOGO[3], b64)
-s = s.replace('</g></svg>', '</g>' + img + '</svg>')
+def imgtag(fn, lg):
+    b = base64.b64encode(open(os.path.join(HERE, fn), 'rb').read()).decode()
+    return '<image x="%.2f" y="%.2f" width="%.2f" height="%.2f" href="data:image/png;base64,%s"/>' % (lg[0], 594 - lg[1] - lg[3], lg[2], lg[3], b)
+s = s.replace('</g></svg>', '</g>' + imgtag('logo_engenhar.png', LOGO) + imgtag('logo_uniao.png', LOGO2) + '</svg>')
 open(sys.argv[2], 'w').write(s)
 print('aco', {k_: round(v, 2) for k_, v in tot.items()}, 'kg', round(pk, 1), 'vol', round(vol, 2))

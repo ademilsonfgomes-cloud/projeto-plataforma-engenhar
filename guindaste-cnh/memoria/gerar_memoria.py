@@ -4,6 +4,7 @@ R = json.load(open(os.path.join(D, 'R.json')))
 def f(v, n=1): return ('{:,.%df}' % n).format(v).replace(',', 'X').replace('.', ',').replace('X', '.')
 def img(fn, w='100%'): return '<img src="data:image/png;base64,%s" style="width:%s">' % (base64.b64encode(open(os.path.join(D, fn), 'rb').read()).decode(), w)
 tf = lambda kn: kn / 9.80665
+def logo(fn, w): return '<img src="data:image/png;base64,%s" style="width:%s">' % (base64.b64encode(open(os.path.join(D, '..', fn), 'rb').read()).decode(), w)
 def tab(head, rows, cls=''):
     h = ''.join('<th>%s</th>' % x for x in head)
     b = ''.join('<tr>%s</tr>' % ''.join('<td>%s</td>' % x for x in r) for r in rows)
@@ -24,6 +25,7 @@ td:last-child, th:last-child {{ text-align: right; }} table.l td:last-child, tab
 figure {{ margin: 8px 0; text-align:center; break-inside: avoid; }} figcaption {{ font-size: 8.4pt; color:#444; }}
 .cover {{ border-bottom: 2px solid #4848c8; padding-bottom: 6px; margin-bottom: 8px; }}
 </style></head><body>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">{logo('logo_engenhar.png', '42mm')}{logo('logo_uniao.png', '52mm')}</div>
 <div class="cover"><h1>MEMÓRIA DE CÁLCULO</h1>
 <b>Fundação do guindaste de coluna 1 t — bloco B1 + tubulão T1</b><br>
 Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 · Revisão 01 · 16/12/2026</div>
