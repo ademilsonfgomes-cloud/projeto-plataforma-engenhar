@@ -28,16 +28,40 @@ hef=650; R['NRk']=7.7*math.sqrt(25)*hef**1.5/1000; R['NRd']=R['NRk']/1.5
 gc=25; Ab_=1.2**3*gc; Af=math.pi*0.4**2*2.0*gc; A=math.pi*0.4**2
 Nb=N+Ab_+Af; sig=Nb/A
 R.update(Wb=Ab_,Wf=Af,Nb=Nb,A=A,sig=sig,sigk=sig/98.0665)
-# tombamento
+# tombamento — elemento curto e rígido (bloco + fuste) girando em torno de um ponto z0, sem cortante na base
 phi=math.radians(28); Kp=math.tan(math.pi/4+phi/2)**2; Ka=1/Kp; K=Kp-Ka; gs=18
-def Mu(L,n=4000):
-    s=0
-    for i in range(n):
-        z=(i+.5)*L/n; b=1.2 if z<1.2 else .8
-        s+=K*gs*z*b*(L-z)*L/n
-    return s
-L=3.2; Mbase=Mres+H*L; mu=Mu(L)
-R.update(Kp=Kp,Ka=Ka,K=K,Mbase=Mbase,Mu=mu,FS=mu/Mbase,Mu28=Mu(2.8),FS28=Mu(2.8)/(Mres+H*2.8))
+bw=lambda z: 1.2 if z<1.2 else .8
+def solve(pu_fn,L,H,M0,n=3200):
+    dz=L/n; zs=[(i+.5)*dz for i in range(n)]; pu=[pu_fn(z) for z in zs]
+    def res(z0):
+        F1=sum(p*dz for z,p in zip(zs,pu) if z<z0); F2=sum(p*dz for z,p in zip(zs,pu) if z>=z0)
+        m1=sum(p*z*dz for z,p in zip(zs,pu) if z<z0); m2=sum(p*z*dz for z,p in zip(zs,pu) if z>=z0)
+        F=(m2-m1)/M0; return F*H-(F1-F2), F
+    lo,hi=0.3*L,0.99*L
+    for _ in range(50):
+        m=(lo+hi)/2
+        if res(m)[0]>0: lo=m
+        else: hi=m
+    return res(lo)[1], lo
+L=3.2
+pR=lambda z: K*gs*z*bw(z)            # Rankine líquido (estado plano, limite inferior)
+pB=lambda z: 3*Kp*gs*z*bw(z)         # Broms (solo não coesivo, efeito 3D)
+FSr,z0=solve(pR,L,H,Mres); FSb,_=solve(pB,L,H,Mres)
+R.update(Kp=Kp,Ka=Ka,K=K,FS=FSb,FSr=FSr,z0=z0,Mbase=Mres,Mu=FSb*Mres,Mur=FSr*Mres)
+R['dep']=[(Lx,)+tuple(round(v,3) for v in (solve(pR,Lx,H,Mres)[0],solve(pB,Lx,H,Mres)[0])) for Lx in [2.0+0.1*i for i in range(17)]]
+R['FStest']=solve(pB,L,H,kN(Mt_test))[0]; R['FSr_test']=solve(pR,L,H,kN(Mt_test))[0]
+# diagramas de serviço ao longo da profundidade (pressão mobilizada = pu/FS, mesma forma nos dois métodos)
+n=320; dz=L/n; zz=[]; pp=[]; VV=[]; MM=[]; V=H; Mz=Mres; Fs=0; Ms=0
+for i in range(n+1):
+    z=i*dz; zz.append(round(z,4))
+    p=pR(z)/FSr*(1 if z<z0 else -1); pp.append(p)
+    VV.append(V); MM.append(Mz)
+    if i<n:
+        zm=z+dz/2; pm=pR(zm)/FSr*(1 if zm<z0 else -1)
+        Mz+= V*dz - pm*dz*dz/2; V-= pm*dz
+R.update(zz=zz,pp=pp,VV=VV,MM=MM)
+iF=[i for i,z in enumerate(zz) if z>=1.2]
+R['M_fuste_top']=MM[iF[0]]; R['Vmax_f']=max(abs(VV[i]) for i in iF); R['Vbase_check']=VV[-1]; R['Mbase_check']=MM[-1]
 # fuste flexão (seção circular, retângulo equivalente)
 D=0.8;c=0.06;fcd=25e3/1.4;fyd=500e3/1.15;Es=210e6
 def MRd(nb,phi_,Nd=0):
@@ -60,8 +84,8 @@ def MRd(nb,phi_,Nd=0):
     return F(lo)[1], lo
 mr,x=MRd(10,0.0125); R.update(MRd=mr,xLN=x,As=10*math.pi*1.25**2/4, rho=10*math.pi*1.25**2/4/(math.pi*40**2))
 fctd=0.7*0.3*25**(2/3)/1.4; R['fctd']=fctd
-Vk=1.5*Mbase/L; Vd=1.4*Vk; bw=0.8; d=0.72*D
-Vc=0.6*fctd*1000*bw*d; VRd2=0.27*(1-25/250)*fcd*bw*d
+Vk=R['Vmax_f']; Vd=1.4*Vk; bw_=0.8; d=0.72*D
+Vc=0.6*fctd*1000*bw_*d; VRd2=0.27*(1-25/250)*fcd*bw_*d
 R.update(Vk=Vk,Vd=Vd,Vc=Vc,VRd2=VRd2)
 # bloco
 R['h_rig']=(1.2-0.8)/3
@@ -70,7 +94,7 @@ R['As_susp']=Tface/43.48; R['As_legs']=8*math.pi*1.0**2/4
 fbd=2.25*fctd; lb=1.25/4*434.8/fbd*10; R.update(fbd=fbd,lb=lb)
 R['sig_plate']=(N/1.0+Mres/(1/6))/1000
 # aço
-tot_={6.3:37.5,8:31.92,10:72.96,12.5:33.5}; KGM={6.3:.245,8:.395,10:.617,12.5:.963}
+tot_={6.3:37.5,8:31.92,10:72.96+4.70,12.5:33.5}; KGM={6.3:.245,8:.395,10:.617,12.5:.963}
 R['kg']={k:v*KGM[k] for k,v in tot_.items()}; R['kgT']=sum(R['kg'].values())*1.1
 R['vol']=1.2**3+math.pi*.16*2.0
 print(json.dumps({k:(round(v,4) if isinstance(v,float) else v) for k,v in R.items()},indent=0))

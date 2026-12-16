@@ -62,7 +62,7 @@ SVGC = {'FORMA': '#000', 'EIXO': '#777', 'COTAS': '#0a5a8a', 'TEXTO': '#000', 'T
         'ARMACAO2': '#b0007a', 'ESTRIBO': '#007a1f', 'TABELA': '#000', 'CARIMBO': '#000', 'MOLDURA': '#000', 'PERSP': '#888'}
 
 def to_dxf(fn):
-    doc = ezdxf.new('R2010', setup=True, units=4); msp = doc.modelspace()
+    import os as _os; doc = ezdxf.new(_os.environ.get('DXFVER', 'R2010'), setup=True, units=4); msp = doc.modelspace()
     doc.header['$LTSCALE'] = 1.0
     for n, c in LAYERS.items(): doc.layers.add(n, color=c)
     st = doc.styles.get('Standard'); st.dxf.font = 'arial.ttf'

@@ -26,8 +26,9 @@ figure {{ margin: 8px 0; text-align:center; break-inside: avoid; }} figcaption {
 </style></head><body>
 <div class="cover"><h1>MEMÓRIA DE CÁLCULO</h1>
 <b>Fundação do guindaste de coluna 1 t — bloco B1 + tubulão T1</b><br>
-Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 · Revisão 00 · 13/12/2026</div>
+Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 · Revisão 01 · 16/12/2026</div>
 
+<div class="box note"><b>Revisão 01 (16/12/2026).</b> (1) Tombamento recalculado com o bloco e o fuste girando em torno de um ponto do fuste, sem cortante na base (a revisão 00 admitia rotação no fundo, o que exigia da base um cortante que ela não absorve). Verificação pelo método de Broms e, como limite inferior, por Rankine em estado plano; a profundidade de 3,20 m foi mantida. (2) Cortante do fuste tirado do diagrama de esforços. (3) Incluído o anel de montagem N5 (2 Ø10). (4) Incluídos os gráficos de esforços, a planta de locação e o isométrico do equipamento.</div>
 <h2>1. Objeto</h2>
 <p>Memória de cálculo da fundação do guindaste de coluna (braço giratório motorizado), capacidade 1.000 kg, alcance 5,00 m, altura 5,00 m e giro de 270°. A fundação é um <b>bloco de coroamento B1 de 120 × 120 × 120 cm</b> sobre um <b>tubulão T1 de Ø 80 cm sem base alargada</b>, com profundidade total de 3,20 m. O detalhamento está na prancha FUND-01.</p>
 <p>O cálculo determina os esforços na base da coluna a partir do layout do fabricante, verifica os chumbadores, a tensão no solo, o tombamento, o fuste e o bloco. Os resultados devem ser conferidos pelo responsável técnico antes da execução.</p>
@@ -40,7 +41,9 @@ Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 �
  ['Capacidade de carga', '1.000 kg'], ['Altura total', '5.000 mm'], ['Alcance da lança (do eixo da coluna)', '5.000 mm'],
  ['Percurso útil do trole', '4.164 mm'], ['Altura livre sob a lança', '4.598 mm'], ['Giro', 'motorizado, 270° (máx.), 1 rpm'],
  ['Peso aproximado do guindaste', '1.412 kg'], ['Placa de base', '1.000 × 1.000 mm, 8 chumbadores M30 a 450 mm do centro'],
- ['Tração por chumbador informada pelo fabricante', 'T = 2.849,4 kgf (27,9 kN)'], ['Ambiente', 'fechado']], 'l')}
+ ['Tração por chumbador informada pelo fabricante', 'T = 2.849,4 kgf (27,9 kN)'], ['Folga acima do topo da coluna', '100 mm (mín.)'],
+ ['Alimentação elétrica', '380 V / 24 Vac / 60 Hz, cabo por festoon na lança'], ['Ambiente', 'fechado']], 'l')}
+<figure>{img('fig_iso.png', '34%')}<figcaption>Figura 1 — Isométrico do guindaste. Detalhe retirado do projeto Omega Cranes, OS 2026-5931, layout de aprovação de 16/09/2026.</figcaption></figure>
 
 <h2>4. Materiais</h2>
 {tab(['Material', 'Uso', 'Propriedades'], [
@@ -59,7 +62,7 @@ Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 �
 <h2>6. Ações</h2>
 <h3>6.1 Modelo estrutural</h3>
 <p>Coluna em balanço engastada na placa de base, com a lança no topo. A carga içada e a talha ficam na ponta da lança, a 5,00 m do eixo (posição mais desfavorável). Como a lança gira 270°, o momento na base pode atuar em <b>qualquer direção</b>, e a fundação é verificada e armada de forma simétrica.</p>
-<figure>{img('fig_conjunto.png', '46%')}<figcaption>Figura 1 — Conjunto guindaste (tracejado) + fundação, conforme prancha FUND-01.</figcaption></figure>
+<figure>{img('fig_conjunto.png', '40%')}<figcaption>Figura 2 — Conjunto guindaste (tracejado) + fundação, conforme prancha FUND-01.</figcaption></figure>
 <h3>6.2 Cargas</h3>
 <p>O fabricante informa só o peso total (1.412 kg). A separação abaixo é estimada e deve ser substituída pelos valores do fabricante, se disponíveis.</p>
 {tab(['Carga', 'Valor (kgf)', 'Braço até o eixo (m)', 'Momento (kgf·m)'], [
@@ -75,6 +78,7 @@ N,serv = 1.412 + (1.000 + 100) × 1,15 = {f(R['Nk_d'], 0)} kgf = {f(R['N'], 1)} 
 <div class="eq">H = 0,05 × (1.000 + 100 + 350) kgf = {f(R['H'], 2)} kN  →  M,H = {f(R['H'], 2)} × 5,00 = {f(R['MH'], 2)} kN·m (direção perpendicular)
 M,resultante = √({f(R['M'], 1)}² + {f(R['MH'], 2)}²) = {f(R['Mres'], 1)} kN·m
 Mt (torção do giro) ≈ 2 kN·m</div>
+<figure>{img('g_lanca.png', '92%')}<figcaption>Gráfico 1 — Momento fletor ao longo da lança (carga na ponta) e na coluna (constante, transmitido à base).</figcaption></figure>
 <h3>6.5 Prova de carga</h3>
 <div class="eq">M,ensaio = (1.250 + 100) × 5,00 + 910 + 60 = {f(R['Mtest'], 0)} kgf·m = {f(R['Mtest'] * 9.80665 / 1000, 1)} kN·m</div>
 
@@ -92,6 +96,7 @@ T = M × 0,636 / {f(R['S'], 3)} − N/8 = {f(R['c_diag'], 3)} × M − N/8
 Estático:   T = {f(R['c_diag'], 3)} × {f(R['Mk_s'] * .00980665, 1)} − {f(R['Nk'] * .00980665, 1)}/8 = {f(R['T_s'], 1)} kN ({f(tf(R['T_s']), 2)} tf)  · fabricante: 27,9 kN (2,85 tf)
 Serviço:    T = {f(R['T_d'], 1)} kN ({f(tf(R['T_d']), 2)} tf)
 ELU:        Td = {f(R['c_diag'], 3)} × {f(R['Md'], 1)} − {f(R['N'], 1)}/8 = {f(R['T_ELU'], 1)} kN</div>
+<figure>{img('g_chumb.png', '92%')}<figcaption>Gráfico 2 — Tração no chumbador mais solicitado conforme a direção do momento (giro de 270°). O máximo ocorre com o momento na diagonal (45°, 135°…).</figcaption></figure>
 <p>O valor estático confere com o informado pelo fabricante (diferença de ~8%, devida às estimativas da talha e da posição da carga), o que valida o modelo.</p>
 <div class="eq">Resistência à tração do M30 (NBR 8800): Ft,Rd = 0,75 × Ab × fub / 1,35 = 0,75 × {f(R['Ab'], 2)} × 40 / 1,35 = {f(R['FtRd'], 0)} kN ≥ {f(R['T_ELU'], 1)} kN  {ok}
 Arrancamento (cone de concreto, hef = 650 mm, concreto fissurado): NRd ≈ 7,7 × √25 × 650^1,5 / 1,5 = {f(R['NRd'], 0)} kN ≥ {f(R['T_ELU'], 1)} kN  {ok}</div>
@@ -101,7 +106,8 @@ Arrancamento (cone de concreto, hef = 650 mm, concreto fissurado): NRd ≈ 7,7 �
 {tab(['Elemento', 'Dimensões', 'Peso próprio'], [['Bloco B1', '120 × 120 × 120 cm, topo no piso (±0,00), fundo em −1,20', '1,728 m³ × 25 = %s kN' % f(R['Wb'], 1)],
  ['Tubulão T1', 'fuste Ø 80 cm × 2,00 m, sem base alargada, fundo em −3,20', '0,503 × 2,00 × 25 = %s kN' % f(R['Wf'], 1)],
  ['Lastro', 'concreto magro e = 5 cm sob o bloco', '—']], 'l')}
-<figure>{img('fig_tubulao.png', '48%')} {img('fig_bloco.png', '50%')}<figcaption>Figura 2 — Detalhamento do tubulão T1 e do bloco B1 (prancha FUND-01).</figcaption></figure>
+<figure>{img('fig_locacao.png', '46%')}<figcaption>Figura 3 — Planta de locação (prancha FUND-01).</figcaption></figure>
+<figure>{img('fig_tubulao.png', '50%')} {img('fig_bloco.png', '48%')}<figcaption>Figura 4 — Detalhamento do tubulão T1 (N1 dobrado em verdadeira grandeza, N2 e N5) e do bloco B1 (prancha FUND-01).</figcaption></figure>
 
 <h2>10. Tensão no fundo do tubulão</h2>
 <p>Desprezando o atrito lateral e o alívio do solo escavado (a favor da segurança):</p>
@@ -111,24 +117,37 @@ A,base = π × 0,80² / 4 = {f(R['A'], 3)} m²
 <p>O momento é absorvido pelo empuxo lateral do solo (item 11). Só uma parcela pequena chega ao fundo, o que é coberto pela folga do atrito lateral desprezado.</p>
 
 <h2>11. Tombamento</h2>
-<p>A carga vertical é pequena (excentricidade M/N ≈ {f(R['Mres'] / R['Nb'], 2)} m na base, maior que o raio do fuste). Por isso o momento é resistido pelo <b>empuxo passivo</b> do solo contra o bloco e o fuste. O conjunto é tratado como um elemento curto e rígido girando em torno do fundo, com empuxo passivo líquido de Rankine, sem majoração (mais conservador que o método de Broms, que usa 3·Kp):</p>
-<div class="eq">p(z) = (Kp − Ka) × γ × z × b(z)     b = 1,20 m no bloco (0 a 1,20 m) e 0,80 m no fuste (1,20 a 3,20 m)
-Mu = ∫₀ᴸ (Kp − Ka) × γ × z × b(z) × (L − z) dz,   L = 3,20 m
-Mu = {f(R['Mu'], 0)} kN·m ({f(tf(R['Mu']), 1)} tf·m)
-M,atuante no fundo = M + H × L = {f(R['Mres'], 1)} + {f(R['H'], 2)} × 3,20 = {f(R['Mbase'], 1)} kN·m
-FS = {f(R['Mu'], 0)} / {f(R['Mbase'], 1)} = {f(R['FS'], 2)} ≥ 2,0  {ok}</div>
-<p>Com 2,80 m de profundidade o FS seria {f(R['FS28'], 2)} (mínimo). Foram adotados 3,20 m (FS ≈ 3,0) pela ausência de sondagem e pela carga cíclica do giro. Na prova de carga (M = {f(R['Mtest'] * .00980665, 1)} kN·m) o FS fica em {f(R['Mu'] / (R['Mtest'] * .00980665 + R['H'] * 3.2), 2)}.</p>
-<p>Deslizamento e torção: H = {f(R['H'], 2)} kN e Mt = 2 kN·m são desprezíveis diante do empuxo passivo e do atrito lateral mobilizáveis.</p>
+<p>A carga vertical é pequena (excentricidade M/N ≈ {f(R['Mres'] / R['Nb'], 2)} m, maior que o raio do fuste). O momento é resistido pelo <b>empuxo passivo</b> do solo contra o bloco e o fuste. O conjunto é tratado como elemento curto e rígido, que gira em torno de um ponto z0 do fuste. Acima de z0 o solo reage de um lado; abaixo, do outro. Não se conta com cortante na base. As duas incógnitas (z0 e o fator de segurança F) saem do equilíbrio de forças e de momentos no estado limite:</p>
+<div class="eq">ΣH = 0:   F·H = ∫₀^z0 pu(z)·dz − ∫z0^L pu(z)·dz
+ΣM = 0:   F·M = ∫z0^L pu(z)·z·dz − ∫₀^z0 pu(z)·z·dz          (momentos em relação ao topo)
+b(z) = 1,20 m no bloco (0 a 1,20 m) e 0,80 m no fuste (1,20 a 3,20 m)    L = 3,20 m</div>
+<h3>11.1 Método de Broms (solo não coesivo)</h3>
+<div class="eq">pu(z) = 3 · Kp · γ · z · b(z)       (o fator 3 representa o efeito tridimensional do empuxo)
+z0 = {f(R['z0'], 2)} m  ·  Mu = {f(R['Mu'], 0)} kN·m ({f(tf(R['Mu']), 1)} tf·m)
+FS = Mu / M = {f(R['Mu'], 0)} / {f(R['Mbase'], 1)} = {f(R['FS'], 2)} ≥ 2,0  {ok}</div>
+<h3>11.2 Limite inferior — Rankine em estado plano</h3>
+<p>Sem sondagem, verifica-se também o caso mais desfavorável: empuxo passivo líquido de Rankine, sem efeito 3D.</p>
+<div class="eq">pu(z) = (Kp − Ka) · γ · z · b(z) = {f(R['K'], 2)} × 18 × z × b(z)
+z0 = {f(R['z0'], 2)} m (mesma forma de pressão)  ·  Mu = {f(R['Mur'], 0)} kN·m
+FS = {f(R['Mur'], 0)} / {f(R['Mbase'], 1)} = {f(R['FSr'], 2)} ≥ 1,5  {ok}</div>
+<figure>{img('g_fs.png', '92%')}<figcaption>Gráfico 3 — Fator de segurança ao tombamento em função da profundidade total. Pelo método de Broms, FS = 2,0 seria atingido com cerca de 2,2 m. A profundidade de 3,20 m foi escolhida para atender também o limite inferior de Rankine (FS ≥ 1,5 a partir de cerca de 3,0 m), pela ausência de sondagem e pela carga cíclica do giro.</figcaption></figure>
+<p>Prova de carga (M = {f(R['Mtest'] * .00980665, 1)} kN·m): FS = {f(R['FStest'], 2)} (Broms) e {f(R['FSr_test'], 2)} (Rankine 2D). Deslizamento e torção: H = {f(R['H'], 2)} kN e Mt = 2 kN·m são desprezíveis diante do empuxo passivo e do atrito lateral mobilizáveis.</p>
+<h3>11.3 Esforços ao longo da profundidade</h3>
+<p>Em serviço, admite-se a reação do solo com a mesma forma da distribuição limite, reduzida pelo fator de segurança: p(z) = pu(z)/FS. Os diagramas resultam da integração a partir do topo e fecham com V = 0 e M = 0 no fundo (conferido: V,fundo = {f(R['Vbase_check'], 2)} kN e M,fundo = {f(R['Mbase_check'], 2)} kN·m). O ELU é o serviço × 1,4.</p>
+<figure>{img('g_solo.png', '96%')}<figcaption>Gráfico 4 — Reação do solo, cortante e momento fletor ao longo do bloco (faixa cinza) e do fuste. Linha tracejada: ponto de rotação z0. Linha pontilhada: momento resistente do fuste.</figcaption></figure>
+<div class="eq">Momento no topo do fuste (z = 1,20 m): serviço {f(R['M_fuste_top'], 1)} kN·m · ELU {f(1.4 * R['M_fuste_top'], 1)} kN·m
+Cortante máximo no fuste (em z0): serviço {f(R['Vk'], 1)} kN · ELU {f(R['Vd'], 1)} kN</div>
 
 <h2>12. Fuste do tubulão</h2>
 <h3>12.1 Flexão</h3>
 <p>Seção circular Ø 80 cm, C25, CA-50, 10 Ø 12,5 (As = {f(R['As'], 2)} cm², ρ = {f(R['rho'] * 100, 2)}%), centro das barras a 6 cm da face. Cálculo no ELU por equilíbrio da seção (diagrama retangular 0,8x, 0,85fcd, εcu = 3,5‰), desprezando a compressão (a favor da segurança):</p>
-<div class="eq">Md = {f(R['Md'], 1)} kN·m (seção mais solicitada, logo abaixo do bloco)
+<div class="eq">Md = {f(R['Md'], 1)} kN·m — adotado o momento total da base, sem descontar o empuxo no bloco
+       (pelo diagrama, Md no topo do fuste = {f(1.4 * R['M_fuste_top'], 1)} kN·m; o valor adotado fica a favor da segurança)
 MRd = {f(R['MRd'], 0)} kN·m  (linha neutra x = {f(R['xLN'] * 100, 1)} cm)
 MRd / Md = {f(R['MRd'] / R['Md'], 2)}  {ok}</div>
 <p>Armadura mínima de flexão (NBR 6118, C25): As,min = 0,15% × Ac = 0,0015 × 5.027 = 7,5 cm² ≤ 12,27 cm² {ok}. A folga em MRd foi mantida pelo caráter cíclico da carga.</p>
 <h3>12.2 Cisalhamento</h3>
-<div class="eq">Vk ≈ 1,5 × M,fundo / L = 1,5 × {f(R['Mbase'], 1)} / 3,20 = {f(R['Vk'], 1)} kN  →  Vd = {f(R['Vd'], 1)} kN
+<div class="eq">Vk = {f(R['Vk'], 1)} kN (diagrama do item 11.3, em z0)  →  Vd = 1,4 × Vk = {f(R['Vd'], 1)} kN
 Seção equivalente: bw = 0,80 m, d ≈ 0,72 × D = 0,576 m
 Vc = 0,6 × fctd × bw × d = {f(R['Vc'], 0)} kN ≥ Vd  ·  VRd2 = {f(R['VRd2'], 0)} kN ≥ Vd  {ok}</div>
 <p>O concreto resiste ao cortante. Os estribos circulares Ø 6,3 têm função construtiva e de confinamento: c/10 no primeiro metro abaixo do bloco (zona de maior momento) e c/20 no restante.</p>
@@ -148,17 +167,24 @@ Compressão sob a placa (graute): σ ≈ N/A + M/W = {f(R['N'], 1)}/1,0 + {f(R['
 <h2>14. Armaduras e quantitativos</h2>
 {tab(['N', 'Elemento', 'Ø (mm)', 'Qtd', 'Comp. unit. (cm)', 'Comp. total (m)'], [
  ['1', 'T1 — longitudinal (305 + gancho 30)', '12,5', '10', '335', '33,50'], ['2', 'T1 — estribo circular Ø70 (10 c/10 + 5 c/20)', '6,3', '15', '250', '37,50'],
- ['3', 'B1 — estribo vertical fechado 108 × 110 (8 X + 8 Y)', '10,0', '16', '456', '72,96'], ['4', 'B1 — estribo horizontal (costela) 110 × 110', '8,0', '7', '456', '31,92']])}
+ ['3', 'B1 — estribo vertical fechado 108 × 110 (8 X + 8 Y)', '10,0', '16', '456', '72,96'], ['4', 'B1 — estribo horizontal (costela) 110 × 110', '8,0', '7', '456', '31,92'],
+ ['5', 'T1 — anel de montagem Ø65, em −1,70 e −2,70', '10,0', '2', '235', '4,70']])}
+{tab(['Ø (mm)', 'Comprimento (m)', 'kg/m', 'Peso sem perdas (kg)', 'Peso +10% (kg)', 'Barras de 12 m'], [
+ ['6,3', '37,50', '0,245', '9,2', '10,1', '4'], ['8,0', '31,92', '0,395', '12,6', '13,9', '3'], ['10,0', '77,66', '0,617', '47,9', '52,7', '8'],
+ ['12,5', '33,50', '0,963', '32,3', '35,5', '4'], ['<b>Total</b>', '', '', '<b>102,0</b>', '<b>%s</b>' % f(R['kgT'], 1), '<b>19</b>']])}
+<figure>{img('g_aco.png', '92%')}<figcaption>Gráfico 5 — Peso de aço por posição (sem perdas).</figcaption></figure>
 {tab(['Material', 'Quantidade'], [['Aço CA-50 (+10%)', '%s kg' % f(R['kgT'], 1)], ['Concreto C25', '%s m³' % f(R['vol'], 2)], ['Concreto magro (lastro)', '0,05 m³'], ['Forma do bloco', '5,76 m²'], ['Taxa de aço', '%d kg/m³' % round(R['kgT'] / R['vol'])]])}
 
 <h2>15. Resumo das verificações</h2>
 {tab(['Verificação', 'Solicitante', 'Resistente / limite', 'Situação'], [
  ['Tração no chumbador (ELU)', '%s kN' % f(R['T_ELU'], 1), '%s kN' % f(R['FtRd'], 0), ok],
  ['Tensão no fundo do tubulão', '%s kgf/cm²' % f(R['sigk'], 2), '2,00 kgf/cm²', ok],
- ['Tombamento (FS)', '%s kN·m' % f(R['Mbase'], 1), '%s kN·m → FS = %s ≥ 2,0' % (f(R['Mu'], 0), f(R['FS'], 2)), ok],
+ ['Tombamento — Broms', '%s kN·m' % f(R['Mbase'], 1), '%s kN·m → FS = %s ≥ 2,0' % (f(R['Mu'], 0), f(R['FS'], 2)), ok],
+ ['Tombamento — Rankine 2D (limite inferior)', '%s kN·m' % f(R['Mbase'], 1), '%s kN·m → FS = %s ≥ 1,5' % (f(R['Mur'], 0), f(R['FSr'], 2)), ok],
  ['Flexão do fuste', '%s kN·m' % f(R['Md'], 1), '%s kN·m' % f(R['MRd'], 0), ok],
  ['Cisalhamento do fuste', '%s kN' % f(R['Vd'], 1), '%s kN (Vc)' % f(R['Vc'], 0), ok],
- ['Suspensão no bloco', '%s cm²' % f(R['As_susp'], 2), '%s cm²' % f(R['As_legs'], 2), ok]])}
+ ['Suspensão no bloco', '%s cm²' % f(R['As_susp'], 2), '%s cm²' % f(R['As_legs'], 2), ok],
+ ['Ancoragem de N1 no bloco', 'lb = %s cm' % f(R['lb'] / 10, 0), '112 + 30 cm (gancho)', ok]])}
 
 <h2>16. Recomendações executivas</h2>
 <p>1. Tubulão a céu aberto, sem base alargada. Inspeção do fundo por engenheiro antes de concretar: solo natural firme e sem água.<br>
@@ -166,7 +192,11 @@ Compressão sob a placa (graute): σ ≈ N/A + M/W = {f(R['N'], 1)}/1,0 + {f(R['
 3. Posicionar os chumbadores com o gabarito do fabricante; conferir posição, prumo e nível antes e depois da concretagem.<br>
 4. Graute não retrátil sob a placa após nivelar a coluna.<br>
 5. Liberar o guindaste somente após 28 dias de cura. Fazer a prova de carga (1,25 t) e conferir o prumo da coluna depois dela.<br>
-6. Reapertar as porcas dos chumbadores após 30 dias de uso.</p>
+6. Reapertar as porcas dos chumbadores após 30 dias de uso.<br>
+7. Amarrar o anel N5 por dentro das barras N1 em −1,70 e −2,70 para manter a gaiola do tubulão no gabarito.<br>
+8. Deixar folga mínima de 100 mm acima do topo da coluna e a área de giro (raio 5,00 m, 270°) livre de obstáculos.<br>
+9. Se a alimentação elétrica chegar pelo piso, deixar eletroduto no bloco antes da concretagem (confirmar com a CNH).<br>
+10. Amarrar a locação (X, Y) aos eixos ou pilares do galpão antes da escavação.</p>
 <div class="box note"><b>Limitações.</b> Sem sondagem: parâmetros do solo adotados (σadm = 2,0 kgf/cm², φ = 28°, γ = 18 kN/m³). A separação do peso do guindaste (lança, talha, cabeçote) é estimada; se o fabricante fornecer as reações na base, os esforços devem ser atualizados. Esta memória deve ser conferida e assinada pelo responsável técnico.</div>
 <p style="margin-top:22px">__________________________________________<br><b>ADEMILSON FIGUEIREDO GOMES</b><br>CREA-MG 229.868/D</p>
 </body></html>'''
