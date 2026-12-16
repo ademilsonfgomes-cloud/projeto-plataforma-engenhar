@@ -95,7 +95,7 @@ k = .4; cx, y0 = 250, 530
 Y = lambda z: y0 + z * k; X = lambda x: cx + x * k
 rect(X(-60), Y(-120), X(60), Y(0), 'FORMA', .18, True); T((X(0), Y(5)), 'BLOCO B1 (TRACEJADO)', 1.9, 'TEXTO', 'C')
 rect(X(-40), Y(-320), X(40), Y(-120), 'FORMA', .5)
-for x in (-34, -20, 20, 34): L((X(x), Y(-313)), (X(x), Y(-8)), 'ARMACAO', .5)
+for x in (-34, -20, 0, 20, 34): L((X(x), Y(-313)), (X(x), Y(-8)), 'ARMACAO', .5)
 L((X(-34), Y(-8)), (X(-34 + 30), Y(-8)), 'ARMACAO', .5); L((X(34), Y(-8)), (X(34 - 30), Y(-8)), 'ARMACAO', .5)   # ganchos só nas barras das extremidades, para dentro
 zs = [-125 - 10 * i for i in range(10)] + [-235 - 20 * i for i in range(5)]
 for z in zs: L((X(-35), Y(z)), (X(35), Y(z)), 'ESTRIBO', .35)
@@ -198,7 +198,7 @@ def corte(ox, lab):
     for i in range(7):
         z = -20 - i * 14.5; CI(C(-55.5, z), .45, 'ESTRIBO', True); CI(C(55.5, z), .45, 'ESTRIBO', True)
         L(C(-54, z), C(54, z), 'ESTRIBO', .2, True)
-    for x in (-34, -20, 20, 34): L(C(x, -150), C(x, -8), 'ARMACAO2', .45)
+    for x in (-34, -20, 0, 20, 34): L(C(x, -150), C(x, -8), 'ARMACAO2', .45)
     L(C(-34, -8), C(-34 + 30, -8), 'ARMACAO2', .45); L(C(34, -8), C(34 - 30, -8), 'ARMACAO2', .45)
     lead(C(54, -10), C(72, -14), '8 N3', 2.8)
     lead(C(55.5, -63.5), C(72, -56), '7 N4', 2.8)
