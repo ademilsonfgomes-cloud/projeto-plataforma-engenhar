@@ -96,10 +96,10 @@ function prepSlab(supp,def,items,pg){const geo=GEO();if(!supp||!supp.walls.lengt
   const x0=Math.max(0,Math.floor((Math.min(A.x,B.x)-m-X0)/s0)),x1=Math.min(nx-1,Math.floor((Math.max(A.x,B.x)+m-X0)/s0)),y0=Math.max(0,Math.floor((Math.min(A.y,B.y)-m-Y0)/s0)),y1=Math.min(ny-1,Math.floor((Math.max(A.y,B.y)+m-Y0)/s0));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*nx+x,px=cx(i)-A.x,py=cy(i)-A.y,s=px*u.x+py*u.y,q=Math.abs(-px*u.y+py*u.x);if(s<-ext||s>L+ext||q>hw)continue;
    if(val>0){if(q<bd[i]){bd[i]=q;bar[i]=val;}}else if(bar[i]===0)bar[i]=val;}};
- I.forEach((x,j)=>raster(x.g.A,x.g.B,Math.max(x.t/2,s0*.75),x.t/2,j+1));
+ I.forEach((x,j)=>{if(!x.w?.vedacao160)raster(x.g.A,x.g.B,Math.max(x.t/2,s0*.75),x.t/2,j+1);}); // V164 — parede de vedação não apoia nem divide a laje
  for(const it of items.filter(it=>it.kind==='div')){const P=worldPts(it);for(let k=0;k+1<P.length;k++)raster(P[k],P[k+1],s0*.75,s0,-1);}
  const BM=BMi.map(it=>{let P;try{P=window.beamEnds97?window.beamEnds97(it,I):null;}catch{}P=P||worldPts(it);const A=P[0],B=P[1],L=Math.hypot(B.x-A.x,B.y-A.y)||1,u={x:(B.x-A.x)/L,y:(B.y-A.y)/L},t=N(it.viga?.b)||15;
-  const near=Q=>{let bj=-1,bv=Infinity;I.forEach((x,j)=>{const d=segD(Q,x.g.A,x.g.B)-x.t/2;if(d<bv){bv=d;bj=j;}});return bj;};return {it,A,B,L,u,t,eA:near(A),eB:near(B)};});
+  const near=Q=>{let bj=-1,bv=Infinity;I.forEach((x,j)=>{if(x.w?.vedacao160)return;const d=segD(Q,x.g.A,x.g.B)-x.t/2;if(d<bv){bv=d;bj=j;}});return bj;};return {it,A,B,L,u,t,eA:near(A),eB:near(B)};});
  BM.forEach(b=>raster(b.A,b.B,Math.max(b.t/2,s0*.75),0,-1));
  // painéis = regiões contínuas da laje limitadas por paredes e linhas divisórias
  const comp=new Int32Array(n).fill(-1);let nc=0;const cw=[];
@@ -120,7 +120,7 @@ function prepSlab(supp,def,items,pg){const geo=GEO();if(!supp||!supp.walls.lengt
  const propOf=c=>c>=0&&props[c]?props[c]:def;
  // regra de destino de cada ponto da laje
  function nearest(P,cands,wt,nb){let best=-1,bv=Infinity;for(const j of cands){const x=I[j];const d=segD(P,x.g.A,x.g.B)/(wt?wt(j):1);if(d<bv){bv=d;best=j;}}if(!nb)BM.forEach((b,k)=>{const d=segD(P,b.A,b.B);if(d<bv){bv=d;best=-10-k;}});return best;}
- const all=I.map((_,j)=>j);
+ const all=I.map((_,j)=>j).filter(j=>!I[j].w?.vedacao160); // V164
  function pick(P,c,cn){const p=propOf(c),cands=c>=0&&cw[c]?.length?cw[c]:all;
   if(cn)return nearest(P,cands,null,true);// balanço: vai para a parede onde engasta
   if(uniOf(p)){const d=dirs[N(p.dir)===90?90:0];const strip=N(S().cfg.strip)||0;
