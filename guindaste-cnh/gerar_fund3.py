@@ -373,9 +373,9 @@ ver = [('Chumbador M30 (ELU)', '%s tf' % f(tf(R['T_ELU']), 1), '%s tf' % f(tf(R[
        ('Ancoragem de N1 no bloco', 'lb = %d cm' % round(R['lb'] / 10), '112 + 30 cm')]
 for i, (a_, b_, c_) in enumerate(ver): row(bx0, 178 - (i + 1) * 6.2, cv, (a_, b_, c_, 'OK'), 1.8, False, 'LCCC')
 yv = 116
-for s in ['Solo adotado (sem sondagem): σadm = 2,0 kgf/cm² · φ = 28° · γ = 1,8 tf/m³',
+for s in ['Solo adotado: σadm = 2,0 kgf/cm² · φ = 28° · γ = 1,8 tf/m³',
           'Kp = %s · Ka = %s · bloco + fuste rígidos girando em z0 = %s m' % (f(R['Kp']), f(R['Ka']), f(R['z0'])),
-          'Prof. 3,20 m: limite inferior Rankine 2D com FS ≥ 1,5 (sem sondagem)',
+          'Prof. 3,20 m: limite inferior Rankine 2D com FS ≥ 1,5',
           'Coeficiente dinâmico ψ = 1,15 (NBR 8400) · γf = 1,4 (NBR 8681)',
           'Fuste: 10Ø12,5 · As = %s cm² · seção circular Ø80, C25, CA-50' % f(R['As']),
           'Chumbadores: tração estática calculada %s tf ≈ fabricante 2,85 tf' % f(tf(R['T_s'])),
@@ -389,7 +389,7 @@ panel(cx0, 584, cx1, 200, 'NOTAS')
 groups = [('GERAIS', ['Concreto estrutural C25 (fck = 25 MPa) e aço CA-50. Cobrimento nominal de 50 mm (fundação em contato com o solo).',
                       'Cotas em cm e níveis em m. ±0,00 = piso acabado = topo do bloco B1.',
                       'Conferir locação, cotas e solo de apoio; em caso de divergência, suspender o serviço e consultar o projetista.']),
-          ('FUNDAÇÃO', ['Sem sondagem: adotado σadm = 2,0 kgf/cm². Conferir o solo na escavação.',
+          ('FUNDAÇÃO', ['Solo adotado: σadm = 2,0 kgf/cm². Conferir o solo na escavação.',
                         'Tubulão a céu aberto Ø80, sem base alargada, fundo em −3,20. O engenheiro inspeciona o fundo antes de concretar: solo natural firme e sem água; havendo aterro ou solo mole, aprofundar o fuste.',
                         'Lastro de concreto magro de 5 cm sob o bloco.',
                         'Concretar fuste e bloco de uma vez (ou escarificar e limpar a junta).']),

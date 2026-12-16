@@ -489,7 +489,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461391.6955787037
+2461391.6966203703
   9
 $TDUCREATE
  40
@@ -497,7 +497,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461391.6955787037
+2461391.6966203703
   9
 $TDUUPDATE
  40
@@ -929,11 +929,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{3771BBF4-F031-4794-82AD-245471F1FE1C}
+{88505AED-F609-4544-9C81-83A648CC16A7}
   9
 $VERSIONGUID
   2
-{19DFC23B-3575-4C4D-B6A3-702E0A17AC02}
+{C76AAC57-4E3E-4249-A006-B93F821A577F}
   9
 $EXTNAMES
 290
@@ -126765,7 +126765,7 @@ AcDbText
  40
 1.75
   1
-Solo adotado (sem sondagem): σadm = 2,0 kgf/cm² · φ = 28° · γ = 1,8 tf/m³
+Solo adotado: σadm = 2,0 kgf/cm² · φ = 28° · γ = 1,8 tf/m³
  41
 0.85
  11
@@ -126829,7 +126829,7 @@ AcDbText
  40
 1.75
   1
-Prof. 3,20 m: limite inferior Rankine 2D com FS ≥ 1,5 (sem sondagem)
+Prof. 3,20 m: limite inferior Rankine 2D com FS ≥ 1,5
  41
 0.85
  11
@@ -127311,7 +127311,7 @@ AcDbText
  40
 2.1
   1
-04. Sem sondagem: adotado σadm = 2,0 kgf/cm². Conferir o solo na escavação.
+04. Solo adotado: σadm = 2,0 kgf/cm². Conferir o solo na escavação.
  41
 0.85
  11
@@ -131177,7 +131177,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-16T16:41:38.578418+00:00
+1.4.5 @ 2026-12-16T16:43:08.777294+00:00
   0
 VISUALSTYLE
   5
@@ -131889,7 +131889,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-16T16:41:38.662997+00:00
+1.4.5 @ 2026-12-16T16:43:08.866932+00:00
   0
 ENDSEC
   0
