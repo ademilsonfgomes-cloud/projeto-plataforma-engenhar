@@ -82,7 +82,8 @@ function ownList(key,tgt){const o=S().own102||{},pre=key+'|'+tgt+'|';return Obje
 function prepSlab(supp,def,items,pg){const geo=GEO();if(!supp||!supp.walls.length)return null;
  // V99 — vigas: fecham o contorno da laje, recebem a carga do painel e passam para as paredes onde apoiam
  const BMi=items.filter(it=>it.kind==='beam'&&it.sub==='viga'&&!it.viga?.pend&&(it.pts||[]).length>=2); // V162 — viga de borda pendurada no balanço (viga.pend) não divide nem apoia a laje
- const Sx=geo.slabCells([...supp.walls,...BMi.map(it=>({line:it.pts,page:it.page,width:N(it.viga?.b)||15,length:1}))]);if(!Sx)return null;
+  const BMf=items.filter(it=>it.kind==='beam'&&it.sub==='viga'&&it.viga?.pend&&it.viga?.fecha&&(it.pts||[]).length>=2); // V163 — viga pendurada que fecha o contorno (bordo livre): laje dentro, sem apoio
+ const Sx=geo.slabCells([...supp.walls,...[...BMi,...BMf].map(it=>({line:it.pts,page:it.page,width:N(it.viga?.b)||15,length:1}))]);if(!Sx)return null;
  const edges=items.filter(it=>it.kind==='edge').map(polyOf).filter(p=>p.length>=3);
  let bx0=Sx.minX,by0=Sx.minY,bx1=Sx.minX+Sx.nx*Sx.C,by1=Sx.minY+Sx.ny*Sx.C;for(const pl of edges)for(const P of pl){bx0=Math.min(bx0,P.x-20);by0=Math.min(by0,P.y-20);bx1=Math.max(bx1,P.x+20);by1=Math.max(by1,P.y+20);}
  const I=supp.I,s0=10,X0=bx0,Y0=by0,nx=Math.ceil((bx1-bx0)/s0),ny=Math.ceil((by1-by0)/s0),n=nx*ny;if(n>3e6)return null;
