@@ -96,7 +96,7 @@ Y = lambda z: y0 + z * k; X = lambda x: cx + x * k
 rect(X(-60), Y(-120), X(60), Y(0), 'FORMA', .18, True); T((X(0), Y(5)), 'BLOCO B1 (TRACEJADO)', 1.9, 'TEXTO', 'C')
 rect(X(-40), Y(-320), X(40), Y(-120), 'FORMA', .5)
 for x in (-34, -20, 20, 34): L((X(x), Y(-313)), (X(x), Y(-8)), 'ARMACAO', .5)
-L((X(-34), Y(-8)), (X(-20), Y(-8)), 'ARMACAO', .5); L((X(34), Y(-8)), (X(20), Y(-8)), 'ARMACAO', .5)
+L((X(-34), Y(-8)), (X(-34 + 30), Y(-8)), 'ARMACAO', .5); L((X(34), Y(-8)), (X(34 - 30), Y(-8)), 'ARMACAO', .5)   # ganchos só nas barras das extremidades, para dentro
 zs = [-125 - 10 * i for i in range(10)] + [-235 - 20 * i for i in range(5)]
 for z in zs: L((X(-35), Y(z)), (X(35), Y(z)), 'ESTRIBO', .35)
 for z in (-170, -270): L((X(-31), Y(z)), (X(31), Y(z)), 'ARMACAO', .7)            # N5 anel de montagem
@@ -122,15 +122,18 @@ T((xb + 16.5, Y(-160)), 'GANCHO 90° DE 30 cm NO TOPO, DENTRO DO BLOCO', 1.8, 'T
 # corte A
 ca = (368, 505); r = 16
 T((ca[0], ca[1] + 22), 'CORTE A', 2.4, al='C', bold=True)
-circ(ca, r, 'FORMA', .5); circ(ca, 14, 'ESTRIBO', .45); circ(ca, 12.3, 'ARMACAO', .4, True)
+circ(ca, r, 'FORMA', .5); circ(ca, 14, 'ESTRIBO', .45); circ(ca, 12.3, 'ARMACAO', .25)
 for i in range(10):
     t = 2 * math.pi * i / 10 + .31; CI((ca[0] + 13.2 * math.cos(t), ca[1] + 13.2 * math.sin(t)), .65, 'ARMACAO', True)
+    L((ca[0] + 12.4 * math.cos(t), ca[1] + 12.4 * math.sin(t)), (ca[0] + (13.2 - 30 * k) * math.cos(t), ca[1] + (13.2 - 30 * k) * math.sin(t)), 'ARMACAO', .3, True)   # gancho 30 cm p/ o centro
 lead((ca[0] + 13.2 * math.cos(.31), ca[1] + 13.2 * math.sin(.31)), (ca[0] + 24, ca[1] + 10), '10 N1', 3.0)
 lead((ca[0] - 14 * math.cos(.6), ca[1] - 14 * math.sin(.6)), (ca[0] - 26, ca[1] - 12), 'N2', 3.0, al='R')
 lead((ca[0] + 12.3 * math.cos(2.5), ca[1] + 12.3 * math.sin(2.5)), (ca[0] - 26, ca[1] + 12), 'N5', 3.0, al='R')
 dimH(ca[0] - r, ca[0] + r, ca[1] - 22, 'Ø80', ca[1] - r)
-T((ca[0] + 20, ca[1] - 12), 'N5: ANEL TRACEJADO', 1.6)
-T((ca[0] + 20, ca[1] - 15.5), '(SÓ EM −1,70 E −2,70)', 1.6)
+T((ca[0] + 20, ca[1] - 12), 'TRACEJADO: GANCHO', 1.6)
+T((ca[0] + 20, ca[1] - 15.5), 'DE N1 (30 cm) NO TOPO,', 1.6)
+T((ca[0] + 20, ca[1] - 19), 'P/ O CENTRO', 1.6)
+T((ca[0] + 20, ca[1] - 22.5), 'N5: −1,70 E −2,70', 1.6)
 # N2 verdadeira grandeza
 cn = (345, 447)
 T((cn[0], cn[1] + 19), 'N2', 3.0, al='C', bold=True)
@@ -196,7 +199,7 @@ def corte(ox, lab):
         z = -20 - i * 14.5; CI(C(-55.5, z), .45, 'ESTRIBO', True); CI(C(55.5, z), .45, 'ESTRIBO', True)
         L(C(-54, z), C(54, z), 'ESTRIBO', .2, True)
     for x in (-34, -20, 20, 34): L(C(x, -150), C(x, -8), 'ARMACAO2', .45)
-    L(C(-34, -8), C(-20, -8), 'ARMACAO2', .45); L(C(34, -8), C(20, -8), 'ARMACAO2', .45)
+    L(C(-34, -8), C(-34 + 30, -8), 'ARMACAO2', .45); L(C(34, -8), C(34 - 30, -8), 'ARMACAO2', .45)
     lead(C(54, -10), C(72, -14), '8 N3', 2.8)
     lead(C(55.5, -63.5), C(72, -56), '7 N4', 2.8)
     lead(C(54, -110), C(72, -98), '8 N3', 2.8)
