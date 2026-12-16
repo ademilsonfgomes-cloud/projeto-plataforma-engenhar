@@ -51,35 +51,35 @@ PL([(0, 0), (841, 0), (841, 594), (0, 594)], 'MOLDURA', .18, True)
 rect(20, 11, 830, 584, 'MOLDURA', .7)
 
 # ================= 1 — PLANTA DE LOCAÇÃO (x 25–200) =================
-hd(25, 572, '1 — PLANTA DE LOCAÇÃO', ('BLOCO B1 · TUBULÃO T1 · EIXO DO GUINDASTE', 'ESC. 1:100 • COTAS EM cm'))
-kl = .1; cL = (100, 485)
+hd(25, 572, '1 — PLANTA DE LOCAÇÃO', ('BLOCO B1 · TUBULÃO T1 · EIXO DO GUINDASTE · LANÇA EM POSIÇÃO FIXA', 'ESC. 1:50 • COTAS EM cm'))
+kl = .2; cL = (70, 485)
 LP = lambda x, y: (cL[0] + x * kl, cL[1] + y * kl)
 # referências de locação (a confirmar)
-L((40, 431), (40, 545), 'EIXO', .35, True); L((40, 431), (165, 431), 'EIXO', .35, True)
-T((37, 488), 'REFERÊNCIA DE LOCAÇÃO (CONFIRMAR NO LOCAL)', 1.7, 'TEXTO', 'C', 90)
-T((102, 427.5), 'REFERÊNCIA DE LOCAÇÃO (CONFIRMAR NO LOCAL)', 1.7, 'TEXTO', 'C')
-dimH(40, 100, 549, 'X = A DEFINIR', 545, 2.0)
-dimV(431, 485, 170, 'Y = A DEFINIR', 165, 2.0)
+L((35, 440), (35, 545), 'EIXO', .35, True); L((35, 440), (190, 440), 'EIXO', .35, True)
+T((32, 492), 'REFERÊNCIA DE LOCAÇÃO (CONFIRMAR NO LOCAL)', 1.7, 'TEXTO', 'C', 90)
+T((112, 436.5), 'REFERÊNCIA DE LOCAÇÃO (CONFIRMAR NO LOCAL)', 1.7, 'TEXTO', 'C')
+dimH(35, 70, 549, 'X = A DEFINIR', 545, 2.0)
+dimV(440, 485, 196, 'Y = A DEFINIR', 190, 2.0)
 # eixos do guindaste
-L((45, 485), (165, 485), 'EIXO', .25, True); L((100, 432), (100, 545), 'EIXO', .25, True)
-T((162, 487), 'EIXO', 1.7, 'EIXO', 'R')
-# área de giro 270° (lança para +x, zona sem giro de 90° para −x)
-circ(cL, 50, 'PERSP', .3, True, -135, 135, 96)
-for a in (135, -135): L(cL, (cL[0] + 50 * math.cos(math.radians(a)), cL[1] + 50 * math.sin(math.radians(a))), 'EIXO', .18, True)
-for a in (67.5, -67.5): T((cL[0] + 42 * math.cos(math.radians(a)), cL[1] + 42 * math.sin(math.radians(a))), '135°', 1.9, 'COTAS', 'C', mid=True)
-T((80, 488.5), 'ZONA SEM GIRO (90°)', 1.6, 'TEXTO', 'C')
-T((132, 540), 'ÁREA DE GIRO DA LANÇA — 270° (MÁX.)', 1.8, 'PERSP', 'C', bold=True)
-L(cL, (cL[0] + 50 * math.cos(math.radians(-40)), cL[1] + 50 * math.sin(math.radians(-40))), 'COTAS', .2)
-e_ = (cL[0] + 50 * math.cos(math.radians(-40)), cL[1] + 50 * math.sin(math.radians(-40)))
-L(e_, (e_[0] - 2.2, e_[1] + .4), 'COTAS', .25); L(e_, (e_[0] - 1.1, e_[1] + 1.9), 'COTAS', .25)
-T((124, 466.5), 'R = 500 (ALCANCE)', 1.9, 'COTAS', 'C', -40)
-# lança e talha (tracejado)
-rect(*LP(26, -15), *LP(500, 15), 'PERSP', .2, True); rect(*LP(470, -12), *LP(494, 12), 'PERSP', .2, True)
-T(LP(150, -32), 'LANÇA (REFERÊNCIA)', 1.6, 'PERSP')
-# bloco + tubulão + coluna
-FILL([LP(-60, -60), LP(60, -60), LP(60, 60), LP(-60, 60)], 'HACHURA', .82)
-rect(*LP(-60, -60), *LP(60, 60), 'FORMA', .5); circ(cL, 40 * kl, 'FORMA', .2, True); circ(cL, 20 * kl, 'PERSP', .3)
-lead(LP(60, 60), (112, 508), 'B1 120×120 · T1 Ø80', 2.0)
+L((40, 485), (190, 485), 'EIXO', .25, True); L((70, 444), (70, 545), 'EIXO', .25, True)
+T((44, 487), 'EIXO', 1.7, 'EIXO')
+# bloco + tubulão + placa base e chumbadores
+FILL([LP(-60, -60), LP(60, -60), LP(60, 60), LP(-60, 60)], 'HACHURA', .85)
+rect(*LP(-60, -60), *LP(60, 60), 'FORMA', .5); circ(cL, 40 * kl, 'FORMA', .2, True)
+rect(*LP(-50, -50), *LP(50, 50), 'PERSP', .25, True)
+for x in (-45, 0, 45):
+    for y in (-45, 0, 45):
+        if x or y: CI(LP(x, y), .45, 'PERSP', True)
+circ(cL, 20 * kl, 'PERSP', .35)
+lead(LP(60, -60), (92, 462), 'B1 120×120 · T1 Ø80', 2.0)
+dimH(LP(-60, 0)[0], LP(60, 0)[0], LP(0, -60)[1] - 5, '120', LP(0, -60)[1], 1.9)
+# lança fixa (tracejado) — direção conforme layout da CNH
+rect(*LP(26, -15), *LP(500, 15), 'PERSP', .3, True); rect(*LP(470, -12), *LP(494, 12), 'PERSP', .3, True)
+CI(LP(482, 0), .6, 'PERSP', True)
+T(LP(250, 22), 'LANÇA FIXA — POSIÇÃO DE TRABALHO', 1.9, 'PERSP', 'C', bold=True)
+T(LP(250, -30), 'DIREÇÃO DA LANÇA CONFORME LAYOUT DA CNH', 1.6, 'PERSP', 'C')
+T(LP(482, 20), 'TALHA 1 t', 1.7, 'PERSP', 'C')
+dimH(cL[0], LP(500, 0)[0], LP(0, 60)[1] + 14, 'ALCANCE 500', LP(0, 60)[1], 2.0)
 # quadro de locação
 panel(25, 420, 200, 380, 'QUADRO DE LOCAÇÃO')
 cwl = [0, 12, 92, 133, 172]
@@ -293,7 +293,7 @@ dimH(G(83.6, 0)[0], G(500, 0)[0], G(0, 525)[1], 'PERCURSO ÚTIL 4164', G(0, 490)
 dimV(G(0, 0)[1], G(0, 500)[1], G(-95, 0)[0], 'ALTURA TOTAL 5000', G(-50, 0)[0], 1.9)
 dimV(G(0, 0)[1], G(0, 460)[1], G(-70, 0)[0], '4598', G(-26, 0)[0], 1.8)
 L(G(0, -335), G(0, 515), 'EIXO', .18, True)
-T(G(-30, 585), 'GIRO 270° · 1 RPM · FOLGA MÍN. 100 mm ACIMA', 1.7, 'PERSP')
+T(G(-30, 585), 'FOLGA MÍN. 100 mm ACIMA DA COLUNA', 1.7, 'PERSP')
 
 # --- quadros (coluna 365–502)
 ax0, ax1 = 365, 502
@@ -355,7 +355,7 @@ for i, v in enumerate([('Estático (sem impacto)', f(R['Nk'] / 1000), f(R['Mk_s'
                        ('Prova de carga (1,25 t)', f(Nt), f(R['Mtest'] / 1000), '—'),
                        ('Cálculo ELU (γf = 1,4)', f(tf(R['Nd'])), f(tf(R['Md'])), f(tf(1.4 * R['H'])))]):
     row(bx0, 232 - i * 6, ce, v, 1.9, False, 'LCCC')
-T((bx0 + 3, 202), 'Momento em qualquer direção (giro 270°) · torção do giro Mt ≈ 0,2 tf·m', 1.7)
+T((bx0 + 3, 202), 'Fundação simétrica: momento verificado em qualquer direção', 1.7)
 panel(bx0, 191, bx1, 20, 'VERIFICAÇÕES (DETALHES NA MEMÓRIA DE CÁLCULO)')
 cv = [0, 46, 75, 112, 136]
 grid(bx0, 178, cv, 9, 6.2)
@@ -399,7 +399,7 @@ groups = [('GERAIS', ['Concreto estrutural C25 (fck = 25 MPa) e aço CA-50. Cobr
                          'Tração no chumbador indicada pelo fabricante: T = 2.849,4 kgf.',
                          'Graute não retrátil sob a placa após nivelar a coluna. Porca e contraporca; reapertar após 30 dias de uso.',
                          'Deixar folga mínima de 100 mm entre o topo da coluna e qualquer obstáculo (cobertura, vigas, tubulações).',
-                         'Área de giro com raio de 5,00 m (270°) livre de obstáculos.',
+                         'Lança em posição fixa (direção conforme layout da CNH). Manter livre a área de trabalho sob a lança (alcance 5,00 m).',
                          'Alimentação elétrica 380 V por festoon na lança. Se o cabo chegar pelo piso, deixar eletroduto no bloco antes da concretagem (confirmar com a CNH).']),
           ('LIBERAÇÃO', ['Liberar o guindaste somente após 28 dias de cura do concreto.',
                          'Fazer a prova de carga com 1,25 t e conferir o prumo da coluna depois do ensaio.'])]

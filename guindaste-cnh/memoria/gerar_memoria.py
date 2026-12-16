@@ -30,7 +30,7 @@ Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 �
 
 <div class="box note"><b>Revisão 01 (16/12/2026).</b> (1) Tombamento recalculado com o bloco e o fuste girando em torno de um ponto do fuste, sem cortante na base (a revisão 00 admitia rotação no fundo, o que exigia da base um cortante que ela não absorve). Verificação pelo método de Broms e, como limite inferior, por Rankine em estado plano; a profundidade de 3,20 m foi mantida. (2) Cortante do fuste tirado do diagrama de esforços. (3) Incluído o anel de montagem N5 (2 Ø10). (4) Incluídos os gráficos de esforços, a planta de locação e o isométrico do equipamento.</div>
 <h2>1. Objeto</h2>
-<p>Memória de cálculo da fundação do guindaste de coluna (braço giratório motorizado), capacidade 1.000 kg, alcance 5,00 m, altura 5,00 m e giro de 270°. A fundação é um <b>bloco de coroamento B1 de 120 × 120 × 120 cm</b> sobre um <b>tubulão T1 de Ø 80 cm sem base alargada</b>, com profundidade total de 3,20 m. O detalhamento está na prancha FUND-01.</p>
+<p>Memória de cálculo da fundação do guindaste de coluna (braço giratório motorizado), capacidade 1.000 kg, alcance 5,00 m e altura 5,00 m, instalado com a lança em posição fixa. A fundação é um <b>bloco de coroamento B1 de 120 × 120 × 120 cm</b> sobre um <b>tubulão T1 de Ø 80 cm sem base alargada</b>, com profundidade total de 3,20 m. O detalhamento está na prancha FUND-01.</p>
 <p>O cálculo determina os esforços na base da coluna a partir do layout do fabricante, verifica os chumbadores, a tensão no solo, o tombamento, o fuste e o bloco. Os resultados devem ser conferidos pelo responsável técnico antes da execução.</p>
 
 <h2>2. Normas</h2>
@@ -61,7 +61,7 @@ Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 �
 
 <h2>6. Ações</h2>
 <h3>6.1 Modelo estrutural</h3>
-<p>Coluna em balanço engastada na placa de base, com a lança no topo. A carga içada e a talha ficam na ponta da lança, a 5,00 m do eixo (posição mais desfavorável). Como a lança gira 270°, o momento na base pode atuar em <b>qualquer direção</b>, e a fundação é verificada e armada de forma simétrica.</p>
+<p>Coluna em balanço engastada na placa de base, com a lança no topo. A carga içada e a talha ficam na ponta da lança, a 5,00 m do eixo (posição mais desfavorável). Na instalação a lança fica em <b>posição fixa</b>. O layout do fabricante prevê giro motorizado de até 270°; por isso, e para não depender da direção da lança no local, a fundação foi verificada para o momento em <b>qualquer direção</b> e armada de forma simétrica. Isso cobre as duas situações.</p>
 <figure>{img('fig_conjunto.png', '40%')}<figcaption>Figura 2 — Conjunto guindaste (tracejado) + fundação, conforme prancha FUND-01.</figcaption></figure>
 <h3>6.2 Cargas</h3>
 <p>O fabricante informa só o peso total (1.412 kg). A separação abaixo é estimada e deve ser substituída pelos valores do fabricante, se disponíveis.</p>
@@ -74,10 +74,10 @@ Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 �
 <div class="eq">M,serv = (1.000 + 100) × 1,15 × 5,00 + 350 × 2,60 + 200 × 0,30 = {f(R['Mk_d'], 0)} kgf·m = {f(R['M'], 1)} kN·m
 N,serv = 1.412 + (1.000 + 100) × 1,15 = {f(R['Nk_d'], 0)} kgf = {f(R['N'], 1)} kN</div>
 <h3>6.4 Ações horizontais e torção</h3>
-<p>Giro a 1 rpm: velocidade na ponta ≈ 0,52 m/s. Com aceleração e frenagem em ~2 s, a aceleração é ≈ 3% de g. Adotou-se, a favor da segurança, <b>H = 5%</b> das massas móveis (carga, talha e lança), aplicado no topo (5,00 m).</p>
+<p>Com a lança fixa, as ações horizontais vêm da movimentação do trole e da talha e do balanço da carga. A favor da segurança, mantém-se a hipótese do fabricante de giro a 1 rpm: velocidade na ponta ≈ 0,52 m/s. Com aceleração e frenagem em ~2 s, a aceleração é ≈ 3% de g. Adotou-se, a favor da segurança, <b>H = 5%</b> das massas móveis (carga, talha e lança), aplicado no topo (5,00 m).</p>
 <div class="eq">H = 0,05 × (1.000 + 100 + 350) kgf = {f(R['H'], 2)} kN  →  M,H = {f(R['H'], 2)} × 5,00 = {f(R['MH'], 2)} kN·m (direção perpendicular)
 M,resultante = √({f(R['M'], 1)}² + {f(R['MH'], 2)}²) = {f(R['Mres'], 1)} kN·m
-Mt (torção do giro) ≈ 2 kN·m</div>
+Mt (torção, caso o giro seja acionado) ≈ 2 kN·m</div>
 <figure>{img('g_lanca.png', '92%')}<figcaption>Gráfico 1 — Momento fletor ao longo da lança (carga na ponta) e na coluna (constante, transmitido à base).</figcaption></figure>
 <h3>6.5 Prova de carga</h3>
 <div class="eq">M,ensaio = (1.250 + 100) × 5,00 + 910 + 60 = {f(R['Mtest'], 0)} kgf·m = {f(R['Mtest'] * 9.80665 / 1000, 1)} kN·m</div>
@@ -96,7 +96,7 @@ T = M × 0,636 / {f(R['S'], 3)} − N/8 = {f(R['c_diag'], 3)} × M − N/8
 Estático:   T = {f(R['c_diag'], 3)} × {f(R['Mk_s'] * .00980665, 1)} − {f(R['Nk'] * .00980665, 1)}/8 = {f(R['T_s'], 1)} kN ({f(tf(R['T_s']), 2)} tf)  · fabricante: 27,9 kN (2,85 tf)
 Serviço:    T = {f(R['T_d'], 1)} kN ({f(tf(R['T_d']), 2)} tf)
 ELU:        Td = {f(R['c_diag'], 3)} × {f(R['Md'], 1)} − {f(R['N'], 1)}/8 = {f(R['T_ELU'], 1)} kN</div>
-<figure>{img('g_chumb.png', '92%')}<figcaption>Gráfico 2 — Tração no chumbador mais solicitado conforme a direção do momento (giro de 270°). O máximo ocorre com o momento na diagonal (45°, 135°…).</figcaption></figure>
+<figure>{img('g_chumb.png', '92%')}<figcaption>Gráfico 2 — Tração no chumbador mais solicitado conforme a direção do momento. O máximo ocorre com o momento na diagonal (45°, 135°…).</figcaption></figure>
 <p>O valor estático confere com o informado pelo fabricante (diferença de ~8%, devida às estimativas da talha e da posição da carga), o que valida o modelo.</p>
 <div class="eq">Resistência à tração do M30 (NBR 8800): Ft,Rd = 0,75 × Ab × fub / 1,35 = 0,75 × {f(R['Ab'], 2)} × 40 / 1,35 = {f(R['FtRd'], 0)} kN ≥ {f(R['T_ELU'], 1)} kN  {ok}
 Arrancamento (cone de concreto, hef = 650 mm, concreto fissurado): NRd ≈ 7,7 × √25 × 650^1,5 / 1,5 = {f(R['NRd'], 0)} kN ≥ {f(R['T_ELU'], 1)} kN  {ok}</div>
@@ -194,7 +194,7 @@ Compressão sob a placa (graute): σ ≈ N/A + M/W = {f(R['N'], 1)}/1,0 + {f(R['
 5. Liberar o guindaste somente após 28 dias de cura. Fazer a prova de carga (1,25 t) e conferir o prumo da coluna depois dela.<br>
 6. Reapertar as porcas dos chumbadores após 30 dias de uso.<br>
 7. Amarrar o anel N5 por dentro das barras N1 em −1,70 e −2,70 para manter a gaiola do tubulão no gabarito.<br>
-8. Deixar folga mínima de 100 mm acima do topo da coluna e a área de giro (raio 5,00 m, 270°) livre de obstáculos.<br>
+8. Deixar folga mínima de 100 mm acima do topo da coluna e a área de trabalho sob a lança (alcance 5,00 m) livre de obstáculos.<br>
 9. Se a alimentação elétrica chegar pelo piso, deixar eletroduto no bloco antes da concretagem (confirmar com a CNH).<br>
 10. Amarrar a locação (X, Y) aos eixos ou pilares do galpão antes da escavação.</p>
 <div class="box note"><b>Limitações.</b> Sem sondagem: parâmetros do solo adotados (σadm = 2,0 kgf/cm², φ = 28°, γ = 18 kN/m³). A separação do peso do guindaste (lança, talha, cabeçote) é estimada; se o fabricante fornecer as reações na base, os esforços devem ser atualizados. Esta memória deve ser conferida e assinada pelo responsável técnico.</div>
