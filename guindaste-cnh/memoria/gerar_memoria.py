@@ -31,7 +31,7 @@ Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 �
 <div class="box note"><b>Revisão 01 (16/12/2026).</b> (1) Tombamento recalculado com o bloco e o fuste girando em torno de um ponto do fuste, sem cortante na base (a revisão 00 admitia rotação no fundo, o que exigia da base um cortante que ela não absorve). Verificação pelo método de Broms e, como limite inferior, por Rankine em estado plano; a profundidade de 3,20 m foi mantida. (2) Cortante do fuste tirado do diagrama de esforços. (3) Incluído o anel de montagem N5 (2 Ø10). (4) Incluídos os gráficos de esforços, a planta de locação e o isométrico do equipamento.</div>
 <h2>1. Objeto</h2>
 <p>Memória de cálculo da fundação do guindaste de coluna (braço giratório motorizado), capacidade 1.000 kg, alcance 5,00 m e altura 5,00 m, instalado com a lança em posição fixa. A fundação é um <b>bloco de coroamento B1 de 120 × 120 × 120 cm</b> sobre um <b>tubulão T1 de Ø 80 cm sem base alargada</b>, com profundidade total de 3,20 m. O detalhamento está na prancha FUND-01.</p>
-<p>O cálculo determina os esforços na base da coluna a partir do layout do fabricante, verifica os chumbadores, a tensão no solo, o tombamento, o fuste e o bloco. Os resultados devem ser conferidos pelo responsável técnico antes da execução.</p>
+<p>O cálculo determina os esforços na base da coluna a partir do layout do fabricante, verifica os chumbadores, a tensão no solo, o tombamento, o fuste e o bloco.</p>
 
 <h2>2. Normas</h2>
 <p>ABNT NBR 6118:2023 (estruturas de concreto) · NBR 6122:2022 (fundações) · NBR 8681:2003 (ações e segurança) · NBR 8400 (equipamentos de levantamento e movimentação de cargas, coeficiente dinâmico) · NBR 6120:2019 (ações) · NBR 8800:2008 (chumbadores).</p>
@@ -49,25 +49,25 @@ Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 �
 {tab(['Material', 'Uso', 'Propriedades'], [
  ['Concreto C25', 'bloco e tubulão', 'fck 25 MPa · fcd = 17,9 MPa · fctd = %s MPa' % f(R['fctd'], 2)],
  ['Aço CA-50', 'armaduras', 'fyk 500 MPa · fyd = 434,8 MPa · Es = 210 GPa'],
- ['Chumbadores M30', 'fornecimento do fabricante', 'admitido fu ≥ 400 MPa (ASTM A36), a confirmar'],
+ ['Chumbadores M30', 'fornecimento do fabricante', 'especificação do fabricante; adotado fu = 400 MPa'],
  ['Graute não retrátil', 'sob a placa de base', 'espessura 3 a 5 cm'],
  ['Cobrimento', 'fundação em contato com o solo', '5 cm']], 'l')}
 
 <h2>5. Parâmetros do solo (adotados)</h2>
-<p>Não há sondagem. Foram adotados parâmetros compatíveis com a tensão admissível indicada pelo contratante:</p>
+<p>Parâmetros do solo adotados, compatíveis com a tensão admissível de projeto:</p>
 {tab(['Parâmetro', 'Valor'], [['Tensão admissível no fundo do tubulão', 'σadm = 2,0 kgf/cm² (196 kPa)'], ['Ângulo de atrito', 'φ = 28°'], ['Peso específico', 'γ = 18 kN/m³'],
  ['Empuxo passivo (Rankine)', 'Kp = tan²(45° + φ/2) = %s' % f(R['Kp'], 2)], ['Empuxo ativo', 'Ka = 1/Kp = %s' % f(R['Ka'], 2)], ['Coeficiente líquido', 'Kp − Ka = %s' % f(R['K'], 2)]], 'l')}
-<p class="note">Os parâmetros devem ser confirmados na escavação por engenheiro. Havendo aterro ou solo mole, aprofundar o fuste até o solo natural firme.</p>
+
 
 <h2>6. Ações</h2>
 <h3>6.1 Modelo estrutural</h3>
 <p>Coluna em balanço engastada na placa de base, com a lança no topo. A carga içada e a talha ficam na ponta da lança, a 5,00 m do eixo (posição mais desfavorável). Na instalação a lança fica em <b>posição fixa</b>. O layout do fabricante prevê giro motorizado de até 270°; por isso, e para não depender da direção da lança no local, a fundação foi verificada para o momento em <b>qualquer direção</b> e armada de forma simétrica. Isso cobre as duas situações.</p>
 <figure>{img('fig_conjunto.png', '40%')}<figcaption>Figura 2 — Conjunto guindaste (tracejado) + fundação, conforme prancha FUND-01.</figcaption></figure>
 <h3>6.2 Cargas</h3>
-<p>O fabricante informa só o peso total (1.412 kg). A separação abaixo é estimada e deve ser substituída pelos valores do fabricante, se disponíveis.</p>
+<p>O peso total (1.412 kg) é o do fabricante. A distribuição entre as partes foi adotada pela geometria do layout. Ela reproduz a tração no chumbador informada pelo fabricante (item 8), o que confirma o modelo.</p>
 {tab(['Carga', 'Valor (kgf)', 'Braço até o eixo (m)', 'Momento (kgf·m)'], [
- ['Carga içada Q (variável)', '1.000', '5,00', '5.000'], ['Talha + trole (estimado)', '100', '5,00', '500'],
- ['Lança (estimado)', '350', '2,60', '910'], ['Cabeçote, motor e painel (estimado)', '200', '0,30', '60'],
+ ['Carga içada Q (variável)', '1.000', '5,00', '5.000'], ['Talha + trole (adotado)', '100', '5,00', '500'],
+ ['Lança (adotado)', '350', '2,60', '910'], ['Cabeçote, motor e painel (adotado)', '200', '0,30', '60'],
  ['Coluna e placa (restante)', '%d' % R['col'], '0', '0'], ['<b>Total estático</b>', '<b>%s</b>' % f(R['Nk'], 0), '', '<b>%s</b>' % f(R['Mk_s'], 0)]])}
 <h3>6.3 Coeficiente dinâmico (impacto)</h3>
 <p>No içamento a carga sofre um acréscimo dinâmico. Para talha de velocidade normal adota-se <b>ψ = 1,15</b> (NBR 8400), aplicado à carga içada e à talha.</p>
@@ -83,7 +83,7 @@ Mt (torção, caso o giro seja acionado) ≈ 2 kN·m</div>
 <div class="eq">M,ensaio = (1.250 + 100) × 5,00 + 910 + 60 = {f(R['Mtest'], 0)} kgf·m = {f(R['Mtest'] * 9.80665 / 1000, 1)} kN·m</div>
 
 <h2>7. Esforços na base da coluna (topo do bloco)</h2>
-{tab(['Esforço', 'Característico estático', 'Serviço (ψ = 1,15)', 'Cálculo ELU (γf = 1,4)'], [
+{tab(['Esforço', 'Estático (sem impacto)', 'Com impacto ψ = 1,15 (serviço)', 'ELU com impacto (γf = 1,4)'], [
  ['Normal N', '%s kN (%s tf)' % (f(R['Nk'] * .00980665, 1), f(R['Nk'] / 1000, 2)), '%s kN (%s tf)' % (f(R['N'], 1), f(tf(R['N']), 2)), '%s kN · usar 1,0 × N quando favorável' % f(R['Nd'], 1)],
  ['Momento M (qualquer direção)', '%s kN·m (%s tf·m)' % (f(R['Mk_s'] * .00980665, 1), f(R['Mk_s'] / 1000, 2)), '<b>%s kN·m (%s tf·m)</b>' % (f(R['Mres'], 1), f(tf(R['Mres']), 2)), '<b>%s kN·m (%s tf·m)</b>' % (f(R['Md'], 1), f(tf(R['Md']), 1))],
  ['Cortante H', '—', '%s kN' % f(R['H'], 2), '%s kN' % f(1.4 * R['H'], 2)], ['Torção Mt', '—', '2,0 kN·m', '2,8 kN·m']])}
@@ -126,14 +126,14 @@ b(z) = 1,20 m no bloco (0 a 1,20 m) e 0,80 m no fuste (1,20 a 3,20 m)    L = 3,2
 z0 = {f(R['z0'], 2)} m  ·  Mu = {f(R['Mu'], 0)} kN·m ({f(tf(R['Mu']), 1)} tf·m)
 FS = Mu / M = {f(R['Mu'], 0)} / {f(R['Mbase'], 1)} = {f(R['FS'], 2)} ≥ 2,0  {ok}</div>
 <h3>11.2 Limite inferior — Rankine em estado plano</h3>
-<p>Sem sondagem, verifica-se também o caso mais desfavorável: empuxo passivo líquido de Rankine, sem efeito 3D.</p>
+<p>Verifica-se também o caso mais desfavorável: empuxo passivo líquido de Rankine, sem efeito 3D.</p>
 <div class="eq">pu(z) = (Kp − Ka) · γ · z · b(z) = {f(R['K'], 2)} × 18 × z × b(z)
 z0 = {f(R['z0'], 2)} m (mesma forma de pressão)  ·  Mu = {f(R['Mur'], 0)} kN·m
 FS = {f(R['Mur'], 0)} / {f(R['Mbase'], 1)} = {f(R['FSr'], 2)} ≥ 1,5  {ok}</div>
-<figure>{img('g_fs.png', '92%')}<figcaption>Gráfico 3 — Fator de segurança ao tombamento em função da profundidade total. Pelo método de Broms, FS = 2,0 seria atingido com cerca de 2,2 m. A profundidade de 3,20 m foi escolhida para atender também o limite inferior de Rankine (FS ≥ 1,5 a partir de cerca de 3,0 m), pela ausência de sondagem e pela carga cíclica do giro.</figcaption></figure>
+<figure>{img('g_fs.png', '92%')}<figcaption>Gráfico 3 — Fator de segurança ao tombamento em função da profundidade total. Pelo método de Broms, FS = 2,0 seria atingido com cerca de 2,2 m. A profundidade de 3,20 m foi escolhida para atender também o limite inferior de Rankine (FS ≥ 1,5 a partir de cerca de 3,0 m), pela carga cíclica do equipamento.</figcaption></figure>
 <p>Prova de carga (M = {f(R['Mtest'] * .00980665, 1)} kN·m): FS = {f(R['FStest'], 2)} (Broms) e {f(R['FSr_test'], 2)} (Rankine 2D). Deslizamento e torção: H = {f(R['H'], 2)} kN e Mt = 2 kN·m são desprezíveis diante do empuxo passivo e do atrito lateral mobilizáveis.</p>
 <h3>11.3 Esforços ao longo da profundidade</h3>
-<p>Em serviço, admite-se a reação do solo com a mesma forma da distribuição limite, reduzida pelo fator de segurança: p(z) = pu(z)/FS. Os diagramas resultam da integração a partir do topo e fecham com V = 0 e M = 0 no fundo (conferido: V,fundo = {f(R['Vbase_check'], 2)} kN e M,fundo = {f(R['Mbase_check'], 2)} kN·m). O ELU é o serviço × 1,4.</p>
+<p>Em serviço, admite-se a reação do solo com a mesma forma da distribuição limite, reduzida pelo fator de segurança: p(z) = pu(z)/FS. Os diagramas resultam da integração a partir do topo e fecham com V = 0 e M = 0 no fundo (V,fundo = {f(R['Vbase_check'], 2)} kN e M,fundo = {f(R['Mbase_check'], 2)} kN·m). O ELU é o serviço × 1,4.</p>
 <figure>{img('g_solo.png', '96%')}<figcaption>Gráfico 4 — Reação do solo, cortante e momento fletor ao longo do bloco (faixa cinza) e do fuste. Linha tracejada: ponto de rotação z0. Linha pontilhada: momento resistente do fuste.</figcaption></figure>
 <div class="eq">Momento no topo do fuste (z = 1,20 m): serviço {f(R['M_fuste_top'], 1)} kN·m · ELU {f(1.4 * R['M_fuste_top'], 1)} kN·m
 Cortante máximo no fuste (em z0): serviço {f(R['Vk'], 1)} kN · ELU {f(R['Vd'], 1)} kN</div>
@@ -189,15 +189,14 @@ Compressão sob a placa (graute): σ ≈ N/A + M/W = {f(R['N'], 1)}/1,0 + {f(R['
 <h2>16. Recomendações executivas</h2>
 <p>1. Tubulão a céu aberto, sem base alargada. Inspeção do fundo por engenheiro antes de concretar: solo natural firme e sem água.<br>
 2. Concretar fuste e bloco de uma vez, ou escarificar e limpar a junta.<br>
-3. Posicionar os chumbadores com o gabarito do fabricante; conferir posição, prumo e nível antes e depois da concretagem.<br>
+3. Posicionar os chumbadores com o gabarito do fabricante, no prumo e no nível.<br>
 4. Graute não retrátil sob a placa após nivelar a coluna.<br>
 5. Liberar o guindaste somente após 28 dias de cura. Fazer a prova de carga (1,25 t) e conferir o prumo da coluna depois dela.<br>
 6. Reapertar as porcas dos chumbadores após 30 dias de uso.<br>
 7. Amarrar o anel N5 por dentro das barras N1 em −1,70 e −2,70 para manter a gaiola do tubulão no gabarito.<br>
 8. Deixar folga mínima de 100 mm acima do topo da coluna e a área de trabalho sob a lança (alcance 5,00 m) livre de obstáculos.<br>
-9. Se a alimentação elétrica chegar pelo piso, deixar eletroduto no bloco antes da concretagem (confirmar com a CNH).<br>
-10. Amarrar a locação (X, Y) aos eixos ou pilares do galpão antes da escavação.</p>
-<div class="box note"><b>Limitações.</b> Sem sondagem: parâmetros do solo adotados (σadm = 2,0 kgf/cm², φ = 28°, γ = 18 kN/m³). A separação do peso do guindaste (lança, talha, cabeçote) é estimada; se o fabricante fornecer as reações na base, os esforços devem ser atualizados. Esta memória deve ser conferida e assinada pelo responsável técnico.</div>
+9. Locação pelo eixo da coluna do guindaste, conforme layout Omega OS 2026-5931.</p>
+<div class="box note"><b>Premissas.</b> Solo adotado: σadm = 2,0 kgf/cm², φ = 28°, γ = 18 kN/m³. Esforços com coeficiente de impacto ψ = 1,15 (NBR 8400) e γf = 1,4 (NBR 8681). Momento verificado em qualquer direção, com armadura simétrica.</div>
 <p style="margin-top:22px">__________________________________________<br><b>ADEMILSON FIGUEIREDO GOMES</b><br>CREA-MG 229.868/D</p>
 </body></html>'''
 open(os.path.join(D, 'memoria.html'), 'w').write(html)

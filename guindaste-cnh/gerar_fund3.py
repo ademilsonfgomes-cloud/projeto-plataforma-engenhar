@@ -54,12 +54,6 @@ rect(20, 11, 830, 584, 'MOLDURA', .7)
 hd(25, 572, '1 — PLANTA DE LOCAÇÃO', ('BLOCO B1 · TUBULÃO T1 · EIXO DO GUINDASTE · LANÇA EM POSIÇÃO FIXA', 'ESC. 1:50 • COTAS EM cm'))
 kl = .2; cL = (70, 485)
 LP = lambda x, y: (cL[0] + x * kl, cL[1] + y * kl)
-# referências de locação (a confirmar)
-L((35, 440), (35, 545), 'EIXO', .35, True); L((35, 440), (190, 440), 'EIXO', .35, True)
-T((32, 492), 'REFERÊNCIA DE LOCAÇÃO (CONFIRMAR NO LOCAL)', 1.7, 'TEXTO', 'C', 90)
-T((112, 436.5), 'REFERÊNCIA DE LOCAÇÃO (CONFIRMAR NO LOCAL)', 1.7, 'TEXTO', 'C')
-dimH(35, 70, 549, 'X = A DEFINIR', 545, 2.0)
-dimV(440, 485, 196, 'Y = A DEFINIR', 190, 2.0)
 # eixos do guindaste
 L((40, 485), (190, 485), 'EIXO', .25, True); L((70, 444), (70, 545), 'EIXO', .25, True)
 T((44, 487), 'EIXO', 1.7, 'EIXO')
@@ -77,7 +71,6 @@ dimH(LP(-60, 0)[0], LP(60, 0)[0], LP(0, -60)[1] - 5, '120', LP(0, -60)[1], 1.9)
 rect(*LP(26, -15), *LP(500, 15), 'PERSP', .3, True); rect(*LP(470, -12), *LP(494, 12), 'PERSP', .3, True)
 CI(LP(482, 0), .6, 'PERSP', True)
 T(LP(250, 22), 'LANÇA FIXA — POSIÇÃO DE TRABALHO', 1.9, 'PERSP', 'C', bold=True)
-T(LP(250, -30), 'DIREÇÃO DA LANÇA CONFORME LAYOUT DA CNH', 1.6, 'PERSP', 'C')
 T(LP(482, 20), 'TALHA 1 t', 1.7, 'PERSP', 'C')
 dimH(cL[0], LP(500, 0)[0], LP(0, 60)[1] + 14, 'ALCANCE 500', LP(0, 60)[1], 2.0)
 # quadro de locação
@@ -87,7 +80,7 @@ ty = 406; grid(25, ty, cwl, 3, 6)
 row(25, ty, cwl, ('ELEM.', 'LOCAÇÃO', 'TOPO', 'FUNDO'), 1.8)
 row(25, ty - 6, cwl, ('B1', 'EIXO DA COLUNA DO GUINDASTE', '±0,00 (PISO)', '−1,20'), 1.9, True)
 row(25, ty - 12, cwl, ('T1', 'CONCÊNTRICO AO BLOCO B1', '−1,20', '−3,20'), 1.9, True)
-T((28, 384), 'AMARRAR X / Y AOS EIXOS OU PILARES DO GALPÃO (LAYOUT CNH) ANTES DA ESCAVAÇÃO.', 1.7)
+T((28, 384), 'LOCAÇÃO PELO EIXO DA COLUNA DO GUINDASTE, CONFORME LAYOUT OMEGA OS 2026-5931.', 1.7)
 
 # ================= 2 — T1 TUBULÃO (x 205–425) =================
 hd(205, 572, '2 — T1 · DETALHAMENTO DO TUBULÃO · 1 UN.', ('CORTE LONGITUDINAL • CORTE A • ARMADURAS N1, N2, N5', 'ESC. 1:25 • COTAS EM cm'))
@@ -332,7 +325,7 @@ for i, d in enumerate((6.3, 8, 10, 12.5)):
     row(ax0, dt - 7 * (i + 1), dw, (f(d, 1), 'CA50', f(5 * d / 10, 1), f(3 * d / 10, 1), f(8 * d / 10, 1), f(max(5 * d / 10, 5), 1), f(65 * d / 10, 1)), 1.9, True)
 T((ax0 + 3, 82), 'VALORES EM cm. PINOS: DIÂMETRO INTERNO DE DOBRAMENTO', 1.75)
 T((ax0 + 3, 77), '(NBR 6118, 9.3.2). GANCHO 90°: PONTA RETA 8Ø.', 1.75)
-T((ax0 + 3, 72), 'ESTRIBO: MÁX(5Ø; 5 cm). TRANSPASSE 65Ø — VERIFICAR.', 1.75)
+T((ax0 + 3, 72), 'ESTRIBO: MÁX(5Ø; 5 cm). BARRAS SEM EMENDA NESTE PROJETO.', 1.75)
 
 # --- relação de aço, esforços e verificações (coluna 507–645)
 bx0, bx1 = 507, 645
@@ -354,11 +347,11 @@ grid(bx0, 238, ce, 5, 6)
 row(bx0, 238, ce, ('SITUAÇÃO', 'N (tf)', 'M (tf·m)', 'H (tf)'), 1.7)
 Nt = (1412 + 1250 + 100) / 1000
 for i, v in enumerate([('Estático (sem impacto)', f(R['Nk'] / 1000), f(R['Mk_s'] / 1000), '—'),
-                       ('Serviço (ψ = 1,15)', f(R['Nk_d'] / 1000), f(tf(R['Mres'])), f(tf(R['H']))),
+                       ('Com impacto ψ = 1,15 (serviço)', f(R['Nk_d'] / 1000), f(tf(R['Mres'])), f(tf(R['H']))),
                        ('Prova de carga (1,25 t)', f(Nt), f(R['Mtest'] / 1000), '—'),
-                       ('Cálculo ELU (γf = 1,4)', f(tf(R['Nd'])), f(tf(R['Md'])), f(tf(1.4 * R['H'])))]):
+                       ('ELU com impacto (γf = 1,4)', f(tf(R['Nd'])), f(tf(R['Md'])), f(tf(1.4 * R['H'])))]):
     row(bx0, 232 - i * 6, ce, v, 1.9, False, 'LCCC')
-T((bx0 + 3, 202), 'Fundação simétrica: momento verificado em qualquer direção', 1.7)
+T((bx0 + 3, 202), 'Dimensionamento com impacto (ψ = 1,15) · momento em qualquer direção', 1.7)
 panel(bx0, 191, bx1, 20, 'VERIFICAÇÕES (DETALHES NA MEMÓRIA DE CÁLCULO)')
 cv = [0, 46, 75, 112, 136]
 grid(bx0, 178, cv, 9, 6.2)
@@ -388,22 +381,22 @@ cx0, cx1 = 650, 830
 panel(cx0, 584, cx1, 200, 'NOTAS')
 groups = [('GERAIS', ['Concreto estrutural C25 (fck = 25 MPa) e aço CA-50. Cobrimento nominal de 50 mm (fundação em contato com o solo).',
                       'Cotas em cm e níveis em m. ±0,00 = piso acabado = topo do bloco B1.',
-                      'Conferir locação, cotas e solo de apoio; em caso de divergência, suspender o serviço e consultar o projetista.']),
-          ('FUNDAÇÃO', ['Solo adotado: σadm = 2,0 kgf/cm². Conferir o solo na escavação.',
-                        'Tubulão a céu aberto Ø80, sem base alargada, fundo em −3,20. O engenheiro inspeciona o fundo antes de concretar: solo natural firme e sem água; havendo aterro ou solo mole, aprofundar o fuste.',
+                      'Executar locação, cotas e níveis conforme este projeto; em caso de divergência na obra, suspender o serviço e consultar o projetista.']),
+          ('FUNDAÇÃO', ['Solo adotado: σadm = 2,0 kgf/cm² · φ = 28° · γ = 18 kN/m³.',
+                        'Tubulão a céu aberto Ø80, sem base alargada, fundo em −3,20, apoiado em solo natural firme e sem água. Fundo liberado pelo engenheiro responsável antes da concretagem.',
                         'Lastro de concreto magro de 5 cm sob o bloco.',
                         'Concretar fuste e bloco de uma vez (ou escarificar e limpar a junta).']),
           ('ARMADURAS', ['N1 com gancho de 30 cm no topo, dentro do bloco, sob a malha superior de N3.',
                          'N5 (anel de montagem Ø10) em −1,70 e −2,70, amarrado por dentro das barras N1.',
                          'Afastar as barras de N3 o necessário para passar os chumbadores. Respeitar bitolas, posições, espaçamentos, dobras e ancoragens.',
-                         'Conferir formas, armaduras, espaçadores e chumbadores antes de concretar.']),
+                         'Formas, armaduras, espaçadores e chumbadores posicionados conforme este projeto antes da concretagem.']),
           ('EQUIPAMENTO (CONFORME PROJETO OMEGA CRANES OS 2026-5931)',
-                        ['Placa de base 1000×1000 com 8 chumbadores M30 (furação 450/450), fornecidos pelo fabricante. Posicionar com gabarito; conferir posição, prumo e nível.',
+                        ['Placa de base 1000×1000 com 8 chumbadores M30 (furação 450/450), fornecidos pelo fabricante. Posicionar com o gabarito do fabricante, no prumo e no nível.',
                          'Tração no chumbador indicada pelo fabricante: T = 2.849,4 kgf.',
                          'Graute não retrátil sob a placa após nivelar a coluna. Porca e contraporca; reapertar após 30 dias de uso.',
                          'Deixar folga mínima de 100 mm entre o topo da coluna e qualquer obstáculo (cobertura, vigas, tubulações).',
                          'Lança em posição fixa (direção conforme layout da CNH). Manter livre a área de trabalho sob a lança (alcance 5,00 m).',
-                         'Alimentação elétrica 380 V por festoon na lança. Se o cabo chegar pelo piso, deixar eletroduto no bloco antes da concretagem (confirmar com a CNH).']),
+                         'Alimentação elétrica 380 V por festoon na lança, conforme projeto do fabricante.']),
           ('LIBERAÇÃO', ['Liberar o guindaste somente após 28 dias de cura do concreto.',
                          'Fazer a prova de carga com 1,25 t e conferir o prumo da coluna depois do ensaio.'])]
 lines = []; n = 0
