@@ -22,10 +22,12 @@ const TYPES={mac:{n:'Maciça'},tr8:{n:'Treliçada TR8',h:12,pp:1.6},tr12:{n:'Tre
  sem:{n:'Sem laje / vão aberto'},alv:{n:'Alveolar (protendida)',tab:[[12,2.0],[15,2.4],[20,2.9],[26.5,3.6],[32,4.2]]}};
 const isTR=t=>/^tr\d+$/.test(t||'');
 const uniOf=p=>p.type==='alv'||(isTR(p.type)&&!p.bi);
-const hOf=p=>isTR(p.type)?TYPES[p.type].h:N(p.h);
+// V162 — treliçada com altura total informada (ht, ex.: TR8 com capa de 6 cm = 14): sem ht, vale a altura padrão do tipo
+const htOf=p=>N(p?.ht)>0?N(p.ht):0;
+const hOf=p=>isTR(p.type)?(htOf(p)||TYPES[p.type].h):N(p.h);
 function ppDefault(type,h,bi){if(type==='sem')return 0;if(type==='mac')return 25*(N(h)||10)/100;if(isTR(type))return TYPES[type].pp*(bi?1.1:1);h=N(h)||15;const t=TYPES.alv.tab;if(h<=t[0][0])return t[0][1]*h/t[0][0];for(let i=1;i<t.length;i++)if(h<=t[i][0]){const[a,pa]=t[i-1],[b,pb]=t[i];return pa+(pb-pa)*(h-a)/(b-a);}const[a,pa]=t.at(-1);return pa*h/a;}
-const ppOf=p=>Number.isFinite(N(p.pp))&&p.pp!==null&&p.pp!==''&&N(p.pp)>0?N(p.pp):ppDefault(p.type,p.h,p.bi);
-const typeTxt=p=>isTR(p.type)?TYPES[p.type].n+' (h='+TYPES[p.type].h+' cm)'+(p.bi?' bidirecional':''):(TYPES[p.type]?.n||p.type)+' h='+fx(N(p.h),0)+' cm';
+const ppOf=p=>Number.isFinite(N(p.pp))&&p.pp!==null&&p.pp!==''&&N(p.pp)>0?N(p.pp):ppDefault(p.type,p.h,p.bi)+(isTR(p.type)&&htOf(p)?25*(htOf(p)-TYPES[p.type].h)/100:0);
+const typeTxt=p=>isTR(p.type)?TYPES[p.type].n+' (h='+hOf(p)+' cm)'+(p.bi?' bidirecional':''):(TYPES[p.type]?.n||p.type)+' h='+fx(N(p.h),0)+' cm';
 const shortTxt=p=>p.type==='sem'?'Vão aberto':isTR(p.type)?TYPES[p.type].n.replace('Treliçada ','')+(p.bi?' bidir.':''):(TYPES[p.type]?.n||'').replace(' (protendida)','')+' h'+fx(N(p.h),0);
 // projetos da V77–V80: treliçada por altura → TR
 function migType(o){if(!o||(o.type!=='tre'&&o.type!=='treb'))return;const h=N(o.h)||12;o.bi=o.type==='treb'||!!o.bi;o.type=h<=13?'tr8':h<=17?'tr12':h<=22?'tr16':'tr20';o.h=TYPES[o.type].h;}
@@ -79,7 +81,7 @@ function ownList(key,tgt){const o=S().own102||{},pre=key+'|'+tgt+'|';return Obje
 // supp: nível cujas paredes apoiam a laje · def: laje padrão · items: ações e painéis lançados · pg: planta de referência (direção das vigotas)
 function prepSlab(supp,def,items,pg){const geo=GEO();if(!supp||!supp.walls.length)return null;
  // V99 — vigas: fecham o contorno da laje, recebem a carga do painel e passam para as paredes onde apoiam
- const BMi=items.filter(it=>it.kind==='beam'&&it.sub==='viga'&&(it.pts||[]).length>=2);
+ const BMi=items.filter(it=>it.kind==='beam'&&it.sub==='viga'&&!it.viga?.pend&&(it.pts||[]).length>=2); // V162 — viga de borda pendurada no balanço (viga.pend) não divide nem apoia a laje
  const Sx=geo.slabCells([...supp.walls,...BMi.map(it=>({line:it.pts,page:it.page,width:N(it.viga?.b)||15,length:1}))]);if(!Sx)return null;
  const edges=items.filter(it=>it.kind==='edge').map(polyOf).filter(p=>p.length>=3);
  let bx0=Sx.minX,by0=Sx.minY,bx1=Sx.minX+Sx.nx*Sx.C,by1=Sx.minY+Sx.ny*Sx.C;for(const pl of edges)for(const P of pl){bx0=Math.min(bx0,P.x-20);by0=Math.min(by0,P.y-20);bx1=Math.max(bx1,P.x+20);by1=Math.max(by1,P.y+20);}
@@ -108,8 +110,8 @@ function prepSlab(supp,def,items,pg){const geo=GEO();if(!supp||!supp.walls.lengt
  // propriedades por painel
  const props=new Array(nc).fill(null),seeds=new Array(nc).fill(null);
  const findComp=P=>{let c=cell(P);if(c>=0&&comp[c]>=0)return comp[c];const x0=Math.floor((P.x-X0)/s0),y0=Math.floor((P.y-Y0)/s0);for(let r=1;r<=4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const X=x0+dx,Y=y0+dy;if(X<0||Y<0||X>=nx||Y>=ny)continue;const m=Y*nx+X;if(comp[m]>=0)return comp[m];}return -1;};
- for(const it of items.filter(it=>it.kind==='panel')){const P=worldPts(it)[0];if(!P)continue;const c=findComp(P);if(c<0){it._miss=true;continue;}it._miss=false;const o={};for(const k of ['type','h','pp','dir','edge','g','q','bi','arm'])if(it[k]!==null&&it[k]!==undefined&&it[k]!==''&&it[k]!=='inherit')o[k]=it[k];
-  if(o.type&&o.type!==def.type&&o.pp===undefined)o.pp=null;if(o.type&&!isTR(o.type)&&o.h===undefined)o.h=def.type==='mac'?def.h:10;const pr={...def,...o,item:it};if(isTR(pr.type))pr.h=TYPES[pr.type].h;if(o.type&&isTR(o.type)&&o.bi===undefined)pr.bi=false;props[c]=pr;seeds[c]=P;}
+ for(const it of items.filter(it=>it.kind==='panel')){const P=worldPts(it)[0];if(!P)continue;const c=findComp(P);if(c<0){it._miss=true;continue;}it._miss=false;const o={};for(const k of ['type','h','ht','pp','dir','edge','g','q','bi','arm'])if(it[k]!==null&&it[k]!==undefined&&it[k]!==''&&it[k]!=='inherit')o[k]=it[k];
+  if(o.type&&o.type!==def.type&&o.pp===undefined)o.pp=null;if(o.type&&!isTR(o.type)&&o.h===undefined)o.h=def.type==='mac'?def.h:10;const pr={...def,...o,item:it};if(isTR(pr.type))pr.h=hOf(pr);if(o.type&&isTR(o.type)&&o.bi===undefined)pr.bi=false;props[c]=pr;seeds[c]=P;}
  const dirs={0:pageDir(pg,0),90:pageDir(pg,90)};
  // V95.1 — vigotas no vão menor de cada painel (automático), a não ser que o projetista escolha ↔ ou ↕
  {const isA=v=>v==null||v===''||v==='auto';const ext=new Map();for(let i=0;i<n;i++){const c=comp[i];if(c<0)continue;const X=cx(i),Y=cy(i),a=X*dirs[0].x+Y*dirs[0].y,b=X*dirs[90].x+Y*dirs[90].y;let e=ext.get(c);if(!e){e=[a,a,b,b];ext.set(c,e);}if(a<e[0])e[0]=a;if(a>e[1])e[1]=a;if(b<e[2])e[2]=b;if(b>e[3])e[3]=b;}
@@ -391,11 +393,12 @@ function slabFields(p,inherit,dp){const ty=p.type??'inherit',list=['mac','tr8','
  const nm=k=>k==='mac'?'Maciça (informar a espessura)':isTR(k)?TYPES[k].n+' — laje h='+TYPES[k].h+' cm':TYPES[k].n;
  return `<label class="r77"><span>Tipo de laje</span><select data-k="type">${inherit?`<option value="inherit" ${ty==='inherit'?'selected':''}>Igual ao pavimento (${esc(shortTxt(dp))})</option>`:''}${list.map(k=>`<option value="${k}" ${ty===k?'selected':''}>${nm(k)}</option>`).join('')}</select></label>
  ${inp('h','Espessura da maciça',p.type==='mac'||p.type==='alv'?p.h:null,'cm','10')}
+ ${inp('ht','Altura total da treliçada (treliça + capa)',N(p.ht)>0?p.ht:null,'cm','padrão do tipo')}
  <label class="ck77 bi77"><input type="checkbox" data-k="bi" ${p.bi?'checked':''}> Bidirecional (nervuras nos dois sentidos)</label>
  ${inp('pp','Peso próprio (gₖ)',uv(p.pp),U.A(),'automático')}
  <label class="r77"><span>Direção das vigotas</span><select data-k="dir">${inherit?`<option value="" ${p.dir==null?'selected':''}>Igual ao pavimento (${N(dp.dir)===90?'↕':'↔'})</option>`:''}<option value="0" ${p.dir!=null&&N(p.dir)===0?'selected':''}>↔ horizontal na planta</option><option value="90" ${N(p.dir)===90?'selected':''}>↕ vertical na planta</option></select></label>
  <label class="r77"><span>Bordas (maciça)</span><select data-k="edge">${inherit?`<option value="" ${p.edge==null?'selected':''}>Igual ao pavimento</option>`:''}<option value="auto" ${p.edge==='auto'?'selected':''}>Contínuas = engastadas (60°), demais apoiadas (45°)</option><option value="apoiada" ${p.edge==='apoiada'?'selected':''}>Todas apoiadas (45°)</option></select></label>
- <p class="note">Treliçada: peso próprio típico com enchimento cerâmico (TR8 1,60 · TR12 2,00 · TR16 2,40 · TR20 2,90 kN/m²) — informe o do fabricante se for outro (EPS, outra capa).</p>`;}
+ <p class="note">Treliçada: peso próprio típico com enchimento cerâmico (TR8 1,60 · TR12 2,00 · TR16 2,40 · TR20 2,90 kN/m²) — informe o do fabricante se for outro (EPS, outra capa). Altura total: só se a capa não for a padrão (ex.: TR8 com capa de 6 cm = 14 cm); o peso próprio sobe 0,25 kN/m² por cm de capa a mais.</p>`;}
 function openPop(it,isNew){closePop();const d=document.createElement('div');d.id='ld77pop';d.className='noPrint';const e=editCtx();const dp=it.kind==='lvl'?null:(it.tgt==='cob'?{...S().roof}:lvDef(itemKey(it)));
  const T0={edge:'⌒ Beiral / balanço da laje',rect:'▭ Região de ação (retângulo)',poly:'⬠ Região de ação (polígono)',panel:'▦ Painel de laje',div:'╱ Linha divisória da laje',line:'━ Carga linear',point:'● Carga concentrada',lvl:'⚙ Laje e ações do pavimento',roof:'⚙ Laje de cobertura',gnd:'⚙ Laje do piso térreo'}[it.kind],T=it.title?T0.replace(/^⚙ .*/,'⚙ '+it.title):T0;
  let body='';
@@ -423,8 +426,8 @@ function openPop(it,isNew){closePop();const d=document.createElement('div');d.id
   if(a==='wall'){const t=N(q('hT').value),H=pnum(q('hH').value),rv=pnum(q('hR').value),tab=WPM[q('hMat').value]||WPM.concreto,pm=(tab[t]||tab[14]*t/14)+2*(Number.isFinite(rv)?rv:0)*N(S().cfg.gRev)/100;if(H>0){const v=pm*H/100;q('g').value=fx(U.f(v),2);q('hOut').textContent=fx(pm,2)+' kN/m² × '+fx(H/100,2)+' m = '+fx(v,2)+' kN/m';}return;}
   if(a==='ok'){const get=k=>{const el=q(k);if(!el)return undefined;const v=pnum(el.value);return Number.isFinite(v)?v:null;};
    if(it.kind==='gnd'){const p=it.data;p.base=q('base').value;p.type='mac';p.h=get('h')??15;const pp=get('pp');p.pp=pp==null?null:U.b(pp);p.g=U.b(get('g')??0);p.q=U.b(get('q')??0);it.save(p);}
-   else if(it.kind==='lvl'||it.kind==='roof'){const p=it.data;p.type=q('type').value;p.h=isTR(p.type)?TYPES[p.type].h:(get('h')??10);p.bi=isTR(p.type)&&!!q('bi')?.checked;const pp=get('pp');p.pp=pp==null?null:U.b(pp);p.dir=N(q('dir').value)||0;p.edge=q('edge').value;p.g=U.b(get('g')??0);p.q=U.b(get('q')??0);if(it.kind==='roof')p.on=q('on').checked;it.save(p);}
-   else{if(q('name'))it.name=q('name').value.trim();if(it.kind==='panel'){it.type=q('type').value;it.h=it.type==='mac'||it.type==='alv'?(get('h')??10):isTR(it.type)?TYPES[it.type].h:null;it.bi=isTR(it.type)?!!q('bi')?.checked:null;const pp=get('pp');it.pp=pp==null?null:U.b(pp);it.dir=q('dir').value===''?null:N(q('dir').value);it.edge=q('edge').value||null;const g=get('g'),qq=get('q');it.g=g==null?null:U.b(g);it.q=qq==null?null:U.b(qq);}
+   else if(it.kind==='lvl'||it.kind==='roof'){const p=it.data;p.type=q('type').value;p.h=isTR(p.type)?TYPES[p.type].h:(get('h')??10);p.bi=isTR(p.type)&&!!q('bi')?.checked;{const ht=get('ht');p.ht=isTR(p.type)&&ht>0?ht:null;if(p.ht)p.h=p.ht;}const pp=get('pp');p.pp=pp==null?null:U.b(pp);p.dir=N(q('dir').value)||0;p.edge=q('edge').value;p.g=U.b(get('g')??0);p.q=U.b(get('q')??0);if(it.kind==='roof')p.on=q('on').checked;it.save(p);}
+   else{if(q('name'))it.name=q('name').value.trim();if(it.kind==='panel'){it.type=q('type').value;it.h=it.type==='mac'||it.type==='alv'?(get('h')??10):isTR(it.type)?TYPES[it.type].h:null;it.bi=isTR(it.type)?!!q('bi')?.checked:null;{const ht=get('ht');it.ht=isTR(it.type)&&ht>0?ht:null;}const pp=get('pp');it.pp=pp==null?null:U.b(pp);it.dir=q('dir').value===''?null:N(q('dir').value);it.edge=q('edge').value||null;const g=get('g'),qq=get('q');it.g=g==null?null:U.b(g);it.q=qq==null?null:U.b(qq);}
     else{if(q('g'))it.g=U.b(get('g')??0);if(q('q'))it.q=U.b(get('q')??0);if(q('mode'))it.mode=q('mode').value;}}
    touch();closePop();drawPlan();refreshSide();if($('ld77dlg')?.style.display==='flex')renderDlg();}});}
 function at94(P){const e=editCtx(),v=getViz();if(!v)return {e,v:null};const W=window.world74(e.pg,P),c=v.cell(W),k=c>=0?v.comp[c]:-1;if(k<0)return {e,v,outside:true};const pr=v.props[k]||v.def;return {e,v,comp:k,prop:pr,item:pr.item||null,ground:!!v.ground};}

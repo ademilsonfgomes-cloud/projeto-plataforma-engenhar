@@ -16,7 +16,7 @@ const COB=2.5,TRH={tr8:12,tr12:16,tr16:20,tr20:25};
 const isTR=t=>/^tr\d+$/.test(String(t||''));
 function cfg(){const s=S();s.arm106cfg??={d:6.3,s:15};return s.arm106cfg;}
 function negs(){const s=S();s.neg106??=[];return s.neg106;}
-const hOf=p=>isTR(p?.type)?TRH[p.type]||12:N(p?.h)||10;
+const hOf=p=>isTR(p?.type)?(N(p?.ht)>0?N(p.ht):TRH[p.type]||12):N(p?.h)||10; // V162 — ht = altura total informada da treliçada
 const hookOf=p=>!p||p.type==='sem'?4:isTR(p.type)||p.type==='alv'?4:Math.max(4,hOf(p)-4);
 const up5=v=>Math.max(10,Math.ceil(v/5)*5);
 
