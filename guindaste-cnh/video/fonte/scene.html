@@ -1,0 +1,174 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#dfe6ec;font-family:"Liberation Sans",Arial,sans-serif}
+canvas{display:block}
+#cap{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,rgba(10,20,40,.78) 35%);color:#fff;font-size:38px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:34px;box-sizing:border-box;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+#ttl{position:absolute;left:60px;top:46px;color:#13213a;font-size:46px;font-weight:700}
+#sub{position:absolute;left:62px;top:110px;color:#34465f;font-size:28px}
+.lab{position:absolute;font-size:26px;font-weight:700;color:#13213a;background:rgba(255,255,255,.86);padding:4px 10px;border-radius:6px;border-left:5px solid #c00000;white-space:nowrap;transform:translate(14px,-50%)}
+.dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#c00000;transform:translate(-50%,-50%)}
+#info{position:absolute;right:60px;top:46px;background:rgba(255,255,255,.9);border-radius:10px;padding:16px 22px;font-size:26px;color:#13213a;line-height:1.5;border-top:6px solid #4848c8;min-width:330px}
+#info b{font-size:30px}
+</style></head><body>
+<div id="ttl"></div><div id="sub"></div><div id="info"></div><div id="labs"></div><div id="cap"></div>
+<script src="node_modules/three/build/three.min.js"></script>
+<script>
+const SCENE = new URLSearchParams(location.search).get('s') || 'crane';
+const W = 1920, H = 1080;
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe6ec);
+scene.fog = new THREE.Fog(0xdfe6ec, 30, 70);
+const cam = new THREE.PerspectiveCamera(38, W / H, 0.05, 200);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a7a, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 1.05); sun.position.set(8, 14, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40}); scene.add(sun);
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .6, metalness: .1}, o));
+const yellow = M(0xf2c200, {roughness: .45, metalness: .25}), dark = M(0x2b2f36, {roughness: .5, metalness: .4});
+const steel = M(0x8a929c, {roughness: .35, metalness: .7}), conc = M(0xb9b6ae, {roughness: .9});
+function box(w, h, d, mat, x, y, z, parent = scene) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+function cyl(r, h, mat, x, y, z, parent = scene, seg = 40) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+function bar(p, q, r, mat, parent = scene) {
+  const a = new THREE.Vector3(...p), b = new THREE.Vector3(...q), d = b.clone().sub(a), L = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 10), mat); m.position.copy(a.clone().add(b).multiplyScalar(.5));
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; parent.add(m); return m;
+}
+function ring(R, r, mat, y, parent, sx = 1, sz = 1) { const m = new THREE.Mesh(new THREE.TorusGeometry(R, r, 8, 64), mat); m.rotation.x = Math.PI / 2; m.position.y = y; m.scale.set(sx, sz, 1); parent.add(m); return m; }
+function rectLoop(pts, r, mat, parent) { for (let i = 0; i < pts.length; i++) bar(pts[i], pts[(i + 1) % pts.length], r, mat, parent); }
+const $ = id => document.getElementById(id);
+const labels = [];
+function label(text, obj, off = [0, 0, 0]) { const d = document.createElement('div'); d.className = 'lab'; d.textContent = text; const p = document.createElement('div'); p.className = 'dot'; $('labs').append(p, d); labels.push({d, p, obj, off: new THREE.Vector3(...off)}); return labels[labels.length - 1]; }
+function placeLabels(alpha) {
+  for (const L of labels) {
+    const v = new THREE.Vector3(); (L.obj.getWorldPosition ? L.obj.getWorldPosition(v) : v.copy(L.obj)); v.add(L.off).project(cam);
+    const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; const a = (L.alpha ?? alpha);
+    for (const e of [L.d, L.p]) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.opacity = a; }
+  }
+}
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const seg = (t, a, b) => ease((t - a) / (b - a));
+
+// ---------------- piso / solo ----------------
+const floor = box(40, .02, 40, M(0xc9c6bf, {roughness: .95}), 0, -.011, 0); floor.castShadow = false;
+
+let draw;
+if (SCENE === 'crane') {
+  // fundação sob o piso (contorno)
+  // guindaste — medidas do layout Omega (m)
+  const G = new THREE.Group(); scene.add(G);
+  box(1.0, .03, 1.0, yellow, 0, .015, 0, G);                                // placa base
+  for (const [x, z] of [[.45, .45], [.45, 0], [.45, -.45], [0, .45], [0, -.45], [-.45, .45], [-.45, 0], [-.45, -.45]]) { cyl(.03, .12, steel, x, .07, z, G, 12); cyl(.045, .03, steel, x, .045, z, G, 6); }
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; const g = box(.012, .32, .2, yellow, Math.cos(a) * .3, .19, Math.sin(a) * .3, G); g.rotation.y = -a; }
+  cyl(.2, 3.8, yellow, 0, 1.93, 0, G);                                       // coluna
+  const head = new THREE.Group(); head.position.y = 3.83; G.add(head);       // parte giratória (fixa)
+  cyl(.26, .9, yellow, 0, .45, 0, head); cyl(.3, .04, yellow, 0, .9, 0, head); cyl(.12, .3, yellow, 0, 1.07, 0, head);
+  box(.2, .3, .16, dark, -.32, .35, .1, head);                               // motor
+  // lança (perfil I) de x = .26 a 5.0, topo em 4.90
+  const by = 4.75 - 3.83;
+  box(4.74, .02, .3, yellow, 2.63, by + .16, 0, head); box(4.74, .02, .3, yellow, 2.63, by - .16, 0, head); box(4.74, .3, .015, yellow, 2.63, by, 0, head);
+  box(.3, .6, .3, yellow, .4, by - .35, 0, head);                            // console da lança
+  for (const x of [1.1, 2.2, 3.3, 4.4]) bar([x, by + .17, -.25], [x, by + .17, .25], .012, steel, head); // suportes do festoon
+  bar([.5, by + .25, -.25], [4.9, by + .25, -.25], .008, steel, head); bar([.5, by + .25, .25], [4.9, by + .25, .25], .008, steel, head);
+  box(.08, .36, .34, yellow, 5.0, by, 0, head);                              // batente
+  // trole + talha + carga
+  const trol = new THREE.Group(); head.add(trol); trol.position.set(4.6, by - .17, 0);
+  box(.34, .06, .36, dark, 0, -.03, 0, trol); box(.28, .34, .26, M(0x3d5a99, {roughness: .5}), 0, -.24, 0, trol);
+  const cable = bar([-.03, -.41, 0], [-.03, -2, 0], .006, steel, trol); const cable2 = bar([.03, -.41, 0], [.03, -2, 0], .006, steel, trol);
+  const hookG = new THREE.Group(); trol.add(hookG);
+  box(.14, .16, .1, dark, 0, 0, 0, hookG); const hk = new THREE.Mesh(new THREE.TorusGeometry(.05, .012, 8, 20, Math.PI * 1.4), steel); hk.position.y = -.12; hookG.add(hk);
+  for (const s of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bar([0, -.15, 0], [s[0] * .3, -.55, s[1] * .3], .006, steel, hookG); // lingas
+  const load = box(.8, .6, .8, M(0x6b4f2e, {roughness: .8}), 0, -.85, 0, hookG);
+  const tag = box(.5, .2, .005, M(0xffffff), 0, -.8, .403, hookG);
+  // texto "1 t" na carga (canvas texture)
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 100; const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 256, 100); cx.fillStyle = '#111'; cx.font = 'bold 72px Liberation Sans'; cx.textAlign = 'center'; cx.fillText('1 t', 128, 76);
+  tag.material = new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cv)});
+  // seta do momento na base
+  const arr = new THREE.Group(); scene.add(arr);
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(.75, .03, 8, 48, Math.PI * 1.3), M(0x0a5a8a, {emissive: 0x0a5a8a, emissiveIntensity: .4})); arc.rotation.y = Math.PI / 2; arc.rotation.z = -.3; arc.position.y = .45; arr.add(arc);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.08, .2, 16), arc.material); arr.add(tip);
+  const tipPos = new THREE.Vector3(0, .45 + .75 * Math.sin(Math.PI * 1.3 - .3), .75 * Math.cos(Math.PI * 1.3 - .3)); tip.position.copy(tipPos); tip.rotation.x = 1.3 * Math.PI - .3 + Math.PI;
+  // bloco (contorno no piso)
+  const bl = box(1.2, .004, 1.2, M(0x9d9a92), 0, .002, 0); bl.receiveShadow = true;
+  const Lb = label('Placa base 1000×1000 · 8 M30', new THREE.Vector3(.5, .05, .5));
+  const Lt = label('Talha + carga 1 t', hookG, [.4, -.4, .4]);
+  const Ll = label('Lança — alcance 5,00 m', new THREE.Vector3(3.6, 4.6, 0));
+  const Lc = label('Coluna — altura 5,00 m', new THREE.Vector3(.2, 2.6, 0));
+  $('ttl').textContent = 'Guindaste de coluna — Omega Cranes (OS 2026-5931)'; $('sub').textContent = 'Capacidade 1.000 kg · alcance 5,00 m · altura 5,00 m · lança em posição fixa';
+  const caps = [[0, 'Modelo do guindaste conforme o layout do fabricante'], [4.5, 'Trole percorre a lança até o alcance de 5,00 m'], [9, 'Içamento da carga de 1 t na ponta — situação mais desfavorável'], [13.5, 'Na base: N = 2,7 tf · M = 7,3 tf·m (com impacto ψ = 1,15)']];
+  draw = t => {
+    const tx = 1.2 + 3.6 * seg(t, 2.5, 8.5); trol.position.x = tx;
+    const hl = 3.45 - 1.6 * seg(t, 9, 13);                  // comprimento do cabo
+    hookG.position.y = -.41 - hl; const sw = Math.sin(t * 2.2) * .025 * (1 - seg(t, 13, 16)); hookG.position.x = sw; hookG.rotation.z = sw * .6;
+    for (const c of [cable, cable2]) { c.scale.y = hl / 1.59; c.position.y = -.41 - hl / 2; c.position.x = (c === cable ? -.03 : .03) + sw / 2; }
+    arr.visible = t > 13.2; arc.material.opacity = 1;
+    const a = -0.9 + t * 0.11, r = 12.8 - 1.2 * seg(t, 0, 16);
+    cam.position.set(2.2 + r * Math.cos(a), 3.4 + 1.2 * Math.sin(t * .25), r * Math.sin(a) + 1.5); cam.lookAt(2.0, 2.9, 0);
+    renderer.render(scene, cam);
+    Lb.alpha = seg(t, .5, 1.5) * (1 - seg(t, 4, 5)); Lc.alpha = seg(t, 1, 2) * (1 - seg(t, 6, 7)); Ll.alpha = seg(t, 4, 5) * (1 - seg(t, 9, 10)); Lt.alpha = seg(t, 8.5, 9.5);
+    placeLabels(1);
+    let c = ''; for (const [s, txt] of caps) if (t >= s) c = txt; $('cap').textContent = c;
+    $('info').innerHTML = t < 13 ? '<b>Carga na ponta</b><br>Q = 1.000 kg + talha<br>braço = ' + tx.toFixed(2).replace('.', ',') + ' m' : '<b>Esforços na base</b><br>N = 2,68 tf<br>M = 7,30 tf·m<br>ELU: Md = 10,2 tf·m';
+  };
+} else {
+  // ---------------- FUNDAÇÃO ----------------
+  scene.fog = null;
+  floor.visible = false;
+  const soilM = M(0x8a6a48, {roughness: 1, transparent: true, opacity: .9}), soilTop = M(0xc9c6bf, {roughness: .95, transparent: true, opacity: 1});
+  // solo em corte: caixa com um quadrante removido (L-shape) — 3 blocos
+  const S = new THREE.Group(); scene.add(S);
+  const D = 4.0;
+  box(3, D, 6, soilM, -1.5 - .6, -D / 2, 0, S); box(3, D, 3, soilM, 1.5 - .6, -D / 2, -1.5 - .6 + .0, S);
+  const ps = box(3, .1, 6, soilTop, -2.1, .05 - .1, 0, S); const ps2 = box(3, .1, 3, soilTop, .9, -.05, -2.1, S);
+  // concreto (transparente)
+  const cM = M(0xb9b6ae, {roughness: .9, transparent: true, opacity: .55, depthWrite: false});
+  const F = new THREE.Group(); scene.add(F);
+  const blo = box(1.2, 1.2, 1.2, cM, 0, -.6, 0, F); const tub = cyl(.4, 2.0, cM, 0, -2.2, 0, F, 48); blo.castShadow = tub.castShadow = false;
+  const lastro = box(1.2, .05, 1.2, M(0x8f8c86, {transparent: true, opacity: .6}), 0, -1.225, 0, F);
+  // armaduras
+  const red = M(0xc00000, {roughness: .5, metalness: .3}), green = M(0x0a8a2a, {roughness: .5, metalness: .3}), mag = M(0xb0007a, {roughness: .5, metalness: .3});
+  const cageT = new THREE.Group(), cageB = new THREE.Group(), anc = new THREE.Group(); F.add(cageT, cageB, anc);
+  for (let i = 0; i < 10; i++) { const a = 2 * Math.PI * i / 10; const x = .33 * Math.cos(a), z = .33 * Math.sin(a);
+    bar([x, -3.15, z], [x, -.08, z], .02, red, cageT); bar([x, -.08, z], [x * (1 - .3 / .33), -.08, z * (1 - .3 / .33)], .02, red, cageT); }
+  for (const y of [-1.25, -1.35, -1.45, -1.55, -1.65, -1.75, -1.85, -1.95, -2.05, -2.15, -2.35, -2.55, -2.75, -2.95, -3.15]) ring(.35, .009, green, y, cageT);
+  for (const y of [-1.7, -2.7]) ring(.325, .016, red, y, cageT);
+  // N3 (16 estribos verticais) e N4 (7 costelas)
+  const sp = [-.525, -.375, -.225, -.075, .075, .225, .375, .525];
+  for (const s of sp) { rectLoop([[s, -1.15, -.54], [s, -1.15, .54], [s, -.05, .54], [s, -.05, -.54]], .016, red, cageB); rectLoop([[-.54, -1.15, s], [.54, -1.15, s], [.54, -.05, s], [-.54, -.05, s]], .016, red, cageB); }
+  for (let i = 0; i < 7; i++) { const y = -.2 - i * .145; rectLoop([[-.555, y, -.555], [.555, y, -.555], [.555, y, .555], [-.555, y, .555]], .013, green, cageB); }
+  // chumbadores + placa
+  for (const [x, z] of [[.45, .45], [.45, 0], [.45, -.45], [0, .45], [0, -.45], [-.45, .45], [-.45, 0], [-.45, -.45]]) { bar([x, .12, z], [x, -.65, z], .015, steel, anc); box(.09, .015, .09, steel, x, -.65, z, anc); }
+  const plate = box(1.0, .03, 1.0, M(0xf2c200, {roughness: .45, metalness: .25, transparent: true, opacity: 1}), 0, .045, 0, anc);
+  const colB = cyl(.2, .6, M(0xf2c200, {roughness: .45, metalness: .25, transparent: true, opacity: 1}), 0, .36, 0, anc);
+  const LN1 = label('N1 · 10Ø12,5 · gancho 30 cm', new THREE.Vector3(.33, -2.15, 0));
+  const LN2 = label('N2 · estribos Ø6,3 (c/10 e c/20)', new THREE.Vector3(0, -1.6, .35));
+  const LN5 = label('N5 · anel de montagem Ø10', new THREE.Vector3(-.32, -2.85, .05));
+  const LN3 = label('N3 · estribos verticais Ø10 c/15', new THREE.Vector3(.55, -.3, .3));
+  const LN4 = label('N4 · costelas Ø8 c/15', new THREE.Vector3(-.555, -.8, .555));
+  const LCh = label('8 chumbadores M30', new THREE.Vector3(.45, -.4, .45));
+  const LB = label('Bloco B1 · 120×120×120', new THREE.Vector3(.6, -.3, .6));
+  const LT = label('Tubulão T1 · Ø80 · fundo −3,20', new THREE.Vector3(.4, -2.6, 0));
+  $('ttl').textContent = 'Fundação — bloco B1 + tubulão T1'; $('sub').textContent = 'Concreto C25 · aço CA-50 · solo adotado σadm = 2,0 kgf/cm²';
+  const caps = [[0, 'Bloco 120 × 120 × 120 cm sobre tubulão Ø80 sem base alargada — profundidade 3,20 m'], [5, 'Concreto em transparência: armaduras do bloco e do tubulão'], [10.5, 'Gaiolas separadas: tubulão (N1, N2, N5) e bloco (N3, N4)'], [15.5, 'Chumbadores M30 ancorados no bloco · aço total 112 kg · concreto 2,73 m³']];
+  draw = t => {
+    const o = .55 * (1 - seg(t, 4.5, 6.5)) + .06; cM.opacity = o;
+    const ex = seg(t, 10, 12.5) * (1 - seg(t, 17, 19));
+    cageB.position.y = ex * 1.4; anc.position.y = ex * 2.4; cageT.position.y = 0;
+    soilM.opacity = (.9 - .25 * seg(t, 4.5, 6.5)) * (1 - .85 * seg(t, 9.5, 11)) + .7 * seg(t, 17, 19) * 0; soilTop.opacity = 1 - .85 * seg(t, 9.5, 11) * (1 - seg(t, 17, 19)); soilM.opacity = (.9 - .25 * seg(t, 4.5, 6.5)) * (1 - .85 * seg(t, 9.5, 11) * (1 - seg(t, 17, 19))); S.visible = soilTop.opacity > .02; soilM.depthWrite = soilTop.depthWrite = soilTop.opacity > .9;
+    const a = .25 + t * .055, r = 7.6 - 1.2 * seg(t, 3, 9) + 4.6 * ex;
+    cam.position.set(r * Math.cos(a), .9 + ex * 1.0, r * Math.sin(a)); cam.lookAt(0, -1.4 + ex * 1.55, 0);
+    renderer.render(scene, cam);
+    LB.alpha = seg(t, .8, 1.6) * (1 - seg(t, 4.5, 5.2)); LT.alpha = seg(t, 1.4, 2.2) * (1 - seg(t, 4.5, 5.2));
+    const lv = seg(t, 6.5, 7.3) * (1 - seg(t, 9.6, 10.2)) + seg(t, 12.8, 13.6) * (1 - seg(t, 16.6, 17.2));
+    LN1.alpha = LN2.alpha = LN5.alpha = lv; LN3.alpha = LN4.alpha = seg(t, 7, 7.8) * (1 - seg(t, 9.6, 10.2)) + seg(t, 13.2, 14) * (1 - seg(t, 16.6, 17.2)); LCh.alpha = seg(t, 13.6, 14.4) * (1 - seg(t, 17, 17.6));
+    LN3.off.y = ex * 1.4; LN4.off.y = ex * 1.4; LCh.off.y = ex * 2.4;
+    placeLabels(1);
+    let c = ''; for (const [s, txt] of caps) if (t >= s) c = txt; $('cap').textContent = c;
+    $('info').innerHTML = '<b>Fundação</b><br>Bloco B1: 1,73 m³<br>Tubulão T1: 1,01 m³<br>Aço CA-50: 112,2 kg<br>FS tombamento: 6,08';
+  };
+}
+window.drawFrame = t => { draw(t); return true; };
+window.ready = true;
+</script></body></html>
