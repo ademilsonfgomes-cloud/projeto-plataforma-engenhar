@@ -1,10 +1,10 @@
 const { chromium } = require('playwright');
 (async () => {
-  const [,, scene, dur, fps, out, only] = process.argv;
+  const [,, scene, dur, fps, out, only] = process.argv; const V = process.env.VERT === '1';
   const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-  const p = await b.newPage({viewport: {width: 1920, height: 1080}});
+  const p = await b.newPage({viewport: V ? {width: 1080, height: 1920} : {width: 1920, height: 1080}});
   p.on('console', m => console.log('PAGE', m.text())); p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('file://' + __dirname + '/scene.html?s=' + scene); await p.waitForFunction('window.ready');
+  await p.goto('file://' + __dirname + '/scene.html?s=' + scene + (V ? '&v=1' : '')); await p.waitForFunction('window.ready');
   const fs = require('fs'); fs.mkdirSync(out, {recursive: true});
   const N = Math.round(dur * fps);
   const list = only ? only.split(',').map(Number) : [...Array(N).keys()];

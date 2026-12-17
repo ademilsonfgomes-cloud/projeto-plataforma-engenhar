@@ -159,9 +159,9 @@ def verif(t):
 # ---------- 5. prancha ----------
 PR0 = Image.open(OUT + '/prancha.png').convert('RGB')   # 6623 x 4678 (841 x 594 mm)
 k = PR0.width / 841.
-PADX = 2300; PR = Image.new('RGB', (PR0.width + 2 * PADX, PR0.height + 400), 'white'); PR.paste(PR0, (PADX, 200))
-def mm(x0, x1, ytop, ybot): return (x0 * k + PADX, (594 - ytop) * k + 200, x1 * k + PADX, (594 - ybot) * k + 200)
-FULL = (PADX, 200, PADX + PR0.width, 200 + PR0.height)
+PADX = 2300; PADY = 1200; PR = Image.new('RGB', (PR0.width + 2 * PADX, PR0.height + 2 * PADY), 'white'); PR.paste(PR0, (PADX, PADY))
+def mm(x0, x1, ytop, ybot): return (x0 * k + PADX, (594 - ytop) * k + PADY, x1 * k + PADX, (594 - ybot) * k + PADY)
+FULL = (PADX, PADY, PADX + PR0.width, PADY + PR0.height)
 VIEWS = [(0, FULL), (2.3, FULL),
          (4.0, mm(200, 430, 585, 380)), (5.6, mm(200, 430, 585, 380)), (7.3, mm(425, 655, 585, 330)), (9.0, mm(425, 655, 585, 330))]
 def lerp(a, b, s): return tuple(p + (q - p) * s for p, q in zip(a, b))
