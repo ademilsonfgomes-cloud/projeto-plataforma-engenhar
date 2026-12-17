@@ -28,7 +28,7 @@ figure {{ margin: 8px 0; text-align:center; break-inside: avoid; }} figcaption {
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">{logo('logo_engenhar.png', '42mm')}{logo('logo_uniao.png', '52mm')}</div>
 <div class="cover"><h1>MEMÓRIA DE CÁLCULO</h1>
 <b>Fundação do guindaste de coluna 1 t — bloco B1 + tubulão T1</b><br>
-Contratante: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 · Revisão 01 · 16/12/2026</div>
+Contratante: União Engenharia e Arquitetura Ltda · Obra: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 · Revisão 01 · 16/12/2026</div>
 
 <div class="box note"><b>Revisão 01 (16/12/2026).</b> (1) Tombamento recalculado com o bloco e o fuste girando em torno de um ponto do fuste, sem cortante na base (a revisão 00 admitia rotação no fundo, o que exigia da base um cortante que ela não absorve). Verificação pelo método de Broms e, como limite inferior, por Rankine em estado plano; a profundidade de 3,20 m foi mantida. (2) Cortante do fuste tirado do diagrama de esforços. (3) Incluído o anel de montagem N5 (2 Ø10). (4) Incluídos os gráficos de esforços, a planta de locação e o isométrico do equipamento.</div>
 <h2>1. Objeto</h2>
