@@ -28,8 +28,9 @@ figure {{ margin: 8px 0; text-align:center; break-inside: avoid; }} figcaption {
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">{logo('logo_engenhar.png', '42mm')}{logo('logo_uniao.png', '52mm')}</div>
 <div class="cover"><h1>MEMÓRIA DE CÁLCULO</h1>
 <b>Fundação do guindaste de coluna 1 t — bloco B1 + tubulão T1</b><br>
-Contratante: União Engenharia e Arquitetura Ltda · Obra: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 · Revisão 01 · 16/12/2026</div>
+Contratante: União Engenharia e Arquitetura Ltda · Obra: CNH · Equipamento: Omega Cranes, OS 2026-5931 · Prancha FUND-01 · Revisão 02 · 18/12/2026</div>
 
+<div class="box note"><b>Revisão 02 (18/12/2026).</b> (1) Chumbadores passam a ser os insertos CH1 em J (Ø30, rosca M30, embutimento de 65 cm, gancho 180°), com gabarito de montagem GB1, cantoneiras de apoio CT1 e travamento TR1, detalhados na prancha FUND-01 no lugar do isométrico do fabricante. Incluída a verificação de arrancamento do gancho (item 8). (2) Para permitir a descida da gaiola dos chumbadores, os estribos N3 do bloco passam a ser em U aberto em cima e foi incluída a posição N6 (U invertido, traspasse de 65 cm com N3). Quantitativos atualizados.</div>
 <div class="box note"><b>Revisão 01 (16/12/2026).</b> (1) Tombamento recalculado com o bloco e o fuste girando em torno de um ponto do fuste, sem cortante na base (a revisão 00 admitia rotação no fundo, o que exigia da base um cortante que ela não absorve). Verificação pelo método de Broms e, como limite inferior, por Rankine em estado plano; a profundidade de 3,20 m foi mantida. (2) Cortante do fuste tirado do diagrama de esforços. (3) Incluído o anel de montagem N5 (2 Ø10). (4) Incluídos os gráficos de esforços, a planta de locação e o isométrico do equipamento.</div>
 <h2>1. Objeto</h2>
 <p>Memória de cálculo da fundação do guindaste de coluna (braço giratório motorizado), capacidade 1.000 kg, alcance 5,00 m e altura 5,00 m, instalado com a lança em posição fixa. A fundação é um <b>bloco de coroamento B1 de 120 × 120 × 120 cm</b> sobre um <b>tubulão T1 de Ø 80 cm sem base alargada</b>, com profundidade total de 3,20 m. O detalhamento está na prancha FUND-01.</p>
@@ -51,7 +52,8 @@ Contratante: União Engenharia e Arquitetura Ltda · Obra: CNH · Equipamento: O
 {tab(['Material', 'Uso', 'Propriedades'], [
  ['Concreto C25', 'bloco e tubulão', 'fck 25 MPa · fcd = 17,9 MPa · fctd = %s MPa' % f(R['fctd'], 2)],
  ['Aço CA-50', 'armaduras', 'fyk 500 MPa · fyd = 434,8 MPa · Es = 210 GPa'],
- ['Chumbadores M30', 'fornecimento do fabricante', 'especificação do fabricante; adotado fu = 400 MPa'],
+ ['Chumbadores CH1 (insertos em J)', 'fixação da placa de base · 8 un.', 'barra Ø30 SAE 1020 / ASTM A36, fu ≥ 400 MPa · rosca laminada M30 × 200 mm galvanizada'],
+ ['Gabarito GB1, CT1, TR1', 'montagem dos chumbadores', 'chapa 6,3 mm, L 2"×3/16", chata 1½"×¼" · ASTM A36 · solda E7018'],
  ['Graute não retrátil', 'sob a placa de base', 'espessura 3 a 5 cm'],
  ['Cobrimento', 'fundação em contato com o solo', '5 cm']], 'l')}
 
@@ -90,7 +92,7 @@ Mt (torção, caso o giro seja acionado) ≈ 2 kN·m</div>
  ['Momento M (qualquer direção)', '%s kN·m (%s tf·m)' % (f(R['Mk_s'] * .00980665, 1), f(R['Mk_s'] / 1000, 2)), '<b>%s kN·m (%s tf·m)</b>' % (f(R['Mres'], 1), f(tf(R['Mres']), 2)), '<b>%s kN·m (%s tf·m)</b>' % (f(R['Md'], 1), f(tf(R['Md']), 1))],
  ['Cortante H', '—', '%s kN' % f(R['H'], 2), '%s kN' % f(1.4 * R['H'], 2)], ['Torção Mt', '—', '2,0 kN·m', '2,8 kN·m']])}
 
-<h2>8. Chumbadores M30</h2>
+<h2>8. Chumbadores CH1 (insertos em J, Ø30 · M30)</h2>
 <p>Distribuição elástica nos 8 chumbadores (cantos e meios dos lados, a 450 mm do centro). O momento polar dos chumbadores é igual em qualquer direção:</p>
 <div class="eq">Σd² = 6 × 0,45² = {f(R['S'], 3)} m²
 Momento na diagonal (pior caso, chumbador de canto a d = 0,636 m):
@@ -102,14 +104,23 @@ ELU:        Td = {f(R['c_diag'], 3)} × {f(R['Md'], 1)} − {f(R['N'], 1)}/8 = {
 <p>O valor estático confere com o informado pelo fabricante (diferença de ~8%, devida às estimativas da talha e da posição da carga), o que valida o modelo.</p>
 <div class="eq">Resistência à tração do M30 (NBR 8800): Ft,Rd = 0,75 × Ab × fub / 1,35 = 0,75 × {f(R['Ab'], 2)} × 40 / 1,35 = {f(R['FtRd'], 0)} kN ≥ {f(R['T_ELU'], 1)} kN  {ok}
 Arrancamento (cone de concreto, hef = 650 mm, concreto fissurado): NRd ≈ 7,7 × √25 × 650^1,5 / 1,5 = {f(R['NRd'], 0)} kN ≥ {f(R['T_ELU'], 1)} kN  {ok}</div>
-<p class="note">Material, comprimento e ancoragem dos chumbadores conforme o fabricante. Porca e contraporca; reaperto após 30 dias de uso.</p>
+<h3>8.1 Ancoragem pelo gancho</h3>
+<p>Cada chumbador CH1 é uma barra Ø30 com rosca M30 no topo (projeção de 160 mm), embutimento reto de 650 mm e gancho de 180° com raio interno de 90 mm e ponta de 135 mm (4,5 Ø). A tração é transferida ao concreto pelo apoio do gancho (ACI 318-19, 17.6.3.2.2b), com concreto fissurado (ψc,P = 1,0):</p>
+<div class="eq">eh = 4,5 × da = 4,5 × 30 = {f(R['eh'], 0)} mm
+Np = 0,9 × fc × eh × da = 0,9 × 25 × {f(R['eh'], 0)} × 30 = {f(R['Np'], 1)} kN
+φNp = 0,70 × {f(R['Np'], 1)} = {f(R['NpRd'], 1)} kN ≥ Td = {f(R['T_ELU'], 1)} kN  {ok}  (aproveitamento {f(100 * R['T_ELU'] / R['NpRd'], 0)}%)</div>
+<p>Comparação de diâmetros: com Ø24 o gancho resiste a 40,8 kN (insuficiente); com Ø27, a 51,7 kN (95% de aproveitamento). O Ø30 foi mantido: tem folga e é o diâmetro da furação da placa de base do fabricante (M30).</p>
+<h3>8.2 Gabarito e montagem</h3>
+<p>Os 8 chumbadores são montados no gabarito GB1 (chapa 6,3 mm, 1000 × 1000, vazado 700 × 700, furos Ø32 nas posições da placa de base) e soldados ao travamento TR1 (barra chata 1½"×¼", a −480 mm), formando uma gaiola rígida. O gabarito apoia-se em duas cantoneiras CT1 sobre calços fora do bloco e é retirado após 3 dias. Os ganchos dos cantos são voltados para o centro e os do meio dos lados ficam paralelos à borda, para não interferir com as barras N1. Detalhes, soldas, tolerâncias e lista de materiais na prancha FUND-01.</p>
+<figure>{img('fig_chumb.png', '60%')}<figcaption>Figura 3 — Chumbadores CH1 e gabarito de montagem GB1 (prancha FUND-01).</figcaption></figure>
+<p class="note">Porca de nivelamento, placa, arruela, porca e contraporca. Graute não retrátil de 50 mm. Reaperto após 30 dias de uso.</p>
 
 <h2>9. Geometria da fundação</h2>
 {tab(['Elemento', 'Dimensões', 'Peso próprio'], [['Bloco B1', '120 × 120 × 120 cm, topo no piso (±0,00), fundo em −1,20', '1,728 m³ × 25 = %s kN' % f(R['Wb'], 1)],
  ['Tubulão T1', 'fuste Ø 80 cm × 2,00 m, sem base alargada, fundo em −3,20', '0,503 × 2,00 × 25 = %s kN' % f(R['Wf'], 1)],
  ['Lastro', 'concreto magro e = 5 cm sob o bloco', '—']], 'l')}
-<figure>{img('fig_locacao.png', '46%')}<figcaption>Figura 3 — Planta de locação (prancha FUND-01).</figcaption></figure>
-<figure>{img('fig_tubulao.png', '50%')} {img('fig_bloco.png', '48%')}<figcaption>Figura 4 — Detalhamento do tubulão T1 (N1 dobrado em verdadeira grandeza, N2 e N5) e do bloco B1 (prancha FUND-01).</figcaption></figure>
+<figure>{img('fig_locacao.png', '46%')}<figcaption>Figura 4 — Planta de locação (prancha FUND-01).</figcaption></figure>
+<figure>{img('fig_tubulao.png', '50%')} {img('fig_bloco.png', '48%')}<figcaption>Figura 5 — Detalhamento do tubulão T1 (N1 dobrado em verdadeira grandeza, N2 e N5) e do bloco B1 (prancha FUND-01).</figcaption></figure>
 
 <h2>10. Tensão no fundo do tubulão</h2>
 <p>Desprezando o atrito lateral e o alívio do solo escavado (a favor da segurança):</p>
@@ -163,23 +174,27 @@ Tração na fileira de chumbadores (ELU, momento perpendicular à face, 3 chumba
   T,face = 3 × (0,45/{f(R['S'], 3)} × {f(R['Md'], 1)} − {f(R['N'], 1)}/8) = {f(R['Tface'], 1)} kN
 Armadura de suspensão até o fuste: As = {f(R['Tface'], 1)} / 43,48 = {f(R['As_susp'], 2)} cm²
   Pernas verticais de N3 em cada face: 8 Ø 10 = {f(R['As_legs'], 2)} cm²  {ok}
+Traspasse N3 (U) × N6 (U invertido), Ø10: lb = {f(R['lb10'] / 10, 1)} cm · lb,nec = lb × As,calc/As,ef = {f(R['lbnec_N6'] / 10, 1)} cm
+  l0t = 2,0 × lb,nec = {f(R['l0t_N6'] / 10, 0)} cm ≤ 65 cm adotado  {ok}
 Compressão sob a placa (graute): σ ≈ N/A + M/W = {f(R['N'], 1)}/1,0 + {f(R['Mres'], 1)}/0,167 = {f(R['sig_plate'], 2)} MPa ≪ fcd = 17,9 MPa  {ok}</div>
-<p>Os chumbadores (embutimento de 65 cm) e as barras N1 do tubulão (que sobem até a malha superior do bloco) se sobrepõem em altura, formando a ligação direta entre a coluna e o fuste. Os estribos verticais N3 (8 em X + 8 em Y, Ø 10 c/15) formam as malhas superior e inferior e a suspensão; as costelas N4 (Ø 8 c/15) confinam as faces laterais.</p>
+<p>Os chumbadores (embutimento de 65 cm) e as barras N1 do tubulão (que sobem até a malha superior do bloco) se sobrepõem em altura, formando a ligação direta entre a coluna e o fuste. Os estribos verticais N3 em U (8 em X + 8 em Y, Ø 10 c/15) formam a malha inferior e a suspensão; os N6 em U invertido (Ø 10 c/15), colocados depois de descer a gaiola dos chumbadores, formam a malha superior com traspasse de 65 cm; as costelas N4 (Ø 8 c/15) confinam as faces laterais.</p>
 
 <h2>14. Armaduras e quantitativos</h2>
 {tab(['N', 'Elemento', 'Ø (mm)', 'Qtd', 'Comp. unit. (cm)', 'Comp. total (m)'], [
  ['1', 'T1 — longitudinal (305 + gancho 30)', '12,5', '10', '335', '33,50'], ['2', 'T1 — estribo circular Ø70 (10 c/10 + 5 c/20)', '6,3', '15', '250', '37,50'],
- ['3', 'B1 — estribo vertical fechado 108 × 110 (8 X + 8 Y)', '10,0', '16', '456', '72,96'], ['4', 'B1 — estribo horizontal (costela) 110 × 110', '8,0', '7', '456', '31,92'],
- ['5', 'T1 — anel de montagem Ø65, em −1,70 e −2,70', '10,0', '2', '235', '4,70']])}
+ ['3', 'B1 — estribo vertical em U 108 × 110 (8 X + 8 Y)', '10,0', '16', '328', '52,48'], ['4', 'B1 — estribo horizontal (costela) 110 × 110', '8,0', '7', '456', '31,92'],
+ ['5', 'T1 — anel de montagem Ø65, em −1,70 e −2,70', '10,0', '2', '235', '4,70'], ['6', 'B1 — estribo superior em U invertido 108 × 65 (8 X + 8 Y)', '10,0', '16', '238', '38,08']])}
 {tab(['Ø (mm)', 'Comprimento (m)', 'kg/m', 'Peso sem perdas (kg)', 'Peso +10% (kg)', 'Barras de 12 m'], [
- ['6,3', '37,50', '0,245', '9,2', '10,1', '4'], ['8,0', '31,92', '0,395', '12,6', '13,9', '3'], ['10,0', '77,66', '0,617', '47,9', '52,7', '8'],
- ['12,5', '33,50', '0,963', '32,3', '35,5', '4'], ['<b>Total</b>', '', '', '<b>102,0</b>', '<b>%s</b>' % f(R['kgT'], 1), '<b>19</b>']])}
+ ['6,3', '37,50', '0,245', '9,2', '10,1', '4'], ['8,0', '31,92', '0,395', '12,6', '13,9', '3'], ['10,0', '95,26', '0,617', '58,8', '64,7', '9'],
+ ['12,5', '33,50', '0,963', '32,3', '35,5', '4'], ['<b>Total</b>', '', '', '<b>112,8</b>', '<b>%s</b>' % f(R['kgT'], 1), '<b>20</b>']])}
 <figure>{img('g_aco.png', '92%')}<figcaption>Gráfico 5 — Peso de aço por posição (sem perdas).</figcaption></figure>
+{tab(['Peças metálicas (chumbadores e gabarito)', 'Quantidade'], [['CH1 — chumbador em J Ø30, L = 1.280 mm, SAE 1020', '8 un. · 56,6 kg'], ['GB1 — chapa 6,3 mm 1000 × 1000 vazada', '1 un. · 25,2 kg'], ['CT1 — cantoneira L 2"×3/16" × 1.600', '2 un. · 11,6 kg'], ['TR1 — barra chata 1½"×¼" (2 × 870 + 2 × 857)', '4 pç. · 6,6 kg'], ['Porcas M30 / arruelas M30 galvanizadas', '24 / 8 un.'], ['Graute não retrátil (fck ≥ 40 MPa)', '5 sacos de 25 kg']], 'l')}
 {tab(['Material', 'Quantidade'], [['Aço CA-50 (+10%)', '%s kg' % f(R['kgT'], 1)], ['Concreto C25', '%s m³' % f(R['vol'], 2)], ['Concreto magro (lastro)', '0,05 m³'], ['Forma do bloco', '5,76 m²'], ['Taxa de aço', '%d kg/m³' % round(R['kgT'] / R['vol'])]])}
 
 <h2>15. Resumo das verificações</h2>
 {tab(['Verificação', 'Solicitante', 'Resistente / limite', 'Situação'], [
- ['Tração no chumbador (ELU)', '%s kN' % f(R['T_ELU'], 1), '%s kN' % f(R['FtRd'], 0), ok],
+ ['Tração no chumbador CH1 (ELU)', '%s kN' % f(R['T_ELU'], 1), '%s kN' % f(R['FtRd'], 0), ok],
+ ['Arrancamento do gancho CH1', '%s kN' % f(R['T_ELU'], 1), '%s kN' % f(R['NpRd'], 1), ok],
  ['Tensão no fundo do tubulão', '%s kgf/cm²' % f(R['sigk'], 2), '2,00 kgf/cm²', ok],
  ['Tombamento — Broms', '%s kN·m' % f(R['Mbase'], 1), '%s kN·m → FS = %s ≥ 2,0' % (f(R['Mu'], 0), f(R['FS'], 2)), ok],
  ['Tombamento — Rankine 2D (limite inferior)', '%s kN·m' % f(R['Mbase'], 1), '%s kN·m → FS = %s ≥ 1,5' % (f(R['Mur'], 0), f(R['FSr'], 2)), ok],
@@ -191,7 +206,7 @@ Compressão sob a placa (graute): σ ≈ N/A + M/W = {f(R['N'], 1)}/1,0 + {f(R['
 <h2>16. Recomendações executivas</h2>
 <p>1. Tubulão a céu aberto, sem base alargada. Inspeção do fundo por engenheiro antes de concretar: solo natural firme e sem água.<br>
 2. Concretar fuste e bloco de uma vez, ou escarificar e limpar a junta.<br>
-3. Posicionar os chumbadores com o gabarito do fabricante, no prumo e no nível.<br>
+3. Montar os chumbadores CH1 no gabarito GB1 furado com a placa de base do fabricante como matriz; soldar TR1; descer a gaiola antes dos N6; ajustar eixos, nível e prumo (tolerâncias na prancha).<br>
 4. Graute não retrátil sob a placa após nivelar a coluna.<br>
 5. Liberar o guindaste somente após 28 dias de cura. Fazer a prova de carga (1,25 t) e conferir o prumo da coluna depois dela.<br>
 6. Reapertar as porcas dos chumbadores após 30 dias de uso.<br>

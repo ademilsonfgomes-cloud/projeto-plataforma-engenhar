@@ -99,8 +99,9 @@ da=30; eh=4.5*da; R.update(da=da,eh=eh)
 R['Np']=0.9*25*eh*da/1000; R['NpRd']=0.70*R['Np']          # kN, concreto fissurado (psi_c,P = 1,0)
 R['CH_L']=160+650+math.pi*(90+15)+135; R['CH_kg']=math.pi*3.0**2/4*R['CH_L']/10*7.85/1000
 # N3 em U + N6 (U invertido), traspasse com N3
-fctm=0.3*25**(2/3); fbd_=2.25*0.7*fctm/1.4; lb10=10/4*434.8/fbd_; R['lb10']=lb10; R['l0t_N6']=2.0*0.7*lb10
-tot_={6.3:37.5,8:31.92,10:16*3.28+16*2.18+4.70,12.5:33.5}; KGM={6.3:.245,8:.395,10:.617,12.5:.963}
+fctm=0.3*25**(2/3); fbd_=2.25*0.7*fctm/1.4; lb10=10/4*434.8/fbd_; R['lb10']=lb10
+R['lbnec_N6']=max(lb10*R['As_susp']/R['As_legs'],0.3*lb10,100); R['l0t_N6']=max(2.0*R['lbnec_N6'],0.3*2.0*lb10,150,200)
+tot_={6.3:37.5,8:31.92,10:16*3.28+16*2.38+4.70,12.5:33.5}; KGM={6.3:.245,8:.395,10:.617,12.5:.963}
 R['kg']={k:v*KGM[k] for k,v in tot_.items()}; R['kgT']=sum(R['kg'].values())*1.1
 R['vol']=1.2**3+math.pi*.16*2.0
 print(json.dumps({k:(round(v,4) if isinstance(v,float) else v) for k,v in R.items()},indent=0))
