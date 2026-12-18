@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tqs": {
+      "command": "C:\\claude-tqs\\venv\\Scripts\\python.exe",
+      "args": ["C:\\claude-tqs\\tqs_mcp_server.py"],
+      "env": {
+        "TQS_ROOT": "C:\\TQS",
+        "TQSW": "C:\\TQSW"
+      }
+    }
+  }
+}
