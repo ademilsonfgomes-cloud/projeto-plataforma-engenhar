@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');const S=process.argv[2],O=S+'/cap';
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const ctx=await b.newContext({viewport:{width:1150,height:1500},deviceScaleFactor:2});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+p.on('popup',async w=>{await w.waitForTimeout(4000);await w.screenshot({path:O+'/popup.png'});console.log('popup',w.url().slice(0,80));});
+await p.route('**/fonts.googleapis.com/**',r=>r.abort());
+await p.route('**/three.min.js',r=>r.fulfill({path:S+'/three/package/build/three.min.js',contentType:'text/javascript'}));
+await p.route('**/OrbitControls.js',r=>r.fulfill({path:S+'/three/package/examples/js/controls/OrbitControls.js',contentType:'text/javascript'}));
+await p.goto('file:///home/user/projeto-plataforma-engenhar/lajes/Engenhar_Lajes_V93.html');await p.waitForTimeout(600);
+await p.setInputFiles('#projFile','/home/user/projeto-plataforma-engenhar/entregas/SAINT_ETIENNE/SAINT_ETIENNE_REV0009_lajes.json');await p.waitForTimeout(30000);
+await p.evaluate(()=>{const s=document.getElementById('level');s.value='4';s.dispatchEvent(new Event('change'));});await p.waitForTimeout(3000);
+await p.evaluate(()=>calculateAll());await p.waitForTimeout(3000);
+const vis=async id=>p.evaluate(id=>{const e=document.getElementById(id);return e&&!e.hidden&&!e.disabled&&e.offsetParent!==null;},id);
+await p.screenshot({path:O+'/a_plan.png'});
+for(const id of ['vPos','vNeg','vForma']){if(await vis(id)){await p.click('#'+id);await p.waitForTimeout(2500);await p.screenshot({path:O+'/b_'+id+'.png'});}else console.log('nao visivel',id);}
+await p.click('#two').catch(()=>{});await p.waitForTimeout(1000);
+console.log('memorial visivel',await vis('memorial'));
+await p.click('#three').catch(e=>console.log('3d',e.message));await p.waitForTimeout(5000);await p.screenshot({path:O+'/c_3d.png'});
+await p.click('#two').catch(()=>{});await p.waitForTimeout(1000);
+await p.click('#plotagem').catch(e=>console.log('plot',e.message));await p.waitForTimeout(8000);await p.screenshot({path:O+'/d_plot.png'});
+console.log(await p.evaluate(()=>[...document.querySelectorAll('#dtabs button,#dtabs [role=tab]')].map(b=>b.textContent).join(' | ')));
+console.log(errs.slice(0,5));await b.close();})();
