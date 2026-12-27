@@ -21,6 +21,10 @@
 | Edifício Hipolira (lajes) | Finalizado (rev5) | `projetos/HIPOLIRA/` |
 | Edifício Saint Etienne, Betim | Em andamento (5 confirmações pendentes) | `projetos/SAINT_ETIENNE/` |
 
+## Instruções para os Projetos do Claude
+
+Os textos prontos para colar nos Projetos do app estão em `INSTRUCOES_PROJETOS_CLAUDE.md`.
+
 ## Regra
 
 Toda obra nova ganha a pasta `projetos/NOME_DA_OBRA/` com um `LEIAME.md`. O LEIAME diz o que é a obra, qual a versão final, os arquivos entregues e o que ficou pendente.
