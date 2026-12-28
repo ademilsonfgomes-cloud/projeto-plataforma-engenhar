@@ -13,10 +13,14 @@ Formas REV.0009, 15 níveis, C40, cobrimento de 1,5 cm. As vigas são de outro p
 - `paredes/`: paredes do arquitetônico sobre as lajes.
 - `Saint_Etienne_Engenhar_Lajes_Story.mp4`: vídeo do Instagram Story.
 
-## Pendências (confirmar com o engenheiro)
+## Situação (28/12)
 
-1. Se a REV.0009 é a final, já que as pranchas estão carimbadas "ESTUDO – NÃO EXECUTAR".
-2. A lâmina d'água da caixa d'água: assumida 3,50 m.
-3. O uso do Mezanino e da Cobertura.
-4. Os guarda-corpos e muretas do 3º pavimento, ainda não lançados.
-5. O cobrimento do reservatório: assumido 1,5 cm.
+- Rampa lançada: L124 e L119 no Térreo, e R1 no novo nível "Rampa".
+- Guarda-corpos lançados no 3º pavimento e no Mezanino.
+- Mezanino com carga de loja, Cobertura como laje sem acesso e caixa d'água com as 7 caixas de 5.000 L.
+- `SAINT_ETIENNE_REV0009_lajes_cobrimento3cm.json`: mesma versão com cobrimento de 3 cm, para usar no nível da caixa d'água.
+
+## Pendências
+
+1. Confirmar com a obra as 7 caixas de 5.000 L.
+2. Conferir a inclinação da rampa: cerca de 29% pela estrutura e 21,34% no arquitetônico.

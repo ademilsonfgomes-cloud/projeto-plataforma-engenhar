@@ -19,7 +19,7 @@
 |---|---|---|
 | Casa Kener | Finalizada | `projetos/CASA_KENER/` |
 | Edifício Hipolira (lajes) | Finalizado (rev5) | `projetos/HIPOLIRA/` |
-| Edifício Saint Etienne, Betim | Em andamento (5 confirmações pendentes) | `projetos/SAINT_ETIENNE/` |
+| Edifício Saint Etienne, Betim | Modelo completo; 2 confirmações com a obra | `projetos/SAINT_ETIENNE/` |
 
 ## Instruções para os Projetos do Claude
 
