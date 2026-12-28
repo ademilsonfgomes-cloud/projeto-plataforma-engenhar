@@ -36,11 +36,14 @@ O revestimento entra como carga permanente g; o peso próprio é calculado pelo 
 | Apartamento | 1,0 | 1,5 | Tipo-1, Tipo, 9º e 10º (demais lajes) |
 | Circulação / hall comum | 1,0 | 3,0 | L410–L414, L507–L509, L607–L609, L706–L708 |
 | Sacada / varanda | 1,0 | 2,5 | L419, L420, L422, L423; L501, L502, L514–L517; L601, L602, L614–L617; L701, L715–L718 |
-| Terraço com acesso | 2,0 | 3,0 | Tipo-1: L401–L404, L406, L421 (área descoberta); Cobertura inteira |
+| Terraço com acesso | 2,0 | 3,0 | Tipo-1: L401–L404, L421 (área descoberta) |
 | Garagem | 1,0 | 3,0 | Térreo e Estacionamento |
-| Área comum | 1,0 | 3,0 | Mezanino |
+| Mezanino das lojas | 1,0 | 4,0 | L201–L206 (mezanino das Lojas 01 e 02) |
+| Hall do mezanino | 1,0 | 3,0 | L207 |
+| Rampa de veículos | 1,15 | 3,0 | L124, L119 (Térreo) e R1 (nível Rampa) |
 | Casa de máquinas | 1,0 | 7,5 | L901, L902 |
-| Fundo do reservatório | 36,0 | — | água com lâmina de 3,50 m (35) + 1,0 |
+| Piso da caixa d'água | 13,5 | 1,5 | L1001–L1009: 7 caixas de 5.000 L (12,5 sob cada caixa) + 1,0 |
+| Cobertura (35,68) | 2,0 | 1,0 | L801–L810: laje impermeabilizada sem acesso, i = 2% |
 | Cobertura sem acesso | 1,0 | 1,0 | L1101–L1103 |
 
 ## Paredes sobre laje (arquitetônico FINAL)
@@ -63,10 +66,40 @@ Paredes sobre vigas ou pilares não entram, porque carregam a viga e não a laje
 | 9º | 44,2 | 12,3 |
 | 10º | 42,5 | 1,1 |
 
-## A confirmar
+## Rampa de veículos
 
-1. As pranchas têm o carimbo **"ESTUDO – NÃO EXECUTAR"**. Confirmar se a REV.0009 é a revisão final.
-2. Lâmina d'água do reservatório (adotada 3,50 m) e quais células do reservatório têm água.
-3. Uso da Cobertura (35,68) e do Mezanino.
-4. Guarda-corpos e muretas das áreas descobertas do 3º pavimento (H 1,30 / 1,80 m no arquitetônico). No arquitetônico estão como linha simples, então **não** foram lançados.
-5. Cobrimento de 1,5 cm também no fundo e nas paredes do reservatório (em contato com água, normalmente se usa mais).
+Lida no estrutural (vigas VR1 e VR2, 20/60, detalhadas inclinadas) e no arquitetônico ("SOBE RAMPA").
+
+- Fica na faixa leste do prédio, entre VR1 e VR2 (vão transversal de 4,05 m). Sobe da Rua Tapajós até o patamar L305, no Estacionamento (6,16).
+- Inclinação da estrutura: cerca de 16° (≈ 29%). O arquitetônico indica 21,34%; vale conferir com o arquiteto.
+- Trechos no modelo:
+  - **L124** (P27 até a rua) e **L119** (P20–P27): já estavam no Térreo.
+  - **R1** (P201/P11 até P20/P19, 4,05 × 6,50 m): novo, no nível "Rampa" (cota média 4,70). Apoios: VR1, VR2, V324 (alto) e a viga 15/50 da linha P20–P19 (baixo).
+- As lajes da rampa são calculadas pela projeção horizontal. O peso próprio a mais pela inclinação (×1/cos 16° ≈ 1,04) entrou no g: 1,0 de revestimento + 0,15.
+
+## Guarda-corpos (carga de norma)
+
+Carga vertical de 2,0 kN/m, equivalente a uma mureta de 1,10–1,30 m. Lançados como carga linear na borda das lajes:
+
+- **Tipo-1 (3º pav):**
+  - borda norte dos terraços L401, L402, L403, L421 e L404;
+  - lado oeste da L401;
+  - lado leste da L404 e da L406;
+  - borda sul e laterais das sacadas L422, L419, L420 e L423.
+- **Mezanino:** borda da L205/L206 voltada para o pé-direito duplo das lojas.
+
+A carga horizontal de 1,0 kN/m da NBR 6120 no topo do guarda-corpo vai para a fixação e para a borda da laje. Ela não entra no cálculo de placa e deve ser verificada no detalhe do guarda-corpo.
+
+## Cobrimento
+
+Prédio todo: 1,5 cm.
+
+A caixa d'água usa 7 caixas de polietileno de 5.000 L, então a água não encosta no concreto. Por isso, 1,5 cm já atende. Como foi pedido 3 cm, há também o arquivo `SAINT_ETIENNE_REV0009_lajes_cobrimento3cm.json`, com 3 cm. Use desse arquivo só o nível da Caixa d'Água.
+
+## Situação das confirmações
+
+1. Carimbo "ESTUDO – NÃO EXECUTAR": seguir com a REV.0009 (confirmado).
+2. Caixa d'água: o arquitetônico mostra 7 caixas de 5.000 L (35.000 L), e não reservatório de concreto. A carga foi ajustada para isso. Falta confirmar com a obra.
+3. Mezanino = mezanino das lojas (4,0 kN/m²). Cobertura = laje impermeabilizada sem acesso (q = 1,0). Os dois foram lidos no arquitetônico.
+4. Guarda-corpos: lançados com carga de norma (confirmado).
+5. Cobrimento: ver acima.

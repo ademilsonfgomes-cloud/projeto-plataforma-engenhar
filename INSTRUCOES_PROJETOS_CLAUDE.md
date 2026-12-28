@@ -17,12 +17,14 @@ Dados: formas REV.0009, 15 níveis, do Térreo (cota 0,40) à Cobertura da Caixa
 
 Cargas (NBR 6120): apartamento g=1,0 e q=1,5; circulação g=1,0 e q=3,0; sacada g=1,0 e q=2,5; terraço/cobertura g=2,0 e q=3,0; garagem g=1,0 e q=3,0 kN/m². As paredes do arquitetônico final entram como carga linear sobre as lajes.
 
-Situação: em andamento. Pendências:
-1. Confirmar se a REV.0009 é a final (as pranchas estão carimbadas "ESTUDO – NÃO EXECUTAR").
-2. Lâmina d'água da caixa d'água (assumida 3,50 m).
-3. Uso do Mezanino e da Cobertura.
-4. Guarda-corpos e muretas do 3º pavimento.
-5. Cobrimento do reservatório (assumido 1,5 cm).
+Situação: modelo completo (28/12). Já estão lançados:
+- rampa de veículos: L124, L119 e R1, entre VR1/VR2, q = 3,0;
+- guarda-corpos de 2,0 kN/m no 3º pavimento e no Mezanino;
+- Mezanino das lojas com q = 4,0;
+- Cobertura como laje impermeabilizada sem acesso, com g = 2,0 e q = 1,0;
+- caixa d'água com 7 caixas de 5.000 L (g = 13,5).
+Cobrimento de 1,5 cm, mais um arquivo à parte com 3 cm para a caixa d'água.
+Falta confirmar com a obra as caixas de 5.000 L e a inclinação da rampa (cerca de 29% pela estrutura, 21,34% no arquitetônico).
 
 Arquivos no GitHub, repositório projeto-plataforma-engenhar, pasta projetos/SAINT_ETIENNE/. O projeto do programa é o SAINT_ETIENNE_REV0009_lajes.json, aberto no Engenhar Lajes V93 (programas/Engenhar_Lajes_V93.html).
 
