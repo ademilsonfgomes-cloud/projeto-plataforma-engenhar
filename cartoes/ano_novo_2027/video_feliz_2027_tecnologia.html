@@ -1,42 +1,63 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Engenhar · Feliz 2027 · Tecnologia</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1080px;height:1920px;overflow:hidden;background:#d9deec;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d2340}
+body{width:1080px;height:1920px;overflow:hidden;background:#d9deec;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d2b3f}
 canvas{position:absolute;inset:0}
 .s{position:absolute;left:0;right:0;text-align:center;opacity:0}
-.term{left:80px;right:80px;text-align:left;font-family:"DejaVu Sans Mono",monospace;font-size:32px;line-height:1.75;color:#4743c1;background:#fff;border-radius:26px;padding:40px 44px;box-shadow:0 24px 70px #4743c126;border:2px solid #e3e5f6;white-space:pre}
-.term b{color:#1d2340;font-weight:700}.term i{font-style:normal;color:#1b9e6a;font-weight:700}
-.bar{margin-top:30px;height:14px;border:2px solid #4743c140;border-radius:8px;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#4743c1,#8a86ef)}
+.term{left:80px;right:80px;text-align:left;font-family:"DejaVu Sans Mono",monospace;font-size:32px;line-height:1.75;color:#24497a;background:#fff;border-radius:26px;padding:40px 44px;box-shadow:0 24px 70px #24497a26;border:2px solid #dbe3ec;white-space:pre}
+.term b{color:#1d2b3f;font-weight:700}.term i{font-style:normal;color:#1b9e6a;font-weight:700}
+.bar{margin-top:30px;height:14px;border:2px solid #24497a40;border-radius:8px;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#24497a,#6f9bd1)}
 .h{font-size:96px;font-weight:800;line-height:1.05;letter-spacing:-1.5px}
-.h span{background:linear-gradient(90deg,#4743c1,#8a86ef);-webkit-background-clip:text;color:transparent}
-.kick{font-size:30px;letter-spacing:12px;font-weight:700;color:#4743c1;text-transform:uppercase}
-.sub{font-size:42px;color:#5a6170;line-height:1.45;margin-top:30px}
-.sub b{color:#4743c1}
-.hud{position:absolute;font-family:"DejaVu Sans Mono",monospace;font-size:27px;letter-spacing:3px;color:#2f2a99;border:2px solid #4743c166;background:#ffffffe6;box-shadow:0 8px 24px #4743c11f;font-weight:700;padding:12px 20px;border-radius:6px;opacity:0;white-space:nowrap}
-.hud:before{content:"";position:absolute;width:10px;height:10px;background:#4743c1;border-radius:50%;top:50%;margin-top:-5px;box-shadow:0 0 12px #8a86ef}
+.h span{background:linear-gradient(90deg,#24497a,#6f9bd1);-webkit-background-clip:text;color:transparent}
+.kick{font-size:30px;letter-spacing:12px;font-weight:700;color:#24497a;text-transform:uppercase}
+.sub{font-size:42px;color:#4f5a6b;line-height:1.45;margin-top:30px}
+.sub b{color:#24497a}
+.hud{position:absolute;font-family:"DejaVu Sans Mono",monospace;font-size:27px;letter-spacing:3px;color:#1d3b61;border:2px solid #24497a66;background:#ffffffe6;box-shadow:0 8px 24px #24497a1f;font-weight:700;padding:12px 20px;border-radius:6px;opacity:0;white-space:nowrap}
+.hud:before{content:"";position:absolute;width:10px;height:10px;background:#24497a;border-radius:50%;top:50%;margin-top:-5px;box-shadow:0 0 12px #6f9bd1}
 .hud.l:before{right:-26px}.hud.r:before{left:-26px}
 .wm{font-size:104px;font-weight:900;letter-spacing:16px;line-height:1;padding-left:16px}
 .wm small{display:block;font-size:28px;letter-spacing:12px;font-weight:600;color:#666c6c;margin-top:22px}
-.logoTop{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:#fff;border-radius:22px;padding:18px 34px;box-shadow:0 14px 40px #4743c120;border:2px solid #e6e7f6;z-index:5}
-.logoTop .wm{font-size:52px;letter-spacing:8px;padding-left:8px;color:#4743c1}.logoTop .wm small{font-size:15px;letter-spacing:6px;margin-top:8px}
-.wm{color:#4743c1}</style></head><body>
+.logoTop{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:#fff;border-radius:22px;padding:18px 34px;box-shadow:0 14px 40px #24497a20;border:2px solid #dbe3ec;z-index:5}
+.logoTop .wm{font-size:52px;letter-spacing:8px;padding-left:8px;color:#24497a}.logoTop .wm small{font-size:15px;letter-spacing:6px;margin-top:8px}
+.wm{color:#24497a}.band{position:absolute;top:0;left:0;right:0;height:230px;background:linear-gradient(90deg,#1d3b61,#2a5288 60%,#315c91);z-index:5;overflow:hidden;box-shadow:0 10px 40px #1d3b6155}
+.band img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:640px}
+.band .wmk{position:absolute;right:-20px;bottom:-10px;width:560px;height:240px;color:#ffffff;opacity:.08}
+.band .wmk svg,.bgwm svg{width:100%;height:100%}
+.band:after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#6f9bd1}
+.bgwm{position:absolute;right:-40px;bottom:0;width:1100px;height:560px;color:#24497a;opacity:.06}
+.bgwm.l{left:-60px;right:auto;transform:scaleX(-1);opacity:.045;width:800px;height:420px}
+.g{position:absolute;left:70px;right:70px;opacity:0;background:#fff;border-radius:10px;box-shadow:0 30px 80px #1d3b6126;overflow:hidden;border:2px solid #dbe3ec}
+.g .hd{background:linear-gradient(90deg,#1d3b61,#315c91);color:#cfe0f3;font-size:26px;letter-spacing:8px;font-weight:700;padding:22px 40px;display:flex;justify-content:space-between}
+.g .hd b{color:#fff;letter-spacing:2px}
+.g .bd{background:#ebf0f6;border-left:14px solid #24497a;padding:46px 50px 50px}
+.g .lb{font-size:28px;letter-spacing:6px;color:#5d6b80;font-weight:700}
+.g .w{font-size:132px;font-weight:900;color:#1d3b61;letter-spacing:2px;line-height:1.05;margin:14px 0 18px}
+.g .tx{font-size:44px;line-height:1.4;color:#3a4352}
+.g .ft{display:flex;justify-content:space-between;align-items:center;padding:22px 40px;font-size:24px;letter-spacing:5px;color:#5d6b80;font-weight:700}
+.g .ft span.n{background:#2a5288;color:#fff;font-size:44px;font-weight:800;letter-spacing:1px;padding:8px 26px;border-radius:6px}
+.bigLogo{position:absolute;left:90px;right:90px;top:1500px;height:230px;border-radius:18px;background:linear-gradient(90deg,#1d3b61,#2a5288 60%,#315c91);overflow:hidden;opacity:0;box-shadow:0 24px 60px #1d3b6140}
+.bigLogo img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:760px}
+.bigLogo .wmk{position:absolute;right:-20px;bottom:-10px;width:420px;height:200px;color:#fff;opacity:.09}
+</style></head><body>
 <canvas id="c" width="1080" height="1920"></canvas>
-<!-- LOGO FIXA (vídeo todo): trocar pelo <img> da logo do carimbo -->
-<div class="logoTop" id="logoTop"><div class="wm">ENGENHAR<small>ENGENHARIA E PROJETOS</small></div></div>
-<div class="s term" id="term" style="top:640px"><div id="termTxt"></div><div class="bar"><div id="barIn" style="width:0"></div></div></div>
-<div class="s" id="t2" style="top:330px"><div class="kick">Engenhar · 2027</div><div class="h" style="margin-top:30px">Tecnologia que<br><span>transforma</span><br>a engenharia</div></div>
-<div class="s" id="t3" style="top:290px"><div class="kick">Do dado à estrutura</div><div class="h" style="font-size:84px;margin-top:24px">Inovação em<br><span>cada detalhe</span></div></div>
+<div class="bgwm"><svg viewBox="0 0 600 300" preserveAspectRatio="xMaxYMax meet"><g fill="currentColor"><polygon points="20,300 20,170 90,140 90,300"/><polygon points="100,300 100,60 190,20 190,300"/><polygon points="200,300 200,110 260,85 260,300"/><polygon points="270,300 270,0 380,-40 380,300"/><polygon points="390,300 390,130 470,100 470,300"/><polygon points="480,300 480,190 560,160 560,300"/></g></svg></div><div class="bgwm l"><svg viewBox="0 0 600 300" preserveAspectRatio="xMaxYMax meet"><g fill="currentColor"><polygon points="20,300 20,170 90,140 90,300"/><polygon points="100,300 100,60 190,20 190,300"/><polygon points="200,300 200,110 260,85 260,300"/><polygon points="270,300 270,0 380,-40 380,300"/><polygon points="390,300 390,130 470,100 470,300"/><polygon points="480,300 480,190 560,160 560,300"/></g></svg></div>
+<div class="band"><div class="wmk"><svg viewBox="0 0 600 300" preserveAspectRatio="xMaxYMax meet"><g fill="currentColor"><polygon points="20,300 20,170 90,140 90,300"/><polygon points="100,300 100,60 190,20 190,300"/><polygon points="200,300 200,110 260,85 260,300"/><polygon points="270,300 270,0 380,-40 380,300"/><polygon points="390,300 390,130 470,100 470,300"/><polygon points="480,300 480,190 560,160 560,300"/></g></svg></div><img src="logo_engenhar_branca.png" alt="Engenhar"></div>
+<div class="s term" id="term" style="top:700px"><div id="termTxt"></div><div class="bar"><div id="barIn" style="width:0"></div></div></div>
+<div class="s" id="t2" style="top:340px"><div class="kick">Engenhar · 2027</div><div class="h" style="margin-top:30px">Tecnologia que<br><span>transforma</span><br>a engenharia</div></div>
+<div class="s" id="t3" style="top:300px"><div class="kick">Do dado à estrutura</div><div class="h" style="font-size:84px;margin-top:24px">Inovação em<br><span>cada detalhe</span></div></div>
 <div class="hud l" id="h1" style="left:36px;top:700px">MODELAGEM 3D</div>
 <div class="hud r" id="h2" style="right:36px;top:820px">BIM · IFC</div>
 <div class="hud l" id="h3" style="left:36px;top:1000px">INTELIGÊNCIA ARTIFICIAL</div>
 <div class="hud r" id="h4" style="right:36px;top:1150px">AUTOMAÇÃO</div>
 <div class="hud l" id="h5" style="left:36px;top:1320px">DADOS NA NUVEM</div>
 <div class="hud r" id="h6" style="right:36px;top:1460px">PRECISÃO DIGITAL</div>
-<div class="s" id="t4" style="top:640px"><div class="h" style="font-size:110px">Obrigado!</div><div class="sub">Aos <b>clientes</b>, <b>parceiros</b> e <b>amigos</b><br>que constroem o futuro<br>com a gente.</div></div>
-<div class="s" id="t5" style="top:440px"><div class="kick" style="color:#a06a0c;font-size:40px;letter-spacing:14px">Feliz Ano Novo</div></div>
-<div class="s" id="t6" style="top:1160px"><div class="sub" style="margin-top:0">Que 2027 seja de inovação,<br>novos desafios e grandes conquistas.</div></div>
-<!-- LOGO: trocar este bloco pela logo do carimbo (img) quando chegar -->
-<div class="s" id="logo" style="top:1480px"><div class="wm">ENGENHAR<small>ENGENHARIA E PROJETOS</small></div></div>
+<div class="g" id="g_clientes" style="top:560px"><div class="hd"><span>AGRADECIMENTO</span><b>2026</b></div><div class="bd"><div class="lb">OBRIGADO AOS NOSSOS</div><div class="w">Clientes</div><div class="tx">pela confiança em cada<br>projeto de 2026.</div></div><div class="ft"><span>ENGENHAR · ENGENHARIA E PROJETOS</span><span class="n">01 / 03</span></div></div>
+<div class="g" id="g_amigos" style="top:560px"><div class="hd"><span>AGRADECIMENTO</span><b>2026</b></div><div class="bd"><div class="lb">OBRIGADO AOS NOSSOS</div><div class="w">Amigos</div><div class="tx">por estarem sempre<br>junto com a gente.</div></div><div class="ft"><span>ENGENHAR · ENGENHARIA E PROJETOS</span><span class="n">02 / 03</span></div></div>
+<div class="g" id="g_parceiros" style="top:560px"><div class="hd"><span>AGRADECIMENTO</span><b>2026</b></div><div class="bd"><div class="lb">OBRIGADO AOS NOSSOS</div><div class="w">Parceiros</div><div class="tx">por construírem cada<br>conquista ao nosso lado.</div></div><div class="ft"><span>ENGENHAR · ENGENHARIA E PROJETOS</span><span class="n">03 / 03</span></div></div>
+<div class="s" id="t4" style="top:640px"><div class="kick">Obrigado</div><div class="h" style="font-size:100px;margin-top:26px">2026 foi<br>construído<br><span>com vocês.</span></div></div>
+<div class="s" id="t5" style="top:430px"><div class="kick" style="color:#315c91;font-size:40px;letter-spacing:14px">Feliz Ano Novo</div></div>
+<div class="s" id="t6" style="top:1170px"><div class="sub" style="margin-top:0">Que 2027 seja de inovação,<br>novos desafios e grandes conquistas.</div></div>
+<div class="bigLogo" id="logo"><div class="wmk"><svg viewBox="0 0 600 300" preserveAspectRatio="xMaxYMax meet"><g fill="currentColor"><polygon points="20,300 20,170 90,140 90,300"/><polygon points="100,300 100,60 190,20 190,300"/><polygon points="200,300 200,110 260,85 260,300"/><polygon points="270,300 270,0 380,-40 380,300"/><polygon points="390,300 390,130 470,100 470,300"/><polygon points="480,300 480,190 560,160 560,300"/></g></svg></div><img src="logo_engenhar_branca.png" alt="Engenhar"></div>
 <script>
 const W=1080,H=1920,cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
 const cl=x=>Math.max(0,Math.min(1,x)),seg=(t,a,b)=>cl((t-a)/(b-a)),eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
@@ -51,22 +72,22 @@ function term(t){let n=Math.floor(seg(t,.3,3.2)*TL.reduce((s,l)=>s+l.join('').le
   $('termTxt').innerHTML=out+(Math.floor(t*3)%2?'▍':'');$('barIn').style.width=(eio(seg(t,.4,3.4))*100)+'%';}
 // ---------- estrelas/grade de fundo
 const R0=rnd(3),stars=[...Array(220)].map(()=>[R0()*W,R0()*H,R0()*1.6+.3,R0()*6.28]);
-function bg(t){{const vg=g.createLinearGradient(0,0,0,H);vg.addColorStop(0,'#e3e7f3');vg.addColorStop(1,'#c9cfe4');g.fillStyle=vg;g.fillRect(0,0,W,H);}
-  const gl=g.createRadialGradient(540,960,0,540,960,1000);gl.addColorStop(0,'#eceefb');gl.addColorStop(1,'#d9deec00');g.fillStyle=gl;g.fillRect(0,0,W,H);
-  stars.forEach(s=>{g.globalAlpha=.14+.14*Math.sin(t*1.5+s[3]);g.fillStyle='#4743c1';g.fillRect(s[0],(s[1]-t*8)%H<0?(s[1]-t*8)%H+H:(s[1]-t*8)%H,s[2],s[2]);});g.globalAlpha=1;
+function bg(t){{const vg=g.createLinearGradient(0,0,0,H);vg.addColorStop(0,'#eef2f7');vg.addColorStop(1,'#d3dce9');g.fillStyle=vg;g.fillRect(0,0,W,H);}
+  const gl=g.createRadialGradient(540,960,0,540,960,1000);gl.addColorStop(0,'#f7f9fc');gl.addColorStop(1,'#d9deec00');g.fillStyle=gl;g.fillRect(0,0,W,H);
+  stars.forEach(s=>{g.globalAlpha=.14+.14*Math.sin(t*1.5+s[3]);g.fillStyle='#24497a';g.fillRect(s[0],(s[1]-t*8)%H<0?(s[1]-t*8)%H+H:(s[1]-t*8)%H,s[2],s[2]);});g.globalAlpha=1;
   // piso em perspectiva
-  g.save();g.globalAlpha=.30;g.strokeStyle='#4743c1';g.lineWidth=1.2;const hz=1250;
+  g.save();g.globalAlpha=.30;g.strokeStyle='#24497a';g.lineWidth=1.2;const hz=1250;
   for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(540+i*20,hz);g.lineTo(540+i*260,H);g.stroke();}
   for(let j=0;j<14;j++){const f=((j+(t*.8)%1)/14);const y=hz+(H-hz)*f*f;g.globalAlpha=.30*f;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
-  g.restore();const fd=g.createLinearGradient(0,1200,0,1400);fd.addColorStop(0,'#d5dbeb');fd.addColorStop(1,'#d9deec00');g.fillStyle=fd;g.fillRect(0,1150,W,250);}
+  g.restore();const fd=g.createLinearGradient(0,1200,0,1400);fd.addColorStop(0,'#e0e7f0');fd.addColorStop(1,'#d9deec00');g.fillStyle=fd;g.fillRect(0,1150,W,250);}
 // ---------- rede neural
 const R1=rnd(11),NN=[...Array(60)].map(()=>[R1()*W,700+R1()*900,R1()*6.28,R1()]);
 function neural(t,a){if(a<=0)return;g.save();
   const P=NN.map(n=>[n[0]+Math.sin(t*.8+n[2])*30,n[1]+Math.cos(t*.7+n[2])*30,n[3]]);
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);if(d<230){
-    g.globalAlpha=a*(1-d/230)*.6;g.strokeStyle='#8a86ef';g.lineWidth=1.8;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[j][0],P[j][1]);g.stroke();
-    const f=(t*.9+i*.13+j*.07)%1;if((i+j)%3==0){g.globalAlpha=a*(1-d/230);g.fillStyle='#4743c1';g.beginPath();g.arc(P[i][0]+(P[j][0]-P[i][0])*f,P[i][1]+(P[j][1]-P[i][1])*f,3,0,7);g.fill();}}}
-  P.forEach(p=>{g.globalAlpha=a;g.fillStyle='#4743c1';g.shadowColor='#8a86ef';g.shadowBlur=14;g.beginPath();g.arc(p[0],p[1],3+p[2]*3,0,7);g.fill();});g.restore();}
+    g.globalAlpha=a*(1-d/230)*.6;g.strokeStyle='#6f9bd1';g.lineWidth=1.8;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[j][0],P[j][1]);g.stroke();
+    const f=(t*.9+i*.13+j*.07)%1;if((i+j)%3==0){g.globalAlpha=a*(1-d/230);g.fillStyle='#24497a';g.beginPath();g.arc(P[i][0]+(P[j][0]-P[i][0])*f,P[i][1]+(P[j][1]-P[i][1])*f,3,0,7);g.fill();}}}
+  P.forEach(p=>{g.globalAlpha=a;g.fillStyle='#24497a';g.shadowColor='#6f9bd1';g.shadowBlur=14;g.beginPath();g.arc(p[0],p[1],3+p[2]*3,0,7);g.fill();});g.restore();}
 // ---------- estrutura 3D girando (pórtico 3x3 vãos, 8 pavimentos)
 const NX=4,NZ=4,NF=9,SX=150,SZ=150,SY=100,EDG=[],NOD=[];
 for(let f=0;f<NF;f++)for(let i=0;i<NX;i++)for(let k=0;k<NZ;k++)NOD.push([(i-(NX-1)/2)*SX,f*SY,(k-(NZ-1)/2)*SZ,f]);
@@ -76,38 +97,41 @@ function proj(p,ang,cy){const c=Math.cos(ang),s=Math.sin(ang),x=p[0]*c-p[2]*s,z0
   const y=y0*Math.cos(tl)-z0*Math.sin(tl),z=y0*Math.sin(tl)+z0*Math.cos(tl);const d=1600/(1600+z);return[540+x*d,cy-y*d,d];}
 function frame3d(t,a,build){if(a<=0)return;const ang=t*.45,cy=1140;const P=NOD.map(p=>proj(p,ang,cy));g.save();g.lineCap='round';
   EDG.forEach((e,n)=>{const lev=e[2]+(e[3]?.5:0);const p=cl(build*(NF+1)-lev);if(p<=0)return;const A=P[e[0]],B=P[e[1]];
-    const bx=A[0]+(B[0]-A[0])*eo(p),by=A[1]+(B[1]-A[1])*eo(p);g.globalAlpha=a*(.45+.5*A[2]*A[2]);g.strokeStyle=e[3]?'#8a8f99':'#4743c1';g.lineWidth=2.6*A[2];
+    const bx=A[0]+(B[0]-A[0])*eo(p),by=A[1]+(B[1]-A[1])*eo(p);g.globalAlpha=a*(.45+.5*A[2]*A[2]);g.strokeStyle=e[3]?'#8a8f99':'#24497a';g.lineWidth=2.6*A[2];
     g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(bx,by);g.stroke();
-    if(p>=1&&n%5==0){const f=(t*.7+n*.137)%1;g.globalAlpha=a;g.fillStyle='#4743c1';g.shadowColor='#8a86ef';g.shadowBlur=10;g.beginPath();g.arc(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,3.2,0,7);g.fill();g.shadowBlur=0;}});
+    if(p>=1&&n%5==0){const f=(t*.7+n*.137)%1;g.globalAlpha=a;g.fillStyle='#24497a';g.shadowColor='#6f9bd1';g.shadowBlur=10;g.beginPath();g.arc(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,3.2,0,7);g.fill();g.shadowBlur=0;}});
   // lajes translúcidas
   for(let f=1;f<NF;f++){const p=cl(build*(NF+1)-f-.8);if(p<=0)continue;const c=[id(f,0,0),id(f,NX-1,0),id(f,NX-1,NZ-1),id(f,0,NZ-1)].map(i=>P[i]);
-    g.globalAlpha=a*.09*p;g.fillStyle=f==NF-1?'#e0a030':'#4743c1';g.beginPath();c.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();}
+    g.globalAlpha=a*.09*p;g.fillStyle=f==NF-1?'#6f9bd1':'#24497a';g.beginPath();c.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();}
   g.restore();}
 // ---------- partículas que viram "2027"
 const off=document.createElement('canvas');off.width=W;off.height=420;const og=off.getContext('2d');og.fillStyle='#fff';og.font='900 340px Inter, sans-serif';og.textAlign='center';og.textBaseline='middle';og.fillText('2027',540,215);
 const dat=og.getImageData(0,0,W,420).data,TG=[];for(let y=0;y<420;y+=7)for(let x=0;x<W;x+=7)if(dat[(y*W+x)*4+3]>128)TG.push([x,y+560]);
 const R2=rnd(21);const PT=TG.map(tg=>{const ang=R2()*6.28,r=300+R2()*700;return{tg,sx:540+Math.cos(ang)*r,sy:1000+Math.sin(ang)*r*1.3,d:R2()*.8,ph:R2()*6.28,c:R2()};});
-function particles(t){const a0=seg(t,13.6,14.4);if(a0<=0)return;g.save();
-  PT.forEach(p=>{const k=eio(seg(t,16.0+p.d,18.0+p.d));const wob=(1-k)*40;
+function particles(t){const a0=seg(t,19.4,20.2);if(a0<=0)return;g.save();
+  PT.forEach(p=>{const k=eio(seg(t,22.0+p.d,24.0+p.d));const wob=(1-k)*40;
     const x=p.sx+(p.tg[0]-p.sx)*k+Math.sin(t*2+p.ph)*wob,y=p.sy+(p.tg[1]-p.sy)*k+Math.cos(t*2+p.ph)*wob;
-    const gold=seg(t,17.5,19);g.globalAlpha=a0*(.55+.45*k);g.fillStyle=gold>p.c?(p.c<.78?'#4743c1':'#e0a030'):(p.c<.5?'#4743c1':'#8a86ef');
+    const gold=seg(t,23.5,25);g.globalAlpha=a0*(.55+.45*k);g.fillStyle=gold>p.c?(p.c<.78?'#24497a':'#6f9bd1'):(p.c<.5?'#24497a':'#6f9bd1');
     g.beginPath();g.arc(x,y,k>.98?3.4+Math.sin(t*4+p.ph):2.4,0,7);g.fill();});
   g.restore();
-  const gl=seg(t,18.2,19.5);if(gl>0){g.save();g.globalAlpha=gl*(.5+.15*Math.sin(t*3));const rg=g.createRadialGradient(540,775,0,540,775,560);rg.addColorStop(0,'#8a86ef30');rg.addColorStop(1,'#8a86ef00');g.fillStyle=rg;g.fillRect(0,300,W,950);g.restore();}}
+  const gl=seg(t,24.2,25.5);if(gl>0){g.save();g.globalAlpha=gl*(.5+.15*Math.sin(t*3));const rg=g.createRadialGradient(540,775,0,540,775,560);rg.addColorStop(0,'#6f9bd130');rg.addColorStop(1,'#6f9bd100');g.fillStyle=rg;g.fillRect(0,300,W,950);g.restore();}}
 // ---------- faíscas finais
-const R3=rnd(5),SP=[...Array(14)].map((_,k)=>({t0:18.8+k*.38,x:150+R3()*780,y:250+R3()*1100,c:['#e0a030','#4743c1','#8a86ef'][k%3],n:[...Array(48)].map(()=>[R3()*6.28,.4+R3()*.6])}));
+const R3=rnd(5),SP=[...Array(14)].map((_,k)=>({t0:24.8+k*.38,x:150+R3()*780,y:250+R3()*1100,c:['#6f9bd1','#24497a','#6f9bd1'][k%3],n:[...Array(48)].map(()=>[R3()*6.28,.4+R3()*.6])}));
 function sparks(t){g.save();SP.forEach(s=>{const d=t-s.t0;if(d<0||d>1.8)return;const a=1-d/1.8;
   s.n.forEach(([th,v])=>{const r=230*v*eo(Math.min(1,d/1)),x=s.x+Math.cos(th)*r,y=s.y+Math.sin(th)*r+50*d*d;g.globalAlpha=a;g.fillStyle=s.c;g.beginPath();g.arc(x,y,2.6*a+.8,0,7);g.fill();});});g.restore();}
 
 window.render=function(t){
   bg(t);
-  vis($('term'),t,.1,3.9,30,.4);term(t);
-  const a2=vis($('t2'),t,4.0,7.4);neural(t,Math.min(seg(t,3.8,4.6),1-seg(t,7.0,7.8)));
-  vis($('t3'),t,7.6,13.6);const a3=Math.min(seg(t,7.4,8.0),1-seg(t,13.2,14.0));frame3d(t,a3,seg(t,7.6,11.2));
-  ['h1','h2','h3','h4','h5','h6'].forEach((h,i)=>{const el=$(h),a=9.0+i*.5,k=eo(seg(t,a,a+.45)),o=seg(t,13.0,13.5);el.style.opacity=Math.min(k,1-o);el.style.transform=`translateX(${(1-k)*(el.classList.contains('l')?-80:80)}px)`;});
-  vis($('t4'),t,13.8,16.4);
+  vis($('term'),t,.1,3.0,30,.4);term(t*1.25);
+  vis($('t2'),t,3.1,5.8);neural(t,Math.min(seg(t,2.9,3.6),1-seg(t,5.4,6.1)));
+  vis($('t3'),t,5.9,10.0);
+  const a3=Math.min(seg(t,5.7,6.3),1-seg(t,19.0,19.8)), dim=1-.72*seg(t,9.6,10.4);frame3d(t,a3*dim,seg(t,5.9,8.6));
+  ['h1','h2','h3','h4','h5','h6'].forEach((hh,i)=>{const el=$(hh),a=6.6+i*.35,k=eo(seg(t,a,a+.4)),o=seg(t,9.5,10.0);el.style.opacity=Math.min(k,1-o);el.style.transform=`translateX(${(1-k)*(el.classList.contains('l')?-80:80)}px)`;});
+  [['g_clientes',10.2,13.4],['g_amigos',13.4,16.4],['g_parceiros',16.4,19.4]].forEach(([id,a,b])=>{const el=$(id),i=eo(seg(t,a,a+.6)),o=seg(t,b-.45,b);el.style.opacity=Math.min(i,1-o);el.style.transform=`translateX(${(1-i)*140-o*140}px) rotate(${(1-i)*1.5}deg)`;});
+  vis($('t4'),t,19.5,22.2);
   particles(t);
-  vis($('t5'),t,17.4,99,40,.8);vis($('t6'),t,18.6,99,30,.8);vis($('logo'),t,19.4,99,30,.9);
+  vis($('t5'),t,23.2,99,40,.8);vis($('t6'),t,24.4,99,30,.8);
+  const L=$('logo'),k=eo(seg(t,25.0,25.9));L.style.opacity=k;L.style.transform=`translateY(${(1-k)*40}px)`;
   sparks(t);
 };
 render(+(location.hash.slice(1)||0));
