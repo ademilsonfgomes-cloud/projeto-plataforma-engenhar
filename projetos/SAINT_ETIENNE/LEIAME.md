@@ -21,6 +21,10 @@ Pasta `pranchas/`. São 12 pranchas em DXF, cada uma também em PDF. O arquivo `
 - O programa numera as lajes como L1, L2… A correspondência com a forma (L101…) está em `00_CORRESPONDENCIA_LAJES.md`.
 - O carimbo sai sem responsável técnico e sem CREA. Preencher antes de emitir.
 
+## Pranchas no padrão do estrutural (31/12, para aprovação)
+
+`pranchas_padrao_estrutural/SAINT_ETIENNE_LAJES_FL59a71_REV00.pdf`: folhas 59 a 71 de 71, com a planta de forma do estrutural ao fundo e o carimbo do projeto original (BASE Engenharia). O DXF sai depois da aprovação do PDF, inserido abaixo das folhas que já existem no arquivo do estrutural.
+
 ## Situação (28/12)
 
 - Rampa lançada: L124 e L119 no Térreo, e R1 no novo nível "Rampa".
