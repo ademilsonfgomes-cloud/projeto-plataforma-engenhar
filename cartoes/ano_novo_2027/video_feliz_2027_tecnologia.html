@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Engenhar · Feliz 2027 · Tecnologia</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1080px;height:1920px;overflow:hidden;background:#f4f6fb;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d2340}
+body{width:1080px;height:1920px;overflow:hidden;background:#d9deec;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d2340}
 canvas{position:absolute;inset:0}
 .s{position:absolute;left:0;right:0;text-align:center;opacity:0}
 .term{left:80px;right:80px;text-align:left;font-family:"DejaVu Sans Mono",monospace;font-size:32px;line-height:1.75;color:#4743c1;background:#fff;border-radius:26px;padding:40px 44px;box-shadow:0 24px 70px #4743c126;border:2px solid #e3e5f6;white-space:pre}
@@ -33,7 +33,7 @@ canvas{position:absolute;inset:0}
 <div class="hud l" id="h5" style="left:36px;top:1320px">DADOS NA NUVEM</div>
 <div class="hud r" id="h6" style="right:36px;top:1460px">PRECISÃO DIGITAL</div>
 <div class="s" id="t4" style="top:640px"><div class="h" style="font-size:110px">Obrigado!</div><div class="sub">Aos <b>clientes</b>, <b>parceiros</b> e <b>amigos</b><br>que constroem o futuro<br>com a gente.</div></div>
-<div class="s" id="t5" style="top:440px"><div class="kick" style="color:#c98a1c;font-size:40px;letter-spacing:14px">Feliz Ano Novo</div></div>
+<div class="s" id="t5" style="top:440px"><div class="kick" style="color:#a06a0c;font-size:40px;letter-spacing:14px">Feliz Ano Novo</div></div>
 <div class="s" id="t6" style="top:1160px"><div class="sub" style="margin-top:0">Que 2027 seja de inovação,<br>novos desafios e grandes conquistas.</div></div>
 <!-- LOGO: trocar este bloco pela logo do carimbo (img) quando chegar -->
 <div class="s" id="logo" style="top:1480px"><div class="wm">ENGENHAR<small>ENGENHARIA E PROJETOS</small></div></div>
@@ -51,14 +51,14 @@ function term(t){let n=Math.floor(seg(t,.3,3.2)*TL.reduce((s,l)=>s+l.join('').le
   $('termTxt').innerHTML=out+(Math.floor(t*3)%2?'▍':'');$('barIn').style.width=(eio(seg(t,.4,3.4))*100)+'%';}
 // ---------- estrelas/grade de fundo
 const R0=rnd(3),stars=[...Array(220)].map(()=>[R0()*W,R0()*H,R0()*1.6+.3,R0()*6.28]);
-function bg(t){g.fillStyle='#f4f6fb';g.fillRect(0,0,W,H);
-  const gl=g.createRadialGradient(540,960,0,540,960,1000);gl.addColorStop(0,'#e1e3fb');gl.addColorStop(1,'#f4f6fb00');g.fillStyle=gl;g.fillRect(0,0,W,H);
-  stars.forEach(s=>{g.globalAlpha=.10+.12*Math.sin(t*1.5+s[3]);g.fillStyle='#4743c1';g.fillRect(s[0],(s[1]-t*8)%H<0?(s[1]-t*8)%H+H:(s[1]-t*8)%H,s[2],s[2]);});g.globalAlpha=1;
+function bg(t){{const vg=g.createLinearGradient(0,0,0,H);vg.addColorStop(0,'#e3e7f3');vg.addColorStop(1,'#c9cfe4');g.fillStyle=vg;g.fillRect(0,0,W,H);}
+  const gl=g.createRadialGradient(540,960,0,540,960,1000);gl.addColorStop(0,'#eceefb');gl.addColorStop(1,'#d9deec00');g.fillStyle=gl;g.fillRect(0,0,W,H);
+  stars.forEach(s=>{g.globalAlpha=.14+.14*Math.sin(t*1.5+s[3]);g.fillStyle='#4743c1';g.fillRect(s[0],(s[1]-t*8)%H<0?(s[1]-t*8)%H+H:(s[1]-t*8)%H,s[2],s[2]);});g.globalAlpha=1;
   // piso em perspectiva
-  g.save();g.globalAlpha=.22;g.strokeStyle='#4743c1';g.lineWidth=1.2;const hz=1250;
+  g.save();g.globalAlpha=.30;g.strokeStyle='#4743c1';g.lineWidth=1.2;const hz=1250;
   for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(540+i*20,hz);g.lineTo(540+i*260,H);g.stroke();}
-  for(let j=0;j<14;j++){const f=((j+(t*.8)%1)/14);const y=hz+(H-hz)*f*f;g.globalAlpha=.22*f;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
-  g.restore();const fd=g.createLinearGradient(0,1200,0,1400);fd.addColorStop(0,'#f4f6fb');fd.addColorStop(1,'#f4f6fb00');g.fillStyle=fd;g.fillRect(0,1150,W,250);}
+  for(let j=0;j<14;j++){const f=((j+(t*.8)%1)/14);const y=hz+(H-hz)*f*f;g.globalAlpha=.30*f;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
+  g.restore();const fd=g.createLinearGradient(0,1200,0,1400);fd.addColorStop(0,'#d5dbeb');fd.addColorStop(1,'#d9deec00');g.fillStyle=fd;g.fillRect(0,1150,W,250);}
 // ---------- rede neural
 const R1=rnd(11),NN=[...Array(60)].map(()=>[R1()*W,700+R1()*900,R1()*6.28,R1()]);
 function neural(t,a){if(a<=0)return;g.save();
